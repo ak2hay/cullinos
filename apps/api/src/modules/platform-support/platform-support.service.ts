@@ -32,8 +32,11 @@ export function formatTicketRef(seq: number) {
   return `TKT-${String(seq).padStart(6, "0")}`;
 }
 
-function supportPortalUrl() {
-  return (process.env.SUPPORT_PORTAL_URL?.trim() || "https://support.cullinos.com").replace(/\/+$/, "");
+function adminAppUrl() {
+  return (process.env.ADMIN_URL?.trim() || process.env.ADMIN_APP_URL?.trim() || "https://admin.cullinos.com").replace(
+    /\/+$/,
+    "",
+  );
 }
 
 export function slugify(s: string) {
@@ -324,14 +327,14 @@ export class PlatformSupportService implements OnApplicationBootstrap {
   private async emailRequester(t: { id: string; seq: number; subject: string; requesterEmail: string | null; requesterName: string | null }, body: string) {
     if (!t.requesterEmail) return;
     const ref = formatTicketRef(t.seq);
-    const link = `${supportPortalUrl()}/tickets/${t.id}`;
+    const link = `${adminAppUrl()}/support/${t.id}`;
     const greeting = t.requesterName ? `Hi ${t.requesterName},` : "Hi,";
     const safe = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
     await this.mail.sendMail({
       to: t.requesterEmail,
       subject: `[${ref}] ${t.subject}`,
       text: `${greeting}\n\nCullinos support replied to your ticket ${ref}:\n\n${body}\n\nView or reply: ${link}`,
-      html: `<p>${safe(greeting)}</p><p>Cullinos support replied to your ticket <strong>${ref}</strong>:</p><blockquote style="border-left:3px solid #D4A017;padding-left:12px;white-space:pre-wrap">${safe(body)}</blockquote><p><a href="${link}">View or reply in the support portal</a></p>`,
+      html: `<p>${safe(greeting)}</p><p>Cullinos support replied to your ticket <strong>${ref}</strong>:</p><blockquote style="border-left:3px solid #D4A017;padding-left:12px;white-space:pre-wrap">${safe(body)}</blockquote><p><a href="${link}">View or reply in Cullinos admin</a></p>`,
     });
   }
 
@@ -382,15 +385,8 @@ export class PlatformSupportService implements OnApplicationBootstrap {
   async requestGrant(
     actor: SupportActor,
     access: EffectiveAccess | undefined,
-    ticketId: string,
-    input: { accessLevel: "read_only" | "full"; durationMinutes: number; justification: string },
+    input: { organizationId: string; accessLevel: "read_only" | "full"; durationMinutes: number; justification: string },
   ) {
-    const ticket = await this.prisma.supportTicket.findUnique({ where: { id: ticketId } });
-    if (!ticket) throw new NotFoundException("Ticket not found");
-    if (!ticket.organizationId) throw new BadRequestException("Link the ticket to a tenant first");
-    if (!OPEN_STATUSES.includes(ticket.status)) {
-      throw new BadRequestException("Tenant access needs an open ticket");
-    }
     const justification = input.justification.trim();
     if (justification.length < 15) {
       throw new BadRequestException("Explain why you need access (min 15 characters)");
@@ -399,18 +395,23 @@ export class PlatformSupportService implements OnApplicationBootstrap {
     if (minutes < MIN_GRANT_MINUTES || minutes > MAX_GRANT_MINUTES) {
       throw new BadRequestException(`Duration must be ${MIN_GRANT_MINUTES}-${MAX_GRANT_MINUTES} minutes`);
     }
-    await this.assertOrgInScope(access, ticket.organizationId);
+    const organizationId = input.organizationId.trim();
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true, name: true },
+    });
+    if (!org) throw new NotFoundException("Tenant not found");
+    await this.assertOrgInScope(access, organizationId);
 
     const existing = await this.prisma.tenantAccessGrant.findFirst({
-      where: { userId: actor.sub, ticketId, status: { in: ["pending", "active"] } },
+      where: { userId: actor.sub, organizationId, status: { in: ["pending", "active"] } },
     });
-    if (existing) throw new ConflictException("You already have a pending or active grant on this ticket");
+    if (existing) throw new ConflictException("You already have a pending or active grant for this tenant");
 
     const grant = await this.prisma.tenantAccessGrant.create({
       data: {
-        ticketId,
         userId: actor.sub,
-        organizationId: ticket.organizationId,
+        organizationId,
         accessLevel: input.accessLevel,
         justification,
         durationMinutes: minutes,
@@ -418,22 +419,23 @@ export class PlatformSupportService implements OnApplicationBootstrap {
     });
     const actionKey = `tenant_access.${input.accessLevel}`;
     const policy = await this.approvals.activePolicy(actionKey);
-    if (!policy) {
+    if (!policy || (await this.approvals.actorBypassesApproval(actor.sub))) {
       return this.activateGrant(grant.id);
     }
-    const org = await this.prisma.organization.findUnique({
-      where: { id: ticket.organizationId },
-      select: { name: true },
-    });
-    const approval = await this.approvals.createRequest({
-      policy,
-      title: `${input.accessLevel === "full" ? "Full" : "Read-only"} access to ${org?.name ?? "tenant"} for ${minutes} min (${formatTicketRef(ticket.seq)})`,
-      requestedBy: actor,
-      justification,
-      summary: { grantId: grant.id, ticketId, organizationId: ticket.organizationId, accessLevel: input.accessLevel, durationMinutes: minutes },
-      ticketId,
-      targetOrgId: ticket.organizationId,
-    });
+    let approval;
+    try {
+      approval = await this.approvals.createRequest({
+        policy,
+        title: `${input.accessLevel === "full" ? "Full" : "Read-only"} access to ${org.name} for ${minutes} min`,
+        requestedBy: actor,
+        justification,
+        summary: { grantId: grant.id, organizationId, accessLevel: input.accessLevel, durationMinutes: minutes },
+        targetOrgId: organizationId,
+      });
+    } catch (err) {
+      await this.prisma.tenantAccessGrant.delete({ where: { id: grant.id } });
+      throw err;
+    }
     return this.prisma.tenantAccessGrant.update({
       where: { id: grant.id },
       data: { approvalRequestId: approval.id },
@@ -465,7 +467,7 @@ export class PlatformSupportService implements OnApplicationBootstrap {
     ]);
     return rows.map((g) => ({
       ...g,
-      ticketRef: formatTicketRef(g.ticket.seq),
+      ticketRef: g.ticket ? formatTicketRef(g.ticket.seq) : null,
       employee: names.get(g.userId) ?? null,
       organization: orgs.get(g.organizationId) ?? null,
       revokedBy: g.revokedById ? (names.get(g.revokedById) ?? null) : null,
@@ -492,7 +494,7 @@ export class PlatformSupportService implements OnApplicationBootstrap {
       await this.notifications.notify([g.userId], {
         kind: "grant.revoked",
         title: "Your tenant access grant was revoked",
-        link: `/support/tickets/${g.ticketId}`,
+        link: g.ticketId ? `/support/tickets/${g.ticketId}` : undefined,
       });
     }
     return updated;
@@ -545,7 +547,7 @@ export class PlatformSupportService implements OnApplicationBootstrap {
     const data = {
       organizationId: g.organizationId,
       targetUserId: target.id,
-      ticketId: g.ticketId,
+      ...(g.ticketId ? { ticketId: g.ticketId } : {}),
       createdById: actor.sub,
       passwordHash,
       expiresAt: g.expiresAt,
@@ -559,14 +561,16 @@ export class PlatformSupportService implements OnApplicationBootstrap {
       create: { grantId, ...data },
       update: data,
     });
-    await this.prisma.supportTicketComment.create({
-      data: {
-        ticketId: g.ticketId,
-        authorId: actor.sub,
-        body: `Support login password generated for ${target.email}, valid until ${g.expiresAt.toISOString()}.`,
-        isInternal: true,
-      },
-    });
+    if (g.ticketId) {
+      await this.prisma.supportTicketComment.create({
+        data: {
+          ticketId: g.ticketId,
+          authorId: actor.sub,
+          body: `Support login password generated for ${target.email}, valid until ${g.expiresAt.toISOString()}.`,
+          isInternal: true,
+        },
+      });
+    }
     return { ...(await this.credentialSummary(credential)), password };
   }
 
@@ -659,7 +663,7 @@ export class PlatformSupportService implements OnApplicationBootstrap {
         kind: "grant.active",
         title: "Tenant access approved",
         body: `Active until ${activated.expiresAt?.toISOString()}. Open it from the ticket.`,
-        link: `/support/tickets/${g.ticketId}`,
+        link: g.ticketId ? `/support/tickets/${g.ticketId}` : undefined,
       });
       return;
     }

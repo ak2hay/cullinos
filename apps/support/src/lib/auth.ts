@@ -1,5 +1,4 @@
-import type { ApiStaffLoginResponse } from '@cullinos/shared';
-import { useSession, type SessionMode, type SessionUser } from '@/stores/session';
+import { useSession, type SessionUser } from '@/stores/session';
 import { apiRequest } from './api';
 
 export type LoginChallenge = { requiresOtp: true; challengeToken: string };
@@ -9,73 +8,40 @@ type AgentLoginSuccess = {
   admin: { id: string; email: string; name: string; platformRole?: string; platformPermissions?: string[] };
 };
 
-const PATHS: Record<SessionMode, { login: string; verify: string; resend: string }> = {
-  agent: { login: '/super-admin/login', verify: '/super-admin/verify-otp', resend: '/super-admin/resend-otp' },
-  customer: { login: '/auth/login', verify: '/auth/verify-otp', resend: '/auth/resend-otp' },
-};
-
-function toSession(mode: SessionMode, raw: AgentLoginSuccess | ApiStaffLoginResponse): { accessToken: string; user: SessionUser } {
-  if (mode === 'agent') {
-    const r = raw as AgentLoginSuccess;
-    return {
-      accessToken: r.accessToken,
-      user: {
-        id: r.admin.id,
-        name: r.admin.name,
-        email: r.admin.email,
-        platformRole: r.admin.platformRole,
-        platformPermissions: r.admin.platformPermissions ?? [],
-      },
-    };
-  }
-  const r = raw as ApiStaffLoginResponse;
-  if (r.user.isSuperAdmin) {
-    throw new Error('This is a Rkyves staff account. Choose "Rkyves staff" to sign in.');
-  }
+function toSession(raw: AgentLoginSuccess): { accessToken: string; user: SessionUser } {
   return {
-    accessToken: r.accessToken ?? r.token,
+    accessToken: raw.accessToken,
     user: {
-      id: r.user.id,
-      name: r.user.name,
-      email: r.user.email,
-      organizationId: r.user.organizationId,
-      organizationName: r.user.organizationName,
+      id: raw.admin.id,
+      name: raw.admin.name,
+      email: raw.admin.email,
+      platformRole: raw.admin.platformRole,
+      platformPermissions: raw.admin.platformPermissions ?? [],
     },
   };
 }
 
-function finish(mode: SessionMode, raw: AgentLoginSuccess | ApiStaffLoginResponse) {
-  const s = toSession(mode, raw);
-  useSession.getState().setSession({ mode, ...s });
+function finish(raw: AgentLoginSuccess) {
+  const s = toSession(raw);
+  useSession.getState().setSession({ mode: 'agent', ...s });
 }
 
-export async function login(
-  mode: SessionMode,
-  payload: { email: string; password: string; captchaToken?: string },
-): Promise<LoginChallenge | null> {
-  const raw = await apiRequest<LoginChallenge | AgentLoginSuccess | ApiStaffLoginResponse>(
-    PATHS[mode].login,
-    { method: 'POST', body: JSON.stringify(payload), session: mode },
+export async function login(payload: { email: string; password: string; captchaToken?: string }): Promise<LoginChallenge | null> {
+  const raw = await apiRequest<LoginChallenge | AgentLoginSuccess>(
+    '/super-admin/login',
+    { method: 'POST', body: JSON.stringify(payload) },
     false,
   );
   if ('requiresOtp' in raw && raw.requiresOtp) return raw;
-  finish(mode, raw as AgentLoginSuccess | ApiStaffLoginResponse);
+  finish(raw as AgentLoginSuccess);
   return null;
 }
 
-export async function verifyOtp(mode: SessionMode, payload: { challengeToken: string; otp: string }) {
-  const raw = await apiRequest<AgentLoginSuccess | ApiStaffLoginResponse>(
-    PATHS[mode].verify,
-    { method: 'POST', body: JSON.stringify(payload), session: mode },
-    false,
-  );
-  finish(mode, raw);
+export async function verifyOtp(payload: { challengeToken: string; otp: string }) {
+  const raw = await apiRequest<AgentLoginSuccess>('/super-admin/verify-otp', { method: 'POST', body: JSON.stringify(payload) }, false);
+  finish(raw);
 }
 
-export function resendOtp(mode: SessionMode, challengeToken: string) {
-  return apiRequest<LoginChallenge>(
-    PATHS[mode].resend,
-    { method: 'POST', body: JSON.stringify({ challengeToken }), session: mode },
-    false,
-  );
+export function resendOtp(challengeToken: string) {
+  return apiRequest<LoginChallenge>('/super-admin/resend-otp', { method: 'POST', body: JSON.stringify({ challengeToken }) }, false);
 }

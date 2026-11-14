@@ -257,6 +257,20 @@ export class RazorpayClient implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Changes the plan on an existing subscription. The subscription id stays the same. */
+  async updateSubscription(subscriptionId: string, planId: string): Promise<{ id: string }> {
+    try {
+      const updated = await this.getInstance().subscriptions.update(subscriptionId, {
+        plan_id: planId,
+        schedule_change_at: "now",
+        customer_notify: 1,
+      });
+      return { id: updated.id };
+    } catch (err) {
+      return this.mapRazorpayError(err, "update subscription");
+    }
+  }
+
   async cancelSubscription(subscriptionId: string) {
     try {
       return await this.getInstance().subscriptions.cancel(subscriptionId, false);

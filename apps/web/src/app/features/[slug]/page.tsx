@@ -4,17 +4,22 @@ import { Hero } from '@/components/marketing/Hero';
 import { Section } from '@/components/marketing/Section';
 import { CTABanner } from '@/components/marketing/CTABanner';
 import { BreadcrumbJsonLd, JsonLd } from '@/components/marketing/JsonLd';
+import { SeoDraftView } from '@/components/marketing/SeoDraftView';
 import { FEATURE_PAGE_SLUGS, getFeaturePage } from '@/lib/feature-pages';
 import { createMetadata } from '@/lib/metadata';
+import { getSeoDraft, seoDraftSlugs } from '@/lib/seo-drafts';
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return FEATURE_PAGE_SLUGS.map((slug) => ({ slug }));
+  const slugs = [...new Set([...FEATURE_PAGE_SLUGS, ...seoDraftSlugs('/features')])];
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const draft = getSeoDraft(`/features/${slug}`);
+  if (draft) return createMetadata({ title: draft.title, description: draft.description, path: `/features/${slug}` });
   const page = getFeaturePage(slug);
   if (!page) notFound();
   return createMetadata({ title: page.title, description: page.description, path: `/features/${slug}` });
@@ -22,6 +27,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function FeaturePageRoute({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const draft = getSeoDraft(`/features/${slug}`);
+  if (draft) return <SeoDraftView draft={draft} />;
   const page = getFeaturePage(slug);
   if (!page) notFound();
   const related = getFeaturePage(page.related);

@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { PhoneField, phoneFieldError } from '@cullinos/ui';
 import {
   BUSINESS_TYPE_PARENT_LABELS,
   BUSINESS_TYPE_PARENTS,
+  invalidGstin,
   QSR_SUBTYPE_LABELS,
   QSR_SUBTYPES,
   RESTAURANT_SIZE_LABELS,
@@ -14,13 +16,13 @@ import {
 } from '@cullinos/shared';
 import { inputClass, LabeledInput } from '@/components/common';
 import { FormDrawer } from '@/components/ui';
-import { superAdminApi, type PlanSummary } from '@/lib/api';
+import { ApprovalPendingError, superAdminApi, type PlanSummary } from '@/lib/api';
 import { formatInr } from '@/lib/format';
 import { DEFAULT_TRIAL_DAYS, MAX_TRIAL_DAYS, dateInputPlusDays, dateInputToTrialIso } from '@/lib/trial';
 
 export type OnboardCredentials = {
   ownerEmail: string;
-  temporaryPassword: string;
+  temporaryPassword?: string;
   adminUrl: string;
   emailSent: boolean;
 };
@@ -32,22 +34,30 @@ export function OnboardTenantDrawer({
   onClose,
   plans,
   onCreated,
+  onSentForApproval,
 }: {
   open: boolean;
   onClose: () => void;
   plans: PlanSummary[];
   onCreated: (credentials: OnboardCredentials) => void;
+  onSentForApproval: (ref: string) => void;
 }) {
   const queryClient = useQueryClient();
   const [companyName, setCompanyName] = useState('');
   const [outletName, setOutletName] = useState('Main Outlet');
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerPhone, setOwnerPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
+  const [gstin, setGstin] = useState('');
   const [planSlug, setPlanSlug] = useState('professional');
   const [parentType, setParentType] = useState<BusinessTypeParent>('restaurant');
   const [qsrSubtype, setQsrSubtype] = useState<QsrSubtype>('cafe');
   const [restaurantSize, setRestaurantSize] = useState<RestaurantSize>('medium');
   const [trialEndsOn, setTrialEndsOn] = useState(() => dateInputPlusDays(DEFAULT_TRIAL_DAYS));
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [gstinError, setGstinError] = useState<string | null>(null);
 
   const businessType = useMemo(() => resolveBusinessTypeFromParent(parentType, qsrSubtype), [parentType, qsrSubtype]);
 
@@ -56,10 +66,16 @@ export function OnboardTenantDrawer({
     setOutletName('Main Outlet');
     setOwnerEmail('');
     setOwnerName('');
+    setOwnerPhone('');
+    setCity('');
+    setAddress('');
+    setGstin('');
     setParentType('restaurant');
     setQsrSubtype('cafe');
     setRestaurantSize('medium');
     setTrialEndsOn(dateInputPlusDays(DEFAULT_TRIAL_DAYS));
+    setPhoneError(null);
+    setGstinError(null);
   }
 
   const onboard = useMutation({
@@ -75,6 +91,9 @@ export function OnboardTenantDrawer({
       onboard.reset();
       queryClient.invalidateQueries({ queryKey: ['super-admin', 'organizations'] });
     },
+    onError: (err) => {
+      if (err instanceof ApprovalPendingError) onSentForApproval(err.approval.ref);
+    },
   });
 
   return (
@@ -82,22 +101,31 @@ export function OnboardTenantDrawer({
       open={open}
       onClose={onClose}
       title="Onboard restaurant"
-      description="Creates the tenant, its first outlet, a subscription and a one-time owner password (shown once and emailed)."
+      description="Creates the tenant, its first outlet, a subscription and a one-time owner password. Your reporting manager must approve before it is created."
       submitLabel="Create tenant"
       loading={onboard.isPending}
-      error={onboard.error}
-      onSubmit={() =>
+      error={onboard.error instanceof ApprovalPendingError ? null : onboard.error}
+      onSubmit={() => {
+        const nextPhoneError = phoneFieldError(ownerPhone, { required: true });
+        const nextGstinError = invalidGstin(gstin);
+        setPhoneError(nextPhoneError);
+        setGstinError(nextGstinError);
+        if (nextPhoneError || nextGstinError) return;
         onboard.mutate({
           companyName,
           outletName,
           ownerName: ownerName || undefined,
           ownerEmail,
+          ownerPhone: ownerPhone.trim(),
+          city: city.trim() || undefined,
+          address: address.trim() || undefined,
+          gstin: gstin.trim() || undefined,
           planSlug,
           businessType,
           restaurantSize: parentType === 'restaurant' ? restaurantSize : null,
           trialEndsAt: trialEndsOn ? dateInputToTrialIso(trialEndsOn) : undefined,
-        })
-      }
+        });
+      }}
     >
       <fieldset className="space-y-4">
         <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Business</legend>
@@ -194,6 +222,35 @@ export function OnboardTenantDrawer({
         >
           <input type="email" required value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} className={inputClass} />
         </LabeledInput>
+        <PhoneField
+          label="Phone"
+          required
+          value={ownerPhone}
+          error={phoneError ?? undefined}
+          onChange={(value) => {
+            setOwnerPhone(value);
+            setPhoneError(null);
+          }}
+        />
+        <LabeledInput label="City">
+          <input value={city} onChange={(e) => setCity(e.target.value)} className={inputClass} />
+        </LabeledInput>
+        <LabeledInput label="Address">
+          <input value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass} />
+        </LabeledInput>
+        <LabeledInput label="GSTIN" hint={gstinError ? undefined : 'Optional.'}>
+          <input
+            value={gstin}
+            aria-invalid={Boolean(gstinError)}
+            onChange={(e) => {
+              setGstin(e.target.value.toUpperCase());
+              setGstinError(null);
+            }}
+            placeholder="27AAAAA0000A1Z5"
+            className={inputClass}
+          />
+        </LabeledInput>
+        {gstinError ? <p className="text-xs text-status-error">{gstinError}</p> : null}
       </fieldset>
     </FormDrawer>
   );

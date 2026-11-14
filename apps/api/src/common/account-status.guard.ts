@@ -12,7 +12,13 @@ import { IS_PUBLIC_KEY } from "./decorators";
 const CACHE_TTL_MS = 30_000;
 const BLOCKED_ORG_STATUSES = new Set(["suspended", "cancelled"]);
 
+export const ORGANIZATION_SUSPENDED_CODE = "organization_suspended";
+
 type StatusVerdict = "ok" | "user_inactive" | "token_revoked" | "org_blocked";
+
+export function organizationSuspendedException(message = "This restaurant is suspended") {
+  return new ForbiddenException({ code: ORGANIZATION_SUSPENDED_CODE, message });
+}
 
 /**
  * Re-checks the signed-in staff user and their organization on every request, so a
@@ -43,9 +49,17 @@ export class AccountStatusGuard implements CanActivate {
 
     const verdict = await this.verdictFor(user.sub, user.organizationId, user.tv ?? 0);
     if (verdict === "user_inactive") throw new UnauthorizedException("Account is not active");
+    if (verdict === "org_blocked") throw organizationSuspendedException();
     if (verdict === "token_revoked") throw new UnauthorizedException("Session revoked");
-    if (verdict === "org_blocked") throw new ForbiddenException("Organization suspended");
     return true;
+  }
+
+  /** Drop cached "ok" verdicts so a suspend takes effect on the next request in this process. */
+  invalidateOrganization(organizationId: string) {
+    const needle = `:${organizationId}:`;
+    for (const key of this.cache.keys()) {
+      if (key.includes(needle)) this.cache.delete(key);
+    }
   }
 
   async verdictFor(
@@ -70,16 +84,18 @@ export class AccountStatusGuard implements CanActivate {
     });
 
     let verdict: StatusVerdict = "ok";
-    if (!row || row.status !== "active") {
-      verdict = "user_inactive";
-    } else if (row.tokenVersion !== tokenVersion) {
-      verdict = "token_revoked";
-    } else if (
+    const orgBlocked =
+      !!row &&
       !row.isSuperAdmin &&
       (row.organizationId !== organizationId ||
-        BLOCKED_ORG_STATUSES.has(String(row.organization?.status)))
-    ) {
+        BLOCKED_ORG_STATUSES.has(String(row.organization?.status)));
+    // Org status wins over a token bump so the client can show the suspended screen.
+    if (!row || row.status !== "active") {
+      verdict = "user_inactive";
+    } else if (orgBlocked) {
       verdict = "org_blocked";
+    } else if (row.tokenVersion !== tokenVersion) {
+      verdict = "token_revoked";
     }
 
     if (this.cache.size > 10_000) this.cache.clear();

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import type { JwtPayload } from "@cullinos/auth";
-import { CurrentUser, RequirePlatformPermission } from "../../common/decorators";
+import { CurrentUser, RequirePlatformPermission, RequiresApproval } from "../../common/decorators";
 import { PLATFORM_ROLES } from "../../common/platform-permissions";
 import { SuperAdminGuard } from "../marketing/guards/super-admin.guard";
 import { PlatformTeamService } from "./platform-team.service";
@@ -61,6 +61,7 @@ export class PlatformTeamController {
   }
 
   @Post()
+  @RequiresApproval("team.invite", "Onboard employee")
   invite(@CurrentUser() user: JwtPayload, @Body() dto: InviteStaffDto) {
     return this.team.invite(user, dto);
   }

@@ -20,6 +20,10 @@ class SendOwnerCampaignDto {
   body!: string;
 
   @IsOptional()
+  @IsString()
+  scheduledAt?: string;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   ownerUserIds?: string[];
@@ -43,10 +47,21 @@ export class SuperAdminPromoController {
 
   @Post("campaigns")
   sendCampaign(@CurrentUser() user: JwtPayload, @Body() dto: SendOwnerCampaignDto) {
-    return this.service.sendOwnerCampaign(
+    return this.service.sendOwnerCampaign(user.sub, dto.subject, dto.body, dto.ownerUserIds);
+  }
+
+  @Post("campaigns/draft")
+  saveDraft(@CurrentUser() user: JwtPayload, @Body() dto: SendOwnerCampaignDto) {
+    return this.service.saveOwnerDraft(user.sub, dto.subject, dto.body, dto.ownerUserIds ?? []);
+  }
+
+  @Post("campaigns/schedule")
+  schedule(@CurrentUser() user: JwtPayload, @Body() dto: SendOwnerCampaignDto & { scheduledAt?: string }) {
+    return this.service.scheduleOwnerCampaign(
       user.sub,
       dto.subject,
       dto.body,
+      dto.scheduledAt ?? "",
       dto.ownerUserIds,
     );
   }

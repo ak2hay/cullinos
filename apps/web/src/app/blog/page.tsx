@@ -3,6 +3,7 @@ import { Hero } from '@/components/marketing/Hero';
 import { BreadcrumbJsonLd } from '@/components/marketing/JsonLd';
 import { Section } from '@/components/marketing/Section';
 import { getBlogPosts } from '@/lib/blog';
+import { TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { createMetadata } from '@/lib/metadata';
 
 export const metadata = createMetadata({
@@ -21,7 +22,7 @@ export default async function BlogPage() {
         eyebrow="Blog"
         title="Updates from Cullinos"
         subtitle="Product news, restaurant operations insights, and platform updates."
-        primaryCta={{ label: 'Start 30-day free trial', href: 'https://admin.cullinos.com/register' }}
+        primaryCta={{ label: TRIAL_CTA_LABEL, href: 'https://admin.cullinos.com/register' }}
         secondaryCta={{ label: 'Subscribe via RSS', href: '/blog/rss.xml' }}
       />
       <Section title="Latest posts">

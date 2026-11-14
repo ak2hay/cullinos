@@ -68,8 +68,8 @@ export function GuestOpsOverviewPage() {
           />
           <KpiCard
             label="Push campaigns"
-            value={data.campaigns.draft + data.campaigns.scheduled}
-            hint={`${data.campaigns.draft} draft · ${data.campaigns.scheduled} scheduled`}
+            value={data.campaigns.draft + data.campaigns.scheduled + data.campaigns.sent}
+            hint={`${data.campaigns.draft} draft · ${data.campaigns.scheduled} scheduled · ${data.campaigns.sent} sent`}
           />
           <KpiCard label="Active guest users" value={data.guestUsers} />
         </div>

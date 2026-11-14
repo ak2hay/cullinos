@@ -278,7 +278,7 @@ export interface PlatformRoleInfo {
 }
 
 export interface TemporaryCredentials {
-  temporaryPassword: string;
+  temporaryPassword?: string;
   emailSent: boolean;
   loginUrl: string;
 }
@@ -744,7 +744,7 @@ export const superAdminApi = {
     apiRequest<{
       userId: string;
       email: string;
-      temporaryPassword: string;
+      temporaryPassword?: string;
       emailSent: boolean;
       adminUrl: string;
     }>(`/super-admin/organizations/${orgId}/users/${userId}/reset-password`, {
@@ -769,6 +769,29 @@ export const superAdminApi = {
     apiRequest<ImpersonationResponse>(`/super-admin/organizations/${id}/impersonate`, {
       method: 'POST',
       body: JSON.stringify({ grantId }),
+    }),
+
+  openAsTenant: (id: string, reason: string) =>
+    apiRequest<ImpersonationResponse>(`/super-admin/organizations/${id}/impersonate`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+
+  setEntitlement: (id: string, module: string, enabled: boolean) =>
+    apiRequest<{ module: string; enabled: boolean }>(`/super-admin/organizations/${id}/entitlements`, {
+      method: 'PATCH',
+      body: JSON.stringify({ module, enabled }),
+    }),
+
+  archiveOutlet: (orgId: string, outletId: string) =>
+    apiRequest<{ id: string; status: string }>(
+      `/super-admin/organizations/${orgId}/outlets/${outletId}/archive`,
+      { method: 'PATCH' },
+    ),
+
+  deleteOutlet: (orgId: string, outletId: string) =>
+    apiRequest<{ deleted: boolean }>(`/super-admin/organizations/${orgId}/outlets/${outletId}`, {
+      method: 'DELETE',
     }),
 
   listAuditLogs: (
@@ -928,6 +951,10 @@ export const superAdminApi = {
     planSlug: string;
     ownerEmail: string;
     ownerName?: string;
+    ownerPhone: string;
+    city?: string;
+    address?: string;
+    gstin?: string;
     outletName?: string;
     businessType?: string;
     restaurantSize?: string | null;
@@ -938,7 +965,7 @@ export const superAdminApi = {
       organizationSlug: string;
       ownerEmail: string;
       adminUrl: string;
-      temporaryPassword: string;
+      temporaryPassword?: string;
       emailSent: boolean;
     }>('/super-admin/organizations', {
       method: 'POST',
@@ -1029,6 +1056,17 @@ export const superAdminApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  savePromoDraft: (payload: { subject: string; body: string; ownerUserIds?: string[] }) =>
+    apiRequest('/super-admin/promo/campaigns/draft', { method: 'POST', body: JSON.stringify(payload) }),
+
+  schedulePromoCampaign: (payload: {
+    subject: string;
+    body: string;
+    ownerUserIds?: string[];
+    scheduledAt: string;
+  }) =>
+    apiRequest('/super-admin/promo/campaigns/schedule', { method: 'POST', body: JSON.stringify(payload) }),
 
   listGuestBanners: () =>
     apiRequest<GuestBannerRow[]>('/super-admin/guest-marketing/banners'),

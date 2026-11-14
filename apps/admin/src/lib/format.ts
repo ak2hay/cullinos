@@ -30,6 +30,15 @@ export function formatDate(iso: string): string {
   });
 }
 
+/** Support tickets are shown in India Standard Time. */
+export function formatDateIst(iso: string): string {
+  return new Date(iso).toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
 /** Date only, unambiguous day-first: `14 Oct 2026`. */
 export function formatDay(iso: string | null | undefined): string {
   if (!iso) return '—';

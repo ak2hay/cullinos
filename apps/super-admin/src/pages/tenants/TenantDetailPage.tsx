@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CalendarClock, CreditCard, ExternalLink, Gift, KeyRound, Pause, Play, ReceiptText, Store, UserCheck, UserX, Users, Wallet } from 'lucide-react';
+import { Archive, CalendarClock, CreditCard, ExternalLink, Gift, KeyRound, Pause, Play, ReceiptText, Store, Trash2, UserCheck, UserX, Users, Wallet } from 'lucide-react';
 import { Button } from '@cullinos/ui';
 import { inputClass, Notice } from '@/components/common';
 import {
@@ -16,12 +16,15 @@ import {
   SectionCard,
   StatusPill,
 } from '@/components/ui';
-import { superAdminApi, SUPPORT_PORTAL_URL } from '@/lib/api';
+import { superAdminApi, SUPPORT_PORTAL_URL, ApprovalPendingError } from '@/lib/api';
+import { SUSPEND_BILLING_EFFECT } from '@/lib/approval-effect';
 import { formatDate, formatInr, relativeTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { openRazorpaySubscriptionCheckout } from '@/lib/razorpay-subscription-checkout';
 import { ActivateComplimentaryDialog } from './ActivateComplimentaryDialog';
+import { CredentialsDialog } from './CredentialsDialog';
 import { ExtendTrialDialog } from './ExtendTrialDialog';
+import type { OnboardCredentials } from './OnboardTenantDrawer';
 
 type Tab = 'overview' | 'outlets' | 'users' | 'subscription' | 'audit';
 type OrgUser = { id: string; name: string; email: string; status: string; roles: Array<{ name: string; slug: string }> };
@@ -34,11 +37,15 @@ export function TenantDetailPage() {
   const [tab, setTab] = useState<Tab>('overview');
   const [suspendReason, setSuspendReason] = useState('');
   const [showSuspend, setShowSuspend] = useState(false);
+  const [showOpen, setShowOpen] = useState(false);
+  const [openReason, setOpenReason] = useState('');
+  const [outletToDelete, setOutletToDelete] = useState<{ id: string; name: string } | null>(null);
   const [showTrial, setShowTrial] = useState(false);
   const [showComp, setShowComp] = useState(false);
   const [userToSuspend, setUserToSuspend] = useState<OrgUser | null>(null);
   const [userSuspendReason, setUserSuspendReason] = useState('');
-  const [resetResult, setResetResult] = useState<{ email: string; temporaryPassword: string; emailSent: boolean } | null>(null);
+  const [userToReset, setUserToReset] = useState<OrgUser | null>(null);
+  const [resetCredentials, setResetCredentials] = useState<OnboardCredentials | null>(null);
   const [message, setMessage] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
   const [walletAmountRupees, setWalletAmountRupees] = useState('500');
   const [walletNote, setWalletNote] = useState('');
@@ -74,6 +81,55 @@ export function TenantDetailPage() {
     },
   });
   const activateMutation = useMutation({ mutationFn: () => superAdminApi.activateOrganization(id), onSuccess: invalidate });
+  const openMutation = useMutation({
+    mutationFn: () => superAdminApi.openAsTenant(id, openReason.trim()),
+    onSuccess: (session) => {
+      setShowOpen(false);
+      setOpenReason('');
+      window.open(session.adminUrl, '_blank', 'noopener,noreferrer');
+      setMessage({ tone: 'success', text: 'Opened a 45-minute tenant session.' });
+    },
+    onError: fail,
+  });
+  const entitlementMutation = useMutation({
+    mutationFn: (row: { module: string; enabled: boolean }) =>
+      superAdminApi.setEntitlement(id, row.module, !row.enabled),
+    onSuccess: () => {
+      invalidate();
+      setMessage({ tone: 'success', text: 'Module updated.' });
+    },
+    onError: (err) => {
+      if (err instanceof ApprovalPendingError) {
+        setMessage({ tone: 'info', text: `Sent for approval · ${err.approval.ref}` });
+        return;
+      }
+      fail(err instanceof Error ? err : new Error('Could not update the module'));
+    },
+  });
+  const archiveOutletMutation = useMutation({
+    mutationFn: (outletId: string) => superAdminApi.archiveOutlet(id, outletId),
+    onSuccess: () => {
+      invalidate();
+      setMessage({ tone: 'success', text: 'Outlet archived.' });
+    },
+    onError: fail,
+  });
+  const deleteOutletMutation = useMutation({
+    mutationFn: (outletId: string) => superAdminApi.deleteOutlet(id, outletId),
+    onSuccess: () => {
+      setOutletToDelete(null);
+      invalidate();
+      setMessage({ tone: 'success', text: 'Outlet deleted.' });
+    },
+    onError: (err) => {
+      if (err instanceof ApprovalPendingError) {
+        setOutletToDelete(null);
+        setMessage({ tone: 'info', text: `Sent for approval · ${err.approval.ref}` });
+        return;
+      }
+      fail(err instanceof Error ? err : new Error('Could not delete the outlet'));
+    },
+  });
 
   const collectMutation = useMutation({
     mutationFn: () => superAdminApi.collectSubscription(id),
@@ -107,8 +163,21 @@ export function TenantDetailPage() {
   const resetMutation = useMutation({
     mutationFn: (userId: string) => superAdminApi.resetOrganizationUserPassword(id, userId),
     onSuccess: (result) => {
-      setResetResult({ email: result.email, temporaryPassword: result.temporaryPassword, emailSent: result.emailSent });
+      setUserToReset(null);
       usersQuery.refetch();
+      if (result.temporaryPassword) {
+        setResetCredentials({
+          ownerEmail: result.email,
+          temporaryPassword: result.temporaryPassword,
+          adminUrl: result.adminUrl,
+          emailSent: result.emailSent,
+        });
+        return;
+      }
+      setMessage({
+        tone: 'success',
+        text: `Password reset. A temporary password was emailed to ${result.email}. They must change it on next sign-in.`,
+      });
     },
     onError: fail,
   });
@@ -196,6 +265,11 @@ export function TenantDetailPage() {
         }
         actions={
           <>
+            {can('tenants.impersonate') ? (
+              <Button size="sm" variant="secondary" onClick={() => setShowOpen(true)}>
+                Open as tenant
+              </Button>
+            ) : null}
             {can(['tickets.read', 'tenants.impersonate']) ? (
               <a
                 href={`${SUPPORT_PORTAL_URL}/agent/tickets/new`}
@@ -257,18 +331,7 @@ export function TenantDetailPage() {
         </Notice>
       ) : null}
 
-      {resetResult ? (
-        <Notice tone="success">
-          <p className="font-medium">Password reset</p>
-          <p className="mt-1 font-mono text-xs">
-            {resetResult.email} · {resetResult.temporaryPassword}
-            {resetResult.emailSent ? ' (emailed)' : ' (email not sent)'}
-          </p>
-          <button type="button" className="mt-2 text-xs font-medium underline" onClick={() => setResetResult(null)}>
-            Dismiss
-          </button>
-        </Notice>
-      ) : null}
+      <CredentialsDialog credentials={resetCredentials} title="Password reset" onClose={() => setResetCredentials(null)} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Outlets" icon={Store} tone="orange" value={org.counts.outlets} />
@@ -385,6 +448,34 @@ export function TenantDetailPage() {
               ),
             },
             { key: 'status', header: 'Status', cell: (o) => <StatusPill status={o.status} /> },
+            ...(can('tenants.write')
+              ? [
+                  {
+                    key: 'actions',
+                    header: '',
+                    className: 'text-right',
+                    cell: (o: { id: string; name: string; status: string }) => (
+                      <ActionMenu
+                        actions={[
+                          {
+                            label: 'Archive',
+                            icon: Archive,
+                            hidden: o.status === 'inactive',
+                            disabled: archiveOutletMutation.isPending,
+                            onSelect: () => archiveOutletMutation.mutate(o.id),
+                          },
+                          {
+                            label: 'Delete',
+                            icon: Trash2,
+                            danger: true,
+                            onSelect: () => setOutletToDelete({ id: o.id, name: o.name }),
+                          },
+                        ]}
+                      />
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
       ) : null}
@@ -435,7 +526,7 @@ export function TenantDetailPage() {
                     cell: (u: OrgUser) => (
                       <ActionMenu
                         actions={[
-                          { label: 'Reset password', icon: KeyRound, disabled: resetMutation.isPending, onSelect: () => resetMutation.mutate(u.id) },
+                          { label: 'Reset password', icon: KeyRound, disabled: resetMutation.isPending, onSelect: () => setUserToReset(u) },
                           {
                             label: 'Unsuspend',
                             icon: UserCheck,
@@ -493,7 +584,19 @@ export function TenantDetailPage() {
                 {sub.entitlements.map((e) => (
                   <li key={e.module} className="flex items-center justify-between gap-2">
                     <span className="capitalize">{e.module.replace(/_/g, ' ')}</span>
-                    <StatusPill status={e.enabled ? 'enabled' : 'disabled'} />
+                    <span className="flex items-center gap-2">
+                      <StatusPill status={e.enabled ? 'enabled' : 'disabled'} />
+                      {can('subscriptions.manage') ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={entitlementMutation.isPending}
+                          onClick={() => entitlementMutation.mutate(e)}
+                        >
+                          {e.enabled ? 'Turn off' : 'Turn on'}
+                        </Button>
+                      ) : null}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -536,13 +639,61 @@ export function TenantDetailPage() {
       ) : null}
 
       <ConfirmDialog
+        open={showOpen}
+        onClose={() => {
+          setShowOpen(false);
+          openMutation.reset();
+        }}
+        title={`Open ${org.name}`}
+        description="This starts a 45-minute full session as the restaurant owner. The reason is stored in the audit log."
+        confirmLabel="Open"
+        loading={openMutation.isPending}
+        error={openMutation.error}
+        confirmDisabled={openReason.trim().length < 8}
+        onConfirm={() => openMutation.mutate()}
+      >
+        <textarea
+          value={openReason}
+          onChange={(e) => setOpenReason(e.target.value)}
+          rows={3}
+          aria-label="Reason for opening this tenant"
+          className={inputClass}
+          placeholder="Why you are opening this restaurant"
+        />
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={Boolean(outletToDelete)}
+        onClose={() => setOutletToDelete(null)}
+        title={outletToDelete ? `Delete ${outletToDelete.name}` : 'Delete outlet'}
+        description="Outlets with orders cannot be deleted. Archive those instead."
+        confirmLabel="Delete"
+        tone="danger"
+        loading={deleteOutletMutation.isPending}
+        error={deleteOutletMutation.error instanceof ApprovalPendingError ? null : deleteOutletMutation.error}
+        onConfirm={() => outletToDelete && deleteOutletMutation.mutate(outletToDelete.id)}
+      />
+      <ConfirmDialog
+        open={Boolean(userToReset)}
+        onClose={() => {
+          setUserToReset(null);
+          resetMutation.reset();
+        }}
+        title={userToReset ? `Reset ${userToReset.name}'s password?` : 'Reset password?'}
+        description="They will be signed out and must set a new password on next sign-in."
+        confirmLabel="Reset password"
+        tone="danger"
+        loading={resetMutation.isPending}
+        error={resetMutation.error}
+        onConfirm={() => userToReset && resetMutation.mutate(userToReset.id)}
+      />
+      <ConfirmDialog
         open={showSuspend}
         onClose={() => {
           setShowSuspend(false);
           suspendMutation.reset();
         }}
         title={`Suspend ${org.name}`}
-        description="Owners and staff lose access immediately. You can re-activate later."
+        description={SUSPEND_BILLING_EFFECT}
         confirmLabel="Suspend"
         tone="danger"
         loading={suspendMutation.isPending}

@@ -190,7 +190,9 @@ export function EmployeesPage() {
 
   async function copyCredentials() {
     if (!credentials) return;
-    const text = `Sign-in: ${credentials.loginUrl}\nEmail: ${credentials.email}\nTemporary password: ${credentials.temporaryPassword}`;
+    const text = credentials.temporaryPassword
+      ? `Sign-in: ${credentials.loginUrl}\nEmail: ${credentials.email}\nTemporary password: ${credentials.temporaryPassword}`
+      : `Sign-in: ${credentials.loginUrl}\nEmail: ${credentials.email}`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
   }
@@ -224,15 +226,15 @@ export function EmployeesPage() {
           <p className="font-medium">{credentials.title}</p>
           <p className="mt-1 text-text-secondary">
             {credentials.emailSent
-              ? 'Sign-in details were emailed. If it does not arrive, share the details below securely. '
-              : 'The email could not be sent (check mail settings). Share these sign-in details with them securely. '}
-            They must change the password on first sign-in. This password is shown only now.
+              ? 'Sign-in details were emailed. They must change the password on first sign-in.'
+              : 'The email could not be sent (check mail settings). Share these sign-in details with them securely. They must change the password on first sign-in. This password is shown only now.'}
           </p>
           <dl className="mt-3 grid gap-1 font-mono text-xs text-text-primary">
             <div>
               <dt className="inline text-text-muted">Email (sign-in ID): </dt>
               <dd className="inline">{credentials.email}</dd>
             </div>
+            {credentials.temporaryPassword ? (
             <div className="flex flex-wrap items-center gap-2">
               <dt className="text-text-muted">Temporary password:</dt>
               <dd>{passwordRevealed ? credentials.temporaryPassword : '•'.repeat(Math.max(12, credentials.temporaryPassword.length))}</dd>
@@ -252,6 +254,7 @@ export function EmployeesPage() {
                 {copied ? 'Copied' : 'Copy sign-in details'}
               </button>
             </div>
+            ) : null}
             <div>
               <dt className="inline text-text-muted">Sign in at: </dt>
               <dd className="inline">{credentials.loginUrl}</dd>
@@ -470,7 +473,12 @@ export function EmployeesPage() {
         onOnboarded={(res) => {
           setOnboardOpen(false);
           showCredentials({ ...res, email: res.member.email, title: `${res.member.name} was onboarded` });
+          if (res.assignWarning) setMessage(res.assignWarning);
           invalidate();
+        }}
+        onSentForApproval={(ref) => {
+          setOnboardOpen(false);
+          setMessage(`Sent for approval · ${ref}`);
         }}
       />
     </div>

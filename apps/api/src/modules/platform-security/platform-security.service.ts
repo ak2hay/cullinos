@@ -324,7 +324,7 @@ export class PlatformSecurityService implements OnApplicationBootstrap {
     }
     const policy = await this.approvals.activePolicy("iam.elevate");
     const summary = { userId: actor.sub, roleId: role.id, roleKey: role.key, durationMinutes: minutes };
-    if (!policy) {
+    if (!policy || (await this.approvals.actorBypassesApproval(actor.sub))) {
       const assignment = await this.grantElevation(summary, actor.sub, null, input.justification);
       return { status: "active", assignment };
     }

@@ -31,6 +31,10 @@ class SendSmsCampaignDto {
   body!: string;
 
   @IsOptional()
+  @IsString()
+  scheduledAt?: string;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   customerIds?: string[];
@@ -80,11 +84,26 @@ export class PromoController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: SendSmsCampaignDto,
   ) {
-    return this.service.sendSmsCampaign(
-      orgId,
-      user.sub,
-      dto.body,
-      dto.customerIds,
-    );
+    return this.service.sendSmsCampaign(orgId, user.sub, dto.body, dto.customerIds);
+  }
+
+  @Post("sms-campaigns/draft")
+  @RequireModule("sms")
+  saveSmsDraft(
+    @OrgId() orgId: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: SendSmsCampaignDto,
+  ) {
+    return this.service.saveSmsDraft(orgId, user.sub, dto.body, dto.customerIds ?? []);
+  }
+
+  @Post("sms-campaigns/schedule")
+  @RequireModule("sms")
+  scheduleSms(
+    @OrgId() orgId: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: SendSmsCampaignDto,
+  ) {
+    return this.service.scheduleSmsCampaign(orgId, user.sub, dto.body, dto.scheduledAt ?? "", dto.customerIds);
   }
 }

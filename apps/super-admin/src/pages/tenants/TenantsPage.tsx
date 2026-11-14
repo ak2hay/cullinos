@@ -21,6 +21,7 @@ import {
   type PillTone,
 } from '@/components/ui';
 import { superAdminApi, type Tenant } from '@/lib/api';
+import { SUSPEND_BILLING_EFFECT } from '@/lib/approval-effect';
 import { formatDate, formatInr, percentChange, relativeTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { CredentialsDialog } from './CredentialsDialog';
@@ -63,6 +64,7 @@ export function TenantsPage() {
   const [status, setStatus] = useState<StatusTab>('');
   const [planFilter, setPlanFilter] = useState('');
   const [showOnboard, setShowOnboard] = useState(false);
+  const [approvalNote, setApprovalNote] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<OnboardCredentials | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<Tenant | null>(null);
   const [reason, setReason] = useState('');
@@ -286,6 +288,14 @@ export function TenantsPage() {
         />
       </KpiGrid>
 
+      {approvalNote ? (
+        <Notice tone="info">
+          {approvalNote}
+          <button type="button" className="ml-3 text-xs font-medium underline" onClick={() => setApprovalNote(null)}>
+            Dismiss
+          </button>
+        </Notice>
+      ) : null}
       {list.error ? <Notice tone="error">{list.error instanceof Error ? list.error.message : 'Failed to load tenants'}</Notice> : null}
 
       <DataTable
@@ -353,6 +363,10 @@ export function TenantsPage() {
           setShowOnboard(false);
           setCredentials(c);
         }}
+        onSentForApproval={(ref) => {
+          setShowOnboard(false);
+          setApprovalNote(`Sent for approval · ${ref}`);
+        }}
       />
       <CredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
 
@@ -364,7 +378,7 @@ export function TenantsPage() {
           suspend.reset();
         }}
         title={`Suspend ${suspendTarget?.name ?? 'tenant'}`}
-        description="Owners and staff lose access immediately. You can re-activate later."
+        description={SUSPEND_BILLING_EFFECT}
         confirmLabel="Suspend"
         tone="danger"
         loading={suspend.isPending}

@@ -6,6 +6,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { PickupDisplayPage } from '@/pages/PickupDisplayPage';
 import { PromoPlaylistPage } from '@/pages/PromoPlaylistPage';
 import { ReceiptPrintPage } from '@/pages/ReceiptPrintPage';
+import { AiGuideWidget } from '@/components/AiGuideWidget';
 import { useAuthStore } from '@/stores/auth';
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
@@ -67,7 +68,10 @@ export default function App() {
         path="/"
         element={
           <ProtectedRoute>
-            <KitchenDisplayPage />
+            <>
+              <KitchenDisplayPage />
+              <AiGuideWidget />
+            </>
           </ProtectedRoute>
         }
       />

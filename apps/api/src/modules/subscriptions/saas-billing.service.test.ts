@@ -7,7 +7,7 @@ function makePlan(overrides: Record<string, unknown> = {}) {
     slug: "starter",
     name: "Starter",
     description: "Starter plan",
-    priceMonthly: 1499,
+    priceMonthly: 499,
     razorpayPlanIdMonthly: "plan_stale",
     ...overrides,
   };
@@ -219,8 +219,8 @@ describe("SaasBillingService plan visibility", () => {
             slug: "starter",
             name: "Starter",
             description: null,
-            priceMonthly: 1499,
-            priceYearly: 14999,
+            priceMonthly: 499,
+            priceYearly: 4999,
             maxOutlets: 1,
             maxTerminals: 2,
             maxUsers: 5,
@@ -238,7 +238,29 @@ describe("SaasBillingService plan visibility", () => {
     );
     expect(plans).toHaveLength(1);
     expect(plans[0].slug).toBe("starter");
-    expect(plans[0].priceMonthly).toBe(1499);
+    expect(plans[0].priceMonthly).toBe(499);
+  });
+
+  it("omits a public plan that is not in the catalog", async () => {
+    const row = (slug: string, priceMonthly: number) => ({
+      id: slug,
+      slug,
+      name: slug,
+      description: null,
+      priceMonthly,
+      priceYearly: priceMonthly * 10,
+      maxOutlets: 1,
+      maxTerminals: 1,
+      maxUsers: 1,
+    });
+    const prisma = {
+      plan: {
+        findMany: vi.fn().mockResolvedValue([row("special", 499), row("starter", 499)]),
+      },
+    };
+    const service = new SaasBillingService(prisma as never, {} as never);
+    const plans = await service.listActivePlans();
+    expect(plans.map((p) => p.slug)).toEqual(["starter"]);
   });
 
   it("activatePlan rejects private plans", async () => {

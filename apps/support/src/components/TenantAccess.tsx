@@ -34,14 +34,39 @@ export function isGrantActive(g: AccessGrant) {
   return g.status === 'active' && Boolean(g.expiresAt) && new Date(g.expiresAt!).getTime() > Date.now();
 }
 
-export function GrantRequestDialog({ ticketId, open, onClose, onDone }: { ticketId: string; open: boolean; onClose: () => void; onDone: () => void }) {
+export function GrantRequestDialog({
+  open,
+  onClose,
+  onDone,
+  organization = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+  organization?: { id: string; name: string } | null;
+}) {
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(organization);
+  const [tenantQuery, setTenantQuery] = useState('');
   const [accessLevel, setAccessLevel] = useState<'read_only' | 'full'>('read_only');
   const [minutes, setMinutes] = useState(60);
   const [justification, setJustification] = useState('');
+  const tenants = useQuery({
+    queryKey: ['agent', 'tenants', tenantQuery],
+    queryFn: () => agentApi.tenants(tenantQuery),
+    enabled: !organization && tenantQuery.trim().length >= 2,
+  });
+  const tenant = organization ?? picked;
   const request = useMutation({
-    mutationFn: () => agentApi.requestGrant(ticketId, { accessLevel, durationMinutes: minutes, justification: justification.trim() }),
+    mutationFn: () =>
+      agentApi.requestGrant({
+        organizationId: tenant!.id,
+        accessLevel,
+        durationMinutes: minutes,
+        justification: justification.trim(),
+      }),
     onSuccess: () => {
       setJustification('');
+      if (!organization) setPicked(null);
       onDone();
       onClose();
     },
@@ -51,14 +76,59 @@ export function GrantRequestDialog({ ticketId, open, onClose, onDone }: { ticket
       open={open}
       onClose={onClose}
       title="Request tenant access"
-      description="Access is tied to this ticket, time-boxed (max 4 hours), and every action inside the tenant is logged with your employee ID."
+      description="Your reporting manager approves this before you can open the restaurant. Access is time-boxed (max 4 hours) and every action is logged with your employee ID."
       footer={
-        <Button size="sm" loading={request.isPending} disabled={justification.trim().length < 15} onClick={() => request.mutate()}>
-          Request
+        <Button
+          size="sm"
+          loading={request.isPending}
+          disabled={!tenant || justification.trim().length < 15}
+          onClick={() => request.mutate()}
+        >
+          Submit for approval
         </Button>
       }
     >
       <div className="space-y-3">
+        <Label label="Restaurant">
+          {tenant ? (
+            <div className={`${inputClass} flex items-center justify-between`}>
+              <span className="truncate">{tenant.name}</span>
+              {organization ? null : (
+                <button type="button" className="text-xs text-text-muted hover:text-text-primary" onClick={() => setPicked(null)}>
+                  Change
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="relative">
+              <input
+                className={inputClass}
+                placeholder="Search restaurant name…"
+                value={tenantQuery}
+                onChange={(e) => setTenantQuery(e.target.value)}
+              />
+              {tenantQuery.trim().length >= 2 ? (
+                <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-line bg-bg-card shadow-lg">
+                  {(tenants.data?.data ?? []).map((o) => (
+                    <li key={o.id}>
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm hover:bg-hover"
+                        onClick={() => {
+                          setPicked({ id: o.id, name: o.name });
+                          setTenantQuery('');
+                        }}
+                      >
+                        {o.name}
+                      </button>
+                    </li>
+                  ))}
+                  {tenants.data && tenants.data.data.length === 0 ? <li className="px-3 py-2 text-sm text-text-muted">No matches</li> : null}
+                </ul>
+              ) : null}
+            </div>
+          )}
+        </Label>
         <Label label="Access level">
           <select className={inputClass} value={accessLevel} onChange={(e) => setAccessLevel(e.target.value as 'read_only' | 'full')}>
             <option value="read_only">Read-only (view, cannot change anything)</option>

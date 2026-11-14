@@ -7,6 +7,8 @@ import { BUSINESS_TYPE_DEFAULTS, BUSINESS_TYPES, type BusinessType } from './bus
  */
 /** Trial length for new tenants (self-signup and super-admin onboarding). */
 export const DEFAULT_TRIAL_DAYS = 30;
+/** Marketing and signup CTA. Stays in lockstep with DEFAULT_TRIAL_DAYS. */
+export const TRIAL_CTA_LABEL = `Start ${DEFAULT_TRIAL_DAYS}-day free trial`;
 /** Furthest a super admin may set or extend a trial end date. */
 export const MAX_TRIAL_DAYS = 365;
 

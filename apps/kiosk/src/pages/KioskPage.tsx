@@ -185,6 +185,13 @@ export function KioskPage() {
   }
 
   if (storefront.isError || !data) {
+    const suspended =
+      storefront.error instanceof Error && /not accepting (QR )?orders/i.test(storefront.error.message)
+        ? storefront.error.message
+        : null;
+    if (suspended) {
+      return <FullMessage title="This restaurant is suspended" body={suspended} />;
+    }
     return (
       <FullMessage
         title="This kiosk is not available"

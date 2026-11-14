@@ -213,7 +213,12 @@ export class PlatformTeamService {
       rehire,
     });
 
-    return { member: toMember(member), temporaryPassword, emailSent, loginUrl };
+    return {
+      member: toMember(member),
+      emailSent,
+      loginUrl,
+      ...(emailSent ? {} : { temporaryPassword }),
+    };
   }
 
   async changeRole(actor: PlatformActor, userId: string, rawRole: string) {

@@ -1,6 +1,6 @@
 # Cullinos — Production Deployment (Docker Compose on VM)
 
-Production runs on the OnLiveServer VM (`95.135.254.46`) as a **Docker Compose** stack in
+Production runs on the VM (`103.216.169.172`) as a **Docker Compose** stack in
 `/opt/cullinos`. Host **nginx** terminates TLS (certbot) and serves the static SPAs. Releases are
 pushed from a developer machine over SSH with the Python scripts in `scripts/`. There is no
 separate staging environment. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the branch model.
@@ -59,8 +59,8 @@ git checkout main && git pull
 npm ci
 VITE_TURNSTILE_SITE_KEY=... ANDROID_ASSETLINKS_SHA256=... npm run build:frontends
 
-# PowerShell: $env:DEPLOY_HOST="95.135.254.46"; $env:DEPLOY_PASSWORD="..."
-DEPLOY_HOST=95.135.254.46 DEPLOY_PASSWORD=... python scripts/vm-selective-redeploy.py
+# PowerShell: $env:DEPLOY_HOST="103.216.169.172"; $env:DEPLOY_PASSWORD="..."
+DEPLOY_HOST=103.216.169.172 DEPLOY_PASSWORD=... python scripts/vm-selective-redeploy.py
 ```
 
 Flags: `DEPLOY_PREFLIGHT_ONLY=1` (read-only checks), `DEPLOY_WEB=0` (skip marketing rebuild),
@@ -70,7 +70,7 @@ step failed.
 After a good deploy, snapshot it for one-command rollback:
 
 ```bash
-ssh root@95.135.254.46 'bash /opt/cullinos/scripts/prod/snapshot-release.sh'
+ssh root@103.216.169.172 'bash /opt/cullinos/scripts/prod/snapshot-release.sh'
 ```
 
 ## GitHub workflows

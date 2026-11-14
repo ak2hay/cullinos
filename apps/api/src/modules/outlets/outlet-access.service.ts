@@ -19,6 +19,16 @@ export class OutletAccessService {
     return new Set(rows.map((r) => r.outletId));
   }
 
+  /** If this user is limited to specific outlets, include the one just created. */
+  async grantCreatedOutlet(userId: string, orgId: string, outletId: string) {
+    const existing = await this.prisma.outletUser.findFirst({
+      where: { userId, outlet: { organizationId: orgId }, outletId: { not: outletId } },
+      select: { id: true },
+    });
+    if (!existing) return;
+    await this.prisma.outletUser.create({ data: { userId, outletId } });
+  }
+
   async assertCanAccessOutlet(userId: string, orgId: string, outletId: string) {
     const allowed = await this.allowedOutletIds(userId, orgId);
     if (allowed && !allowed.has(outletId)) {

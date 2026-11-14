@@ -4,8 +4,10 @@ import ReactMarkdown from 'react-markdown';
 import { Hero } from '@/components/marketing/Hero';
 import { Section } from '@/components/marketing/Section';
 import { BreadcrumbJsonLd } from '@/components/marketing/JsonLd';
+import { SeoDraftView } from '@/components/marketing/SeoDraftView';
 import { getBlogPost, getBlogSlugs } from '@/lib/blog';
 import { createMetadata } from '@/lib/metadata';
+import { getSeoDraft } from '@/lib/seo-drafts';
 
 // notFound() on an on-demand slug still answered 200; unknown slugs must 404 at the router.
 // shortcut: CMS posts published after a build 404 until the next web deploy, switch to a slug check in middleware once the CMS blog is used.
@@ -18,6 +20,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const draft = getSeoDraft(`/blog/${slug}`);
+  if (draft) return createMetadata({ title: draft.title, description: draft.description, path: `/blog/${slug}` });
   const post = await getBlogPost(slug);
   if (!post) notFound();
 
@@ -30,6 +34,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const draft = getSeoDraft(`/blog/${slug}`);
+  if (draft) return <SeoDraftView draft={draft} />;
   const post = await getBlogPost(slug);
 
   if (!post) {

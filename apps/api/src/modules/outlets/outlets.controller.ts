@@ -66,6 +66,7 @@ export class OutletsController {
   @RequirePermissions("outlet:create", "settings:update")
   create(
     @OrgId() orgId: string,
+    @CurrentUser() user: JwtPayload,
     @Body() body: Record<string, unknown>,
   ) {
     return this.service.create(orgId, {
@@ -74,6 +75,9 @@ export class OutletsController {
       phone: body.phone as string | undefined,
       gstin: body.gstin as string | undefined,
       operatingMode: body.operatingMode as string | undefined,
+    }).then(async (outlet) => {
+      await this.outletAccess.grantCreatedOutlet(user.sub, orgId, outlet.id);
+      return outlet;
     });
   }
 

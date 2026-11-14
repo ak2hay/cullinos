@@ -50,6 +50,8 @@ enum EmailCampaignScope {
 }
 
 enum EmailCampaignStatus {
+  draft
+  scheduled
   sending
   sent
   failed
@@ -380,6 +382,12 @@ model Organization {
   wallet                OrganizationWallet?
   invoices              Invoice[]
   creditNotes           CreditNote[]
+  aiConversations       AiConversation[]
+  aiActions             AiAction[]
+  aiApprovals           AiApproval[]
+  aiAuditLogs           AiAuditLog[]
+  aiUserProgress        AiUserProgress[]
+  aiSettings            AiSettings?
 
   @@index([deletedAt])
   @@map("organizations")
@@ -796,6 +804,8 @@ model SubscriptionEntitlement {
   subscriptionId String  @map("subscription_id")
   module         String
   enabled        Boolean @default(true)
+  /// Set when a super-admin override is approved. Plan bootstrap will not turn this back on.
+  overridden     Boolean @default(false)
   limits         Json?
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
@@ -2867,6 +2877,8 @@ model EmailCampaign {
   sentCount        Int                 @default(0) @map("sent_count")
   failedCount      Int                 @default(0) @map("failed_count")
   status           EmailCampaignStatus @default(sending)
+  scheduledAt      DateTime?           @map("scheduled_at")
+  audienceIds      String[]            @default([]) @map("audience_ids")
   createdAt        DateTime            @default(now()) @map("created_at")
 
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -2976,6 +2988,8 @@ model SmsCampaign {
   failedCount     Int                 @default(0) @map("failed_count")
   chargedPaise    Int                 @default(0) @map("charged_paise")
   status          EmailCampaignStatus @default(sending)
+  scheduledAt     DateTime?           @map("scheduled_at")
+  audienceIds     String[]            @default([]) @map("audience_ids")
   createdAt       DateTime            @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -3434,10 +3448,10 @@ model KnowledgeArticle {
   @@map("knowledge_articles")
 }
 
-/// Time-boxed, ticket-backed permission for one employee to open a tenant account.
+/// Time-boxed permission for one employee to open a tenant account. A ticket is optional.
 model TenantAccessGrant {
   id                String                    @id @default(cuid())
-  ticketId          String                    @map("ticket_id")
+  ticketId          String?                   @map("ticket_id")
   userId            String                    @map("user_id")
   organizationId    String                    @map("organization_id")
   accessLevel       PlatformAccessLevel       @default(read_only) @map("access_level")
@@ -3453,7 +3467,7 @@ model TenantAccessGrant {
   lastUsedAt        DateTime?                 @map("last_used_at")
   createdAt         DateTime                  @default(now()) @map("created_at")
 
-  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  ticket SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: Restrict)
   loginCredential SupportLoginCredential?
 
   @@index([userId, status])
@@ -3466,7 +3480,7 @@ model SupportLoginCredential {
   id             String    @id @default(cuid())
   organizationId String    @map("organization_id")
   targetUserId   String    @map("target_user_id")
-  ticketId       String    @map("ticket_id")
+  ticketId       String?   @map("ticket_id")
   grantId        String    @unique @map("grant_id")
   createdById    String    @map("created_by_id")
   passwordHash   String    @map("password_hash")
@@ -3583,4 +3597,214 @@ model PlatformJob {
   @@index([createdById, createdAt])
   @@index([status])
   @@map("platform_jobs")
+}
+
+// ─── Cullinos AI Guide ───────────────────────────────────────────────────────
+
+enum AiConversationStatus {
+  active
+  archived
+}
+
+enum AiActionRisk {
+  read
+  low
+  medium
+  high
+  restricted
+}
+
+enum AiActionStatus {
+  proposed
+  pending_approval
+  approved
+  rejected
+  executing
+  succeeded
+  failed
+  expired
+}
+
+enum AiApprovalStatus {
+  pending
+  approved
+  rejected
+  expired
+  consumed
+}
+
+enum AiProgressStatus {
+  not_started
+  in_progress
+  completed
+  skipped
+}
+
+model AiConversation {
+  id             String                @id @default(cuid())
+  organizationId String                @map("organization_id")
+  userId         String                @map("user_id")
+  title          String?
+  channel        String                @default("admin")
+  language       String                @default("en")
+  status         AiConversationStatus  @default(active)
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  messages     AiMessage[]
+  actions      AiAction[]
+
+  @@index([organizationId, userId, createdAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String   @id @default(cuid())
+  conversationId String   @map("conversation_id")
+  role           String
+  content        String
+  structuredPayload Json? @map("structured_payload")
+  tokenUsage     Json?    @map("token_usage")
+  modelId        String?  @map("model_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model AiAction {
+  id              String         @id @default(cuid())
+  organizationId  String         @map("organization_id")
+  conversationId  String?        @map("conversation_id")
+  requestedBy     String         @map("requested_by")
+  toolName        String         @map("tool_name")
+  argumentsJson   Json           @map("arguments_json")
+  argumentsHash   String         @map("arguments_hash")
+  riskLevel       AiActionRisk   @map("risk_level")
+  status          AiActionStatus @default(proposed)
+  idempotencyKey  String         @unique @map("idempotency_key")
+  previewSummary  String?        @map("preview_summary")
+  resultJson      Json?          @map("result_json")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  executedAt      DateTime?      @map("executed_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  approvals    AiApproval[]
+  auditLogs    AiAuditLog[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([conversationId])
+  @@map("ai_actions")
+}
+
+model AiApproval {
+  id             String           @id @default(cuid())
+  actionId       String           @map("action_id")
+  organizationId String           @map("organization_id")
+  approverUserId String           @map("approver_user_id")
+  actionHash     String           @map("action_hash")
+  status         AiApprovalStatus @default(pending)
+  expiresAt      DateTime         @map("expires_at")
+  approvedAt     DateTime?        @map("approved_at")
+  rejectedAt     DateTime?        @map("rejected_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  action       AiAction     @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, expiresAt])
+  @@index([actionId])
+  @@map("ai_approvals")
+}
+
+model AiAuditLog {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  actorUserId    String?  @map("actor_user_id")
+  actionId       String?  @map("action_id")
+  eventType      String   @map("event_type")
+  beforeSummary  String?  @map("before_summary")
+  afterSummary   String?  @map("after_summary")
+  outcome        String?
+  correlationId  String   @map("correlation_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  action       AiAction?    @relation(fields: [actionId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([correlationId])
+  @@map("ai_audit_logs")
+}
+
+/// Product knowledge (not tenant-scoped). shortcut: embeddings as Json float[]; upgrade to pgvector image when needed.
+model AiKnowledgeDocument {
+  id        String   @id @default(cuid())
+  product   String   @default("cullinos")
+  module    String   @default("general")
+  title     String
+  language  String   @default("en")
+  version   String   @default("1")
+  sourceUri String?  @map("source_uri")
+  published Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  chunks AiKnowledgeChunk[]
+
+  @@index([published, product, language])
+  @@map("ai_knowledge_documents")
+}
+
+model AiKnowledgeChunk {
+  id           String   @id @default(cuid())
+  documentId   String   @map("document_id")
+  chunkText    String   @map("chunk_text")
+  metadataJson Json?    @map("metadata_json")
+  /// Float array when OPENAI_API_KEY embeddings succeed; null => ILIKE retrieval only.
+  embedding    Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  document AiKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@map("ai_knowledge_chunks")
+}
+
+model AiUserProgress {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  lessonId       String           @map("lesson_id")
+  status         AiProgressStatus @default(not_started)
+  completedAt    DateTime?        @map("completed_at")
+  evidenceJson   Json?            @map("evidence_json")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, lessonId])
+  @@index([organizationId, userId])
+  @@map("ai_user_progress")
+}
+
+model AiSettings {
+  id               String   @id @default(cuid())
+  organizationId   String   @unique @map("organization_id")
+  enabled          Boolean  @default(true)
+  allowedLanguages String[] @default(["en", "hi", "hinglish"]) @map("allowed_languages")
+  voiceEnabled     Boolean  @default(false) @map("voice_enabled")
+  modelOverride    String?  @map("model_override")
+  retentionDays    Int      @default(90) @map("retention_days")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_settings")
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MARKETING_IMAGES } from '@cullinos/shared';
+import { MARKETING_IMAGES, TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { useMarketingCms } from '@/components/marketing/MarketingCmsProvider';
 import { resolveMarketingImage } from '@/lib/marketing-content';
 import { getRegisterUrl } from '@/lib/urls';
@@ -126,7 +126,7 @@ export function HomeHeroCarousel() {
                     href={registerUrl}
                     className="btn-pill-filled btn-pill border-white bg-white text-bg-dark hover:bg-brand-gold hover:border-brand-gold"
                   >
-                    Start 30-day free trial
+                    {TRIAL_CTA_LABEL}
                   </Link>
                   <Link href="/features" className="btn-pill border-white text-white hover:bg-white hover:text-bg-dark">
                     See all features

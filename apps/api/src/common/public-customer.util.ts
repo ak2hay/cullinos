@@ -4,7 +4,8 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { newUnsubscribeToken } from "../modules/privacy/privacy.crypto";
 import { getJwtSecret } from "./jwt-secret.util";
 import { isGuestName } from "../modules/customers/customer-merge";
-import { customerPhoneLookupVariants, normalizePhoneE164 } from "./phone.util";
+import { BadRequestException } from "@nestjs/common";
+import { customerPhoneLookupVariants, invalidCustomerPhone, normalizePhoneE164 } from "./phone.util";
 
 type CustomerDb = Pick<PrismaService, "customer"> | Prisma.TransactionClient;
 
@@ -34,6 +35,8 @@ export async function findOrCreateCustomerByPhone(
     name?: string | null;
   } = {},
 ) {
+  const invalid = invalidCustomerPhone(phone);
+  if (invalid) throw new BadRequestException(invalid);
   const normalized = normalizePhoneE164(phone);
   const digits = normalized.replace(/\D/g, "");
   if (digits.length < 10 || digits.length > 15) return null;
@@ -80,11 +83,16 @@ export async function resolvePublicCustomerByPhone(
   name: unknown,
 ): Promise<string | undefined> {
   if (typeof phone !== "string") return undefined;
-  const result = await findOrCreateCustomerByPhone(prisma, orgId, phone, {
-    name: typeof name === "string" ? name : null,
-  });
-  if (!result || result.customer.anonymizedAt) return undefined;
-  return result.customer.id;
+  try {
+    const result = await findOrCreateCustomerByPhone(prisma, orgId, phone, {
+      name: typeof name === "string" ? name : null,
+    });
+    if (!result || result.customer.anonymizedAt) return undefined;
+    return result.customer.id;
+  } catch (err) {
+    if (err instanceof BadRequestException) return undefined;
+    throw err;
+  }
 }
 
 /**

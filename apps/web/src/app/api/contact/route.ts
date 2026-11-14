@@ -62,24 +62,12 @@ export async function POST(request: Request) {
     const toEmail = process.env.CONTACT_TO_EMAIL ?? BUSINESS_NAP.email;
     const fromEmail = process.env.CONTACT_FROM_EMAIL ?? 'onboarding@resend.dev';
 
-    const text = [
-      `Name: ${name}`,
-      `Business: ${business}`,
-      `Email: ${email}`,
-      `Phone: ${body.phone ?? '—'}`,
-      `City: ${body.city ?? '—'}`,
-      `Outlets: ${body.outlets ?? '—'}`,
-      `Plan: ${body.plan ?? '—'}`,
-      '',
-      'Message:',
-      message,
-    ].join('\n');
-
     const apiBase = (
       process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'
     ).replace(/\/$/, '');
+    let reference: string | undefined;
     try {
-      await fetch(`${apiBase}/public/marketing/inquiries`, {
+      const saved = await fetch(`${apiBase}/public/marketing/inquiries`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -98,13 +86,40 @@ export async function POST(request: Request) {
           message,
         }),
       });
+      const persisted = (await saved.json().catch(() => null)) as { id?: string } | null;
+      if (!saved.ok || !persisted?.id) {
+        console.error('[contact] Inquiry was not saved', saved.status);
+        return NextResponse.json(
+          { error: 'Could not save your message. Please try again.' },
+          { status: 502 },
+        );
+      }
+      reference = persisted.id;
     } catch (err) {
       console.error('[contact] Failed to persist inquiry:', err);
+      return NextResponse.json(
+        { error: 'Could not save your message. Please try again.' },
+        { status: 502 },
+      );
     }
+
+    const text = [
+      `Reference ID: ${reference}`,
+      `Name: ${name}`,
+      `Business: ${business}`,
+      `Email: ${email}`,
+      `Phone: ${body.phone ?? '—'}`,
+      `City: ${body.city ?? '—'}`,
+      `Outlets: ${body.outlets ?? '—'}`,
+      `Plan: ${body.plan ?? '—'}`,
+      '',
+      'Message:',
+      message,
+    ].join('\n');
 
     if (!apiKey) {
       console.log('[contact] RESEND_API_KEY not set. Submission logged:\n', text);
-      return NextResponse.json({ ok: true, mode: 'logged' });
+      return NextResponse.json({ ok: true, mode: 'logged', reference });
     }
 
     const resend = new Resend(apiKey);
@@ -121,7 +136,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Failed to send message.' }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, reference });
   } catch (err) {
     console.error('[contact] Unexpected error:', err);
     return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 });

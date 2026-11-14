@@ -192,10 +192,10 @@ describe("MenuCatalogService.importItems", () => {
     expect(aloo.taxGroupId).toBe("tg_gst");
 
     const paneer = menuItems.find((m) => m.catalogItemId === "indian_main_course.paneer_butter_masala")!;
-    const variants = (paneer.variants as { create: Array<{ name: string; stockMultiplier: number }> }).create;
-    expect(variants.map((v) => [v.name, v.stockMultiplier])).toEqual([
-      ["Half", 0.5],
-      ["Full", 1],
+    const variants = (paneer.variants as { create: Array<{ name: string; stockMultiplier: number; isDefault: boolean }> }).create;
+    expect(variants.map((v) => [v.name, v.stockMultiplier, v.isDefault])).toEqual([
+      ["Half", 0.5, false],
+      ["Full", 1, true],
     ]);
 
     expect(categories.every((c) => c.organizationId === "org_1")).toBe(true);

@@ -61,6 +61,7 @@ class CommentDto {
 }
 
 class GrantRequestDto {
+  @IsString() organizationId!: string;
   @IsIn(["read_only", "full"]) accessLevel!: "read_only" | "full";
   @IsInt() @Min(15) @Max(MAX_GRANT_MINUTES) durationMinutes!: number;
   @IsString() @MinLength(15) @MaxLength(2000) justification!: string;
@@ -142,15 +143,10 @@ export class PlatformSupportController {
     return this.support.addComment(user, id, dto);
   }
 
-  @Post("tickets/:id/access-grants")
+  @Post("access-grants")
   @RequirePlatformPermission("tenants.impersonate")
-  requestGrant(
-    @CurrentUser() user: JwtPayload,
-    @Req() req: Req,
-    @Param("id") id: string,
-    @Body() dto: GrantRequestDto,
-  ) {
-    return this.support.requestGrant(user, req.platformAccess, id, dto);
+  requestGrant(@CurrentUser() user: JwtPayload, @Req() req: Req, @Body() dto: GrantRequestDto) {
+    return this.support.requestGrant(user, req.platformAccess, dto);
   }
 
   @Get("access-grants")

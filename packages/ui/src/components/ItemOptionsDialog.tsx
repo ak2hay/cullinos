@@ -7,6 +7,20 @@ export interface ItemOptionsVariant {
   name: string;
   /** Paise */
   price: number;
+  /** 1 is a full portion. Half and 0.5 kg are 0.5. */
+  stockMultiplier?: number | string | null;
+}
+
+/** Preselect the full portion (stock × 1), not the first variant. */
+export function preferredVariantId(
+  variants: Array<{ id: string; stockMultiplier?: number | string | null }> | undefined,
+): string | undefined {
+  if (!variants?.length) return undefined;
+  const full = variants.find((v) => {
+    const n = v.stockMultiplier == null || v.stockMultiplier === '' ? 1 : Number(v.stockMultiplier);
+    return Number.isFinite(n) && n === 1;
+  });
+  return (full ?? variants[0]).id;
 }
 
 export interface ItemOptionsModifier {
@@ -60,7 +74,7 @@ export function ItemOptionsDialog({ item, onClose, onConfirm, formatMoney }: Ite
   const [picked, setPicked] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
-    setVariantId(item?.variants?.[0]?.id);
+    setVariantId(preferredVariantId(item?.variants));
     setPicked({});
   }, [item]);
 

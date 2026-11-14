@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button, Input, PhoneField, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
+import { DEFAULT_TRIAL_DAYS } from '@cullinos/shared';
 import { authApi } from '@/lib/api';
 import { isValidMobile } from '@/lib/format';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
@@ -11,6 +12,9 @@ export function RegisterPage() {
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
+  const [gstin, setGstin] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -39,6 +43,9 @@ export function RegisterPage() {
         ownerName,
         ownerEmail,
         ownerPhone,
+        city: city.trim() || undefined,
+        address: address.trim() || undefined,
+        gstin: gstin.trim() || undefined,
         captchaToken: captchaToken || undefined,
       });
       const deliveryNote =
@@ -52,6 +59,9 @@ export function RegisterPage() {
       setOwnerName('');
       setOwnerEmail('');
       setOwnerPhone('');
+      setCity('');
+      setAddress('');
+      setGstin('');
       setCaptchaToken('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -64,7 +74,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Start your free trial"
-      subtitle="15 days of Enterprise features. Login credentials are sent to your email and mobile."
+      subtitle={`${DEFAULT_TRIAL_DAYS} days of Enterprise features. Login credentials are sent to your email and mobile.`}
     >
       {success ? (
         <div className="space-y-4">
@@ -107,6 +117,14 @@ export function RegisterPage() {
             required
             value={ownerPhone}
             onChange={setOwnerPhone}
+          />
+          <Input label="City" value={city} onChange={(e) => setCity(e.target.value)} />
+          <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <Input
+            label="GSTIN"
+            value={gstin}
+            onChange={(e) => setGstin(e.target.value.toUpperCase())}
+            placeholder="27AAAAA0000A1Z5"
           />
           {turnstileOn ? (
             <Turnstile

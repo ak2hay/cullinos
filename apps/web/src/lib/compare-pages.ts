@@ -1,3 +1,5 @@
+import { DEFAULT_TRIAL_DAYS } from '@cullinos/shared';
+
 /**
  * Competitor rule: name competitors only neutrally. Never state their price, features, gaps, support or ratings.
  */
@@ -50,7 +52,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: 'How do I try Cullinos?',
-        a: 'Talk to the Cullinos team through the contact page, or start a 30-day free trial from the admin portal.',
+        a: `Talk to the Cullinos team through the contact page, or start a ${DEFAULT_TRIAL_DAYS}-day free trial from the admin portal.`,
       },
     ],
   },

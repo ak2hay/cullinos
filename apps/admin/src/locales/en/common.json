@@ -155,9 +155,14 @@
       "keep": "Keep",
       "hint": "The oldest record is kept. Orders, loyalty points, stamps and consents move to it; the duplicates are removed.",
       "apply": "Merge duplicates",
-      "none": "No duplicate customers found",
+      "none": "No duplicate customers found. Duplicates are the same mobile number in this restaurant, after +91 formatting. Email is not used.",
       "done": "Merged {{count}} duplicate customer(s)",
-      "auto": "Duplicates by phone are merged automatically every few hours."
+      "auto": "Duplicates by phone are merged automatically every few hours.",
+      "into": "Merge another customer into this one",
+      "search": "Search name or phone",
+      "pick": "Merge {{name}} into this customer? Their orders and points move here, and that record is removed.",
+      "confirm": "Merge",
+      "merged": "Merged into this customer"
     },
     "matchedExisting": "Matched existing customer {{name}}",
     "addHint": "Personal data is collected to provide loyalty and order services. Marketing email requires explicit opt-in.",

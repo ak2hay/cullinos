@@ -5,42 +5,31 @@ import {
   type ApiStaffLoginResponse,
 } from '@cullinos/shared';
 import { askStepUp, cachedStepUpToken, clearStepUpToken } from '@/lib/step-up';
-import { useSession, type SessionMode } from '@/stores/session';
+import { useSession } from '@/stores/session';
 
 export const API_BASE = resolveViteApiBase({
   viteApiUrl: import.meta.env.VITE_API_URL,
   isProd: import.meta.env.PROD,
 });
 
-/** Separate refresh cookies so a staff and a restaurant session never overwrite each other. */
-const PORTAL_IDS: Record<SessionMode, string> = { agent: 'support-agent', customer: 'support' };
+const AGENT_PORTAL_ID = 'support-agent';
 
-export function portalIdFor(mode: SessionMode) {
-  return PORTAL_IDS[mode];
-}
-
-function applyRefresh(mode: SessionMode, raw: ApiStaffLoginResponse) {
-  if (mode === 'agent' && !raw.user.isSuperAdmin) throw new Error('Not a platform session');
-  if (mode === 'customer' && raw.user.isSuperAdmin) throw new Error('Not a restaurant session');
+function applyRefresh(raw: ApiStaffLoginResponse) {
+  if (!raw.user.isSuperAdmin) throw new Error('Not a platform session');
   useSession.getState().setToken(raw.accessToken ?? raw.token);
 }
 
-const refreshers: Record<SessionMode, () => Promise<boolean>> = {
-  agent: createSessionRefresher({
-    apiBase: API_BASE,
-    portalId: PORTAL_IDS.agent,
-    onRefreshed: (raw) => applyRefresh('agent', raw),
-  }),
-  customer: createSessionRefresher({
-    apiBase: API_BASE,
-    portalId: PORTAL_IDS.customer,
-    onRefreshed: (raw) => applyRefresh('customer', raw),
-  }),
-};
+const refreshAgent = createSessionRefresher({
+  apiBase: API_BASE,
+  portalId: AGENT_PORTAL_ID,
+  onRefreshed: applyRefresh,
+});
 
 useSession.subscribe((state, prev) => {
   if (prev.accessToken && !state.accessToken && prev.mode) {
-    revokeSessionCookie({ apiBase: API_BASE, portalId: PORTAL_IDS[prev.mode] });
+    // shortcut: restaurant sessions saved before this host was staff-only used portal id "support"
+    const portalId = (prev.mode as string) === 'agent' ? AGENT_PORTAL_ID : 'support';
+    revokeSessionCookie({ apiBase: API_BASE, portalId });
   }
 });
 
@@ -76,35 +65,33 @@ async function parseError(response: Response): Promise<ApiRequestError> {
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit & { session?: SessionMode } = {},
+  options: RequestInit = {},
   authenticated = true,
   retried = false,
 ): Promise<T> {
-  const { session: explicitMode, ...init } = options;
-  const mode = explicitMode ?? useSession.getState().mode ?? 'customer';
-  const headers = new Headers(init.headers);
+  const headers = new Headers(options.headers);
   headers.set('Content-Type', 'application/json');
-  headers.set('X-Cullinos-Portal', PORTAL_IDS[mode]);
+  headers.set('X-Cullinos-Portal', AGENT_PORTAL_ID);
   if (authenticated) {
     const token = useSession.getState().accessToken;
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const stepUp = mode === 'agent' ? cachedStepUpToken() : null;
+    const stepUp = cachedStepUpToken();
     if (stepUp && !headers.has('X-Step-Up-Token')) headers.set('X-Step-Up-Token', stepUp);
   }
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: 'include' });
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers, credentials: 'include' });
   if (!response.ok) {
     const err = await parseError(response);
     if (err.status === 401 && authenticated && useSession.getState().accessToken) {
-      if (!retried && (await refreshers[mode]())) {
+      if (!retried && (await refreshAgent())) {
         return apiRequest<T>(path, options, authenticated, true);
       }
       useSession.getState().logout();
     }
-    if (authenticated && mode === 'agent' && err.code === 'STEP_UP_REQUIRED' && !new Headers(init.headers).has('X-Step-Up-Token')) {
+    if (authenticated && err.code === 'STEP_UP_REQUIRED' && !new Headers(options.headers).has('X-Step-Up-Token')) {
       clearStepUpToken();
       const token = await askStepUp(err.message);
       if (!token) throw new ApiRequestError('Cancelled: identity not confirmed', 'CANCELLED', 403);
-      const retryHeaders = new Headers(init.headers);
+      const retryHeaders = new Headers(options.headers);
       retryHeaders.set('X-Step-Up-Token', token);
       return apiRequest<T>(path, { ...options, headers: retryHeaders }, authenticated, retried);
     }

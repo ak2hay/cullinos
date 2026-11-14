@@ -7,6 +7,7 @@ import {
   BUSINESS_TYPES,
   RESTAURANT_SIZES,
   canAccessPortalMode,
+  PERMISSIONS,
   isAdminNavPathVisible,
   isErpNavPathAllowed,
   isQsrPortalOrg,
@@ -35,6 +36,7 @@ import { PortalModeSwitch } from './PortalModeSwitch';
 import { UpgradeCard } from './UpgradeCard';
 import { NavIcon, iconForPath } from './navIcons';
 import { UserAvatar, UserMenu } from './UserMenu';
+import { AiGuideWidget } from '@/components/ai-guide/AiGuideWidget';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -124,9 +126,15 @@ const navSections: NavSectionDef[] = [
       { to: '/onboarding', label: 'Setup' },
       { to: '/settings', label: 'Settings' },
       { to: '/billing', label: 'Billing' },
+      { to: '/support', label: 'Support' },
     ],
   },
 ];
+
+function showNavItem(permissions: readonly string[], to: string) {
+  if (to !== '/support') return true;
+  return permissions.includes(PERMISSIONS.ORG_READ) || permissions.includes(PERMISSIONS.SETTINGS_READ);
+}
 
 const SECTION_LABEL_KEYS: Record<string, string> = {
   overview: 'nav.sections.overview',
@@ -241,6 +249,7 @@ function SidebarNav({
             }),
           )
           .filter((item) => isErpNavPathAllowed(permissions, item.to))
+          .filter((item) => showNavItem(permissions, item.to))
           .filter((item) => item.to !== '/onboarding' || org?.setupCompleted !== true),
       }))
       .filter((section) => section.items.length > 0);
@@ -399,6 +408,7 @@ export function AppShell({ compact, children }: AppShellProps) {
           }),
         )
         .filter((item) => isErpNavPathAllowed(permissions, item.to))
+        .filter((item) => showNavItem(permissions, item.to))
         .filter((item) => item.to !== '/onboarding' || org?.setupCompleted !== true)
         .map((item) => ({ ...item, group: section.label })),
     );
@@ -579,6 +589,7 @@ export function AppShell({ compact, children }: AppShellProps) {
         </div>
       </div>
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} />
+      <AiGuideWidget channel="admin" />
     </div>
   );
 }

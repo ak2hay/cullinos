@@ -5,15 +5,21 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { normalizePhoneE164 } from "../../common/phone.util";
+import { invalidCustomerPhone, normalizePhoneE164 } from "../../common/phone.util";
 import { findCustomerByPhone } from "../../common/public-customer.util";
 import { PrismaService } from "../../prisma/prisma.service";
-import { applyMergeGroup, findDuplicateGroups, isGuestName } from "./customer-merge";
+import { applyMergeGroup, customerPhoneKey, findDuplicateGroups, isGuestName } from "./customer-merge";
 import { AuditService } from "../audit/audit.service";
 import { ConsentService } from "../privacy/consent.service";
 import { CustomerPrivacyService } from "../privacy/customer-privacy.service";
 import { DPDP_PURPOSES } from "../privacy/privacy.constants";
 import { newUnsubscribeToken } from "../privacy/privacy.crypto";
+
+function customerPhoneOrThrow(phone: string): string {
+  const invalid = invalidCustomerPhone(phone);
+  if (invalid) throw new BadRequestException(invalid);
+  return normalizePhoneE164(phone);
+}
 
 /** "98765 43210" / "+91-98765-43210" should still match a stored "+919876543210". */
 export function phoneSearchTerm(q: string): string {
@@ -246,7 +252,7 @@ export class CustomersService {
   ) {
     if (!data.name?.trim()) throw new BadRequestException("name is required");
 
-    const phone = data.phone?.trim() ? normalizePhoneE164(data.phone) : null;
+    const phone = data.phone?.trim() ? customerPhoneOrThrow(data.phone) : null;
     const existing = phone ? await findCustomerByPhone(this.prisma, orgId, phone) : null;
     if (existing && !existing.anonymizedAt) {
       return this.foldIntoExisting(orgId, existing, data, actorUserId);
@@ -346,7 +352,7 @@ export class CustomersService {
   ) {
     await this.get(orgId, id);
     const phone =
-      data.phone !== undefined && data.phone?.trim() ? normalizePhoneE164(data.phone) : null;
+      data.phone !== undefined && data.phone?.trim() ? customerPhoneOrThrow(data.phone) : null;
     if (phone) await this.assertPhoneAvailable(orgId, phone, id);
     await this.prisma.customer.update({
       where: { id },
@@ -435,5 +441,34 @@ export class CustomersService {
         merge: g.duplicates.map((d) => ({ id: d.id, name: d.name, phone: d.phone })),
       })),
     };
+  }
+
+  /** Merges one chosen customer into another in the same restaurant. */
+  async mergeInto(orgId: string, keepId: string, mergeId: string, actorUserId?: string) {
+    if (!mergeId || keepId === mergeId) {
+      throw new BadRequestException("Pick a different customer");
+    }
+    const rows = await this.prisma.customer.findMany({
+      where: { id: { in: [keepId, mergeId] }, anonymizedAt: null },
+    });
+    const keep = rows.find((row) => row.id === keepId);
+    const merge = rows.find((row) => row.id === mergeId);
+    if (!keep || keep.organizationId !== orgId || !merge || merge.organizationId !== orgId) {
+      throw new NotFoundException("Customer not found");
+    }
+    const phone =
+      customerPhoneKey(keep.phone) ?? keep.phone ?? customerPhoneKey(merge.phone) ?? merge.phone ?? "";
+    await this.prisma.$transaction((tx) =>
+      applyMergeGroup(tx, orgId, { phone, primary: keep, duplicates: [merge] }),
+    );
+    await this.audit.log({
+      organizationId: orgId,
+      userId: actorUserId,
+      action: "customers_merged",
+      entityType: "Customer",
+      entityId: keepId,
+      metadata: { source: "picked", keptId: keepId, mergedIds: [mergeId] },
+    });
+    return { keepId, mergedId: mergeId };
   }
 }

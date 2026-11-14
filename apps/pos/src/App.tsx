@@ -3,6 +3,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PortalGate } from '@/components/PortalGate';
 import { LoginPage } from '@/pages/LoginPage';
 import { PosPage } from '@/pages/PosPage';
+import { AiGuideWidget } from '@/components/AiGuideWidget';
 import { useAuthStore } from '@/stores/auth';
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
@@ -29,7 +30,10 @@ export default function App() {
         path="/"
         element={
           <ProtectedRoute>
-            <PosPage />
+            <>
+              <PosPage />
+              <AiGuideWidget />
+            </>
           </ProtectedRoute>
         }
       />

@@ -84,18 +84,18 @@ export type DecisionContext = {
   blockSelfApproval: boolean;
   eligibleApproverIds: ReadonlySet<string>;
   alreadyDecided: boolean;
-  /** Platform owners may decide on their own requests regardless of `blockSelfApproval`. */
+  /** Platform owners are recorded for audit; they still cannot approve their own request. */
   actorIsOwner?: boolean;
 };
 
-/** True when the policy's self-approval block applies to this actor. */
+/** True when this actor must not decide their own request. */
 export function selfApprovalBlocked(ctx: {
   approverId: string;
   requestedById: string;
   blockSelfApproval: boolean;
   actorIsOwner?: boolean;
 }): boolean {
-  return ctx.blockSelfApproval && !ctx.actorIsOwner && ctx.approverId === ctx.requestedById;
+  return ctx.blockSelfApproval && ctx.approverId === ctx.requestedById;
 }
 
 /** Returns the reason an approver may not decide, or null when allowed. */
@@ -108,6 +108,21 @@ export function decisionBlocker(ctx: DecisionContext): string | null {
     return "You are not an approver for this request";
   }
   return null;
+}
+
+/**
+ * Manager first, then other owners as fallback. Empty when the requester is the
+ * only owner and has no (other) manager.
+ */
+export function reportingApproverIds(input: {
+  managerUserId: string | null;
+  ownerIds: readonly string[];
+  requesterId: string;
+}): string[] {
+  const manager =
+    input.managerUserId && input.managerUserId !== input.requesterId ? input.managerUserId : null;
+  const owners = input.ownerIds.filter((id) => id && id !== input.requesterId);
+  return [...new Set([...(manager ? [manager] : []), ...owners])];
 }
 
 /** Status after a decision: any rejection rejects; enough approvals approve. */

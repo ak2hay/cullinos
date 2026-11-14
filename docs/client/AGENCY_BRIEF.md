@@ -245,9 +245,9 @@ List prices; taxes as applicable. Yearly billing saves roughly two months.
 
 | Plan | Monthly | Yearly | Best for | Includes |
 |------|---------|--------|----------|----------|
-| **Starter** | ₹1,499 | ₹14,999 | Single outlet launch | POS, KDS, tables, QR and online ordering, reports |
-| **QSR / Food SMB** | ₹2,499 | ₹24,999 | Cafes, trucks, counters | Starter + counter mode, pickup queue, loyalty, inventory, production |
-| **Professional** *(most popular)* | ₹4,999 | ₹49,999 | Growing restaurants | QSR + purchasing, CRM, delivery, Waiter app, up to 3 outlets |
+| **Starter** | ₹499 | ₹4,999 | Single outlet launch | POS, KDS, tables, QR and online ordering, reports |
+| **QSR / Food SMB** | ₹999 | ₹9,999 | Cafes, trucks, counters | Starter + counter mode, pickup queue, loyalty, inventory, production |
+| **Professional** *(most popular)* | ₹1,499 | ₹14,999 | Growing restaurants | QSR + purchasing, CRM, delivery, Waiter app, up to 3 outlets |
 | **Enterprise** | Contact us | Contact us | Chains & franchise | Professional + multi-outlet, multi-brand, franchise, analytics, API |
 | **Hospitality** | Contact us | Contact us | Hotels & resorts | Enterprise + room service, room posting, banquets |
 
@@ -439,7 +439,7 @@ For real screen recordings or a demo account, ask the Rkyves team. Never film or
 | "Full ERP / Tally integration" | We provide a day-book export, not a full ERP connector | "Daily accounting export for your accountant" |
 | "100% GST compliant" / "government approved" / "e-invoicing built in" | Unverified compliance claims | "GST-ready billing" and "e-invoice readiness" |
 | "Zero commission forever" or any savings figure | Not an approved claim | "Take direct orders on your own storefront" |
-| "Free" | All plans are paid | "Plans from ₹1,499 a month" (check current pricing first) |
+| "Free" | All plans are paid | "Plans from ₹499 a month" (check current pricing first) |
 | Competitor names in negative comparisons | Legal and brand risk | Focus on the problem Cullinos solves |
 | Fake reviews, invented customer names, or invented numbers | Misleading | Use real testimonials only with written permission |
 

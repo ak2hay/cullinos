@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { outletUsesTables } from "@cullinos/shared";
 import {
   computeOpenNow,
@@ -58,10 +58,19 @@ export class StorefrontService {
 
   async resolveActiveOutlet(orgSlug: string, outletSlug: string) {
     const organization = await this.prisma.organization.findFirst({
-      where: { slug: orgSlug, status: { in: ["active", "trial"] } },
+      where: { slug: orgSlug, deletedAt: null },
       include: { settings: { select: { settings: true } } },
     });
     if (!organization) throw new NotFoundException("Organization not found");
+    if (organization.status === "suspended" || organization.status === "cancelled") {
+      throw new BadRequestException({
+        code: "organization_suspended",
+        message: "This restaurant is not accepting orders right now",
+      });
+    }
+    if (organization.status !== "active" && organization.status !== "trial") {
+      throw new NotFoundException("Organization not found");
+    }
 
     const outlet = await this.prisma.outlet.findFirst({
       where: {

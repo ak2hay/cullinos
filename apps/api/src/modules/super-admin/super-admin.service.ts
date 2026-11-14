@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -8,10 +9,15 @@ import {
 } from "@nestjs/common";
 import { createHash, randomBytes } from "crypto";
 import { hashPassword, verifyPassword } from "@cullinos/auth";
-import { PrismaClient, type Prisma } from "@prisma/client";
-import { generateTemporaryPassword } from "../../common/generate-password";
+import { Prisma, PrismaClient } from "@prisma/client";
+import { generateTemporaryPassword, temporaryPasswordPayload } from "../../common/generate-password";
+import { invalidGstin } from "../../common/gstin.util";
+import { invalidCustomerPhone } from "../../common/phone.util";
+import { AccountStatusGuard } from "../../common/account-status.guard";
 import { PrismaService } from "../../prisma/prisma.service";
+import { WebsocketGateway } from "../../websocket/websocket.gateway";
 import { AuthService } from "../auth/auth.service";
+import { SessionTokensService } from "../auth/session-tokens.service";
 import { MailService } from "../mail/mail.service";
 import { Msg91Service } from "../sms/msg91.service";
 import {
@@ -79,6 +85,9 @@ export class SuperAdminService implements OnModuleDestroy {
     private mail: MailService,
     private auth: AuthService,
     private msg91: Msg91Service,
+    private sessions: SessionTokensService,
+    private accountStatus: AccountStatusGuard,
+    private sockets: WebsocketGateway,
   ) {}
 
   private adminAppUrl(): string {
@@ -412,7 +421,12 @@ export class SuperAdminService implements OnModuleDestroy {
     }));
   }
 
-  async resetOrganizationUserPassword(orgId: string, userId: string, actorUserId?: string) {
+  async resetOrganizationUserPassword(
+    orgId: string,
+    userId: string,
+    actorUserId?: string,
+    revealTemporaryPassword = false,
+  ) {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, organizationId: orgId, isSuperAdmin: false },
       include: { organization: true },
@@ -427,6 +441,7 @@ export class SuperAdminService implements OnModuleDestroy {
         mustChangePassword: !sandboxAllowsRelaxedPassword(user.organization),
       },
     });
+    await this.sessions.revokeAllForUser(user.id);
 
     const adminUrl = this.adminAppUrl();
     const emailSent = await this.mail.sendOwnerCredentials({
@@ -469,10 +484,10 @@ export class SuperAdminService implements OnModuleDestroy {
     return {
       userId: user.id,
       email: user.email,
-      temporaryPassword,
       emailSent,
       smsSent,
       adminUrl,
+      ...temporaryPasswordPayload(revealTemporaryPassword, temporaryPassword),
     };
   }
 
@@ -680,10 +695,108 @@ export class SuperAdminService implements OnModuleDestroy {
   }
 
   /**
-   * Opens a support session into a tenant. Only possible with an active, approved,
-   * unexpired TenantAccessGrant that belongs to the caller; the session never outlives it.
+   * Audited 45-minute session into the tenant owner. No support ticket.
+   * The access token has no refresh token and no grant id.
    */
-  async impersonateOrganization(orgId: string, impersonatedBy: string, grantId: string) {
+  private async openTenantDirect(orgId: string, impersonatedBy: string, reason?: string) {
+    const trimmedReason = reason?.trim() ?? "";
+    if (trimmedReason.length < 8) {
+      throw new BadRequestException("Say why you are opening this tenant (at least 8 characters)");
+    }
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId } });
+    if (!org) throw new NotFoundException("Organization not found");
+    if (org.status === "suspended") {
+      throw new BadRequestException("Cannot impersonate a suspended organization");
+    }
+
+    let target = await this.prisma.user.findFirst({
+      where: {
+        organizationId: orgId,
+        status: "active",
+        isSuperAdmin: false,
+        userRoles: { some: { role: { slug: "owner" } } },
+      },
+      include: { organization: true },
+    });
+    if (!target) {
+      target = await this.prisma.user.findFirst({
+        where: { organizationId: orgId, status: "active", isSuperAdmin: false },
+        include: { organization: true },
+        orderBy: { createdAt: "asc" },
+      });
+    }
+    if (!target) throw new NotFoundException("No active user found to impersonate");
+
+    const session = await this.auth.issueImpersonationSession(target, impersonatedBy, 45 * 60, {
+      accessLevel: "full",
+    });
+    const code = randomBytes(32).toString("hex");
+    const codeHash = createHash("sha256").update(code).digest("hex");
+    const reasonText = trimmedReason.slice(0, 500);
+    await this.prisma.impersonationHandoff.create({
+      data: {
+        organizationId: orgId,
+        createdByUserId: impersonatedBy,
+        targetUserId: target.id,
+        codeHash,
+        accessToken: session.accessToken,
+        reason: reasonText,
+        expiresAt: new Date(session.expiresAt),
+      },
+    });
+    const adminUrl = `${this.adminAppUrl()}/?impersonationCode=${encodeURIComponent(code)}`;
+    await this.prisma.auditLog.create({
+      data: {
+        organizationId: orgId,
+        userId: impersonatedBy,
+        action: "impersonate_start",
+        entityType: "organization",
+        entityId: orgId,
+        metadata: {
+          targetUserId: target.id,
+          reason: reasonText,
+          expiresAt: session.expiresAt,
+          handoff: true,
+          direct: true,
+          accessLevel: "full",
+        },
+      },
+    });
+    return {
+      expiresIn: session.expiresIn,
+      expiresAt: session.expiresAt,
+      refreshToken: null as string | null,
+      handoffCode: code,
+      adminUrl,
+      accessLevel: "full" as const,
+      grantExpiresAt: session.expiresAt,
+      organization: { id: org.id, name: org.name, slug: org.slug },
+      user: { id: target.id, email: target.email, name: target.name },
+    };
+  }
+
+  async setEntitlement(orgId: string, module: string, enabled: boolean) {
+    const moduleKey = module.trim();
+    if (!moduleKey) throw new BadRequestException("Module is required");
+    const subscription = await this.prisma.subscription.findFirst({
+      where: { organizationId: orgId },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!subscription) throw new NotFoundException("No subscription");
+    return this.prisma.subscriptionEntitlement.upsert({
+      where: { subscriptionId_module: { subscriptionId: subscription.id, module: moduleKey } },
+      create: { subscriptionId: subscription.id, module: moduleKey, enabled, overridden: true },
+      update: { enabled, overridden: true },
+    });
+  }
+
+  async impersonateOrganization(
+    orgId: string,
+    impersonatedBy: string,
+    grantId?: string,
+    reason?: string,
+  ) {
+    if (!grantId) return this.openTenantDirect(orgId, impersonatedBy, reason);
     const grant = await this.prisma.tenantAccessGrant.findUnique({
       where: { id: grantId },
       include: { ticket: { select: { id: true, seq: true, subject: true } } },
@@ -697,9 +810,7 @@ export class SuperAdminService implements OnModuleDestroy {
       !grant.expiresAt ||
       grant.expiresAt.getTime() <= now
     ) {
-      throw new ForbiddenException(
-        "An approved, active tenant access grant from a support ticket is required",
-      );
+      throw new ForbiddenException("An approved, active tenant access grant is required");
     }
     const remainingSeconds = Math.floor((grant.expiresAt.getTime() - now) / 1000);
     if (remainingSeconds < 60) {
@@ -709,7 +820,7 @@ export class SuperAdminService implements OnModuleDestroy {
       where: { userId: impersonatedBy },
       select: { employeeCode: true },
     });
-    const trimmedReason = `Ticket #${grant.ticket.seq}: ${grant.justification}`.slice(0, 500);
+    const trimmedReason = `${grant.ticket ? `Ticket #${grant.ticket.seq}: ` : ""}${grant.justification}`.slice(0, 500);
 
     const org = await this.prisma.organization.findUnique({ where: { id: orgId } });
     if (!org) throw new NotFoundException("Organization not found");
@@ -745,7 +856,7 @@ export class SuperAdminService implements OnModuleDestroy {
       Math.min(45 * 60, remainingSeconds),
       {
         grantId: grant.id,
-        ticketId: grant.ticketId,
+        ticketId: grant.ticketId ?? undefined,
         employeeCode: employee?.employeeCode ?? null,
         accessLevel: grant.accessLevel,
       },
@@ -818,6 +929,15 @@ export class SuperAdminService implements OnModuleDestroy {
       where: { id },
       data: { status: "suspended" },
     });
+    const users = await this.prisma.user.findMany({
+      where: { organizationId: id, isSuperAdmin: false },
+      select: { id: true },
+    });
+    for (const user of users) {
+      await this.sessions.revokeAllForUser(user.id);
+    }
+    this.accountStatus.invalidateOrganization(id);
+    this.sockets.disconnectOrganization(id);
     await this.prisma.auditLog.create({
       data: {
         organizationId: id,
@@ -829,6 +949,34 @@ export class SuperAdminService implements OnModuleDestroy {
       },
     });
     return org;
+  }
+
+  async archiveOutlet(orgId: string, outletId: string) {
+    const outlet = await this.prisma.outlet.findFirst({ where: { id: outletId, organizationId: orgId } });
+    if (!outlet) throw new NotFoundException("Outlet not found");
+    return this.prisma.outlet.update({
+      where: { id: outletId },
+      data: { status: "inactive" },
+      select: { id: true, name: true, status: true },
+    });
+  }
+
+  async deleteOutlet(orgId: string, outletId: string) {
+    const outlet = await this.prisma.outlet.findFirst({ where: { id: outletId, organizationId: orgId } });
+    if (!outlet) throw new NotFoundException("Outlet not found");
+    const orders = await this.prisma.order.count({ where: { outletId, organizationId: orgId } });
+    if (orders > 0) {
+      throw new ConflictException("This outlet has orders. Archive it instead.");
+    }
+    try {
+      await this.prisma.outlet.delete({ where: { id: outletId } });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+        throw new ConflictException("This outlet is still in use. Archive it instead.");
+      }
+      throw err;
+    }
+    return { deleted: true, id: outletId };
   }
 
   async reactivateTenant(id: string, actorUserId?: string) {
@@ -1036,12 +1184,16 @@ export class SuperAdminService implements OnModuleDestroy {
     const org = await this.prisma.organization.findFirst({ where: { id, deletedAt: null } });
     if (!org) throw new NotFoundException("Organization not found");
 
+    const now = new Date();
     await this.prisma.$transaction([
       this.prisma.organization.update({
         where: { id },
-        data: { status: "cancelled", deletedAt: new Date() },
+        data: { status: "cancelled", deletedAt: now },
       }),
-      this.prisma.user.updateMany({ where: { organizationId: id }, data: { status: "inactive" } }),
+      this.prisma.user.updateMany({
+        where: { organizationId: id, deletedAt: null },
+        data: { status: "inactive", deletedAt: now },
+      }),
       this.prisma.auditLog.create({
         data: {
           organizationId: id,
@@ -1083,8 +1235,11 @@ export class SuperAdminService implements OnModuleDestroy {
         where: { subscriptionId: subscription.id },
       });
 
-      const nextStatus = payload.status.toLowerCase();
+      const requestedStatus = payload.status.toLowerCase();
       const previousPlanId = subscription.planId;
+      // A plan change on a trial must not end the trial or move its dates.
+      const nextStatus =
+        previousPlanId !== plan.id && subscription.status === "trial" ? "trial" : requestedStatus;
       if (nextStatus === "cancelled") {
         await this.saas.cancelGatewaySubscription(subscription);
       }
@@ -1100,6 +1255,7 @@ export class SuperAdminService implements OnModuleDestroy {
               module: f.module,
               enabled: f.enabled,
               limits: f.limits ?? undefined,
+              overridden: false,
             })),
           },
         },
@@ -1107,7 +1263,7 @@ export class SuperAdminService implements OnModuleDestroy {
       });
 
       if (nextStatus !== "cancelled" && previousPlanId !== plan.id && subscription.razorpaySubId) {
-        await this.saas.recreateForPlanChange(orgId);
+        await this.saas.updateGatewayPlan(subscription.razorpaySubId, plan);
       }
 
       return updated;
@@ -1131,21 +1287,33 @@ export class SuperAdminService implements OnModuleDestroy {
     });
   }
 
-  async onboardRestaurant(input: {
-    companyName: string;
-    planSlug: string;
-    ownerEmail: string;
-    ownerName?: string;
-    ownerPhone?: string;
-    outletName?: string;
-    businessType?: string;
-    restaurantSize?: string | null;
-    trialEndsAt?: string;
-  }) {
+  async onboardRestaurant(
+    input: {
+      companyName: string;
+      planSlug: string;
+      ownerEmail: string;
+      ownerName?: string;
+      ownerPhone: string;
+      city?: string;
+      address?: string;
+      gstin?: string;
+      outletName?: string;
+      businessType?: string;
+      restaurantSize?: string | null;
+      trialEndsAt?: string;
+    },
+    revealTemporaryPassword = false,
+  ) {
     const ownerEmail = input.ownerEmail.trim().toLowerCase();
+    const ownerPhone = input.ownerPhone?.trim() ?? "";
+    const phoneError = invalidCustomerPhone(ownerPhone);
+    if (phoneError) throw new BadRequestException(phoneError);
+    const gstin = input.gstin?.trim().toUpperCase() || undefined;
+    const gstinError = invalidGstin(gstin ?? "");
+    if (gstinError) throw new BadRequestException(gstinError);
     const trialEndsAt = input.trialEndsAt ? assertTrialEnd(input.trialEndsAt) : undefined;
     const existingUser = await this.prisma.user.findFirst({
-      where: { email: ownerEmail },
+      where: { email: ownerEmail, deletedAt: null },
     });
     if (existingUser?.isSuperAdmin) {
       throw new BadRequestException(
@@ -1166,7 +1334,10 @@ export class SuperAdminService implements OnModuleDestroy {
       adminEmail: ownerEmail,
       adminPassword: temporaryPassword,
       adminName: ownerName,
-      adminPhone: input.ownerPhone?.trim() || undefined,
+      adminPhone: ownerPhone || undefined,
+      city: input.city?.trim() || undefined,
+      address: input.address?.trim() || undefined,
+      gstin,
       outletName: input.outletName,
       status: "trial",
       mustChangePassword: true,
@@ -1206,9 +1377,9 @@ export class SuperAdminService implements OnModuleDestroy {
 
     return {
       ...result,
-      temporaryPassword,
       emailSent,
       smsSent,
+      ...temporaryPasswordPayload(revealTemporaryPassword, temporaryPassword),
     };
   }
 

@@ -180,7 +180,7 @@ Every order channel writes to the same kitchen and the same GST-ready ledger.
 | **Plans & entitlements** | Module feature flags per plan |
 | **Tenant access (impersonation)** | Only through an approved, time-boxed grant on a support ticket (read-only or full, 15 min–8 h). Read-only sessions cannot write; every action is logged with the staff employee ID and ticket |
 | **Support desk** | Tickets per tenant with priority, SLA due times, team/assignee routing, internal notes and timeline |
-| **Platform config** | SMTP, Razorpay, MSG91, WhatsApp (MSG91), FCM, R2, OpenAI, wallet messaging rates, … |
+| **Platform config** | SMTP, Razorpay, MSG91, WhatsApp (MSG91), FCM, R2, Groq (AI Guide), OpenAI embeddings, wallet messaging rates, … |
 | **Marketing CMS** | Hero, pages, pricing, blog, media, theme |
 | **Cullinos App Ops** | Full Cullinos App portal under `/guest-ops`: marketplace moderation & featuring, Discover CMS, banners (all scopes), segmented/scheduled push, offers featuring, review moderation, GuestUser support/privacy, analytics, app runtime (force/soft update, maintenance, remote legal URLs) |
 | **Health & audit** | Platform health, audit trails |
@@ -208,7 +208,8 @@ Every order channel writes to the same kitchen and the same GST-ready ledger.
 | **Print / Local Gateway** | Available | Thermal receipts, KOT, cash drawer, scanners |
 | **ERP day-book export** | Available | Accounting export (not a full ERP connector) |
 | **Hotel PMS** | Roadmap | Deeper folio sync beyond room posting |
-| **OpenAI** | Configured | Future AI / marketing assist |
+| **Cullinos AI Guide** | Shipping | Groq-backed tenant assistant (Admin/POS/KDS); see `docs/AI_GUIDE.md` |
+| **OpenAI** | Optional | Embeddings for AI Guide RAG |
 
 ---
 
@@ -218,9 +219,9 @@ List prices; Enterprise and Hospitality are quoted per customer ("Contact us").
 
 | Plan | Monthly | Yearly | Best for | Highlights |
 |------|---------|--------|----------|------------|
-| **Starter** | ₹1,499/mo | ₹14,999/yr (save ₹2,989) | Single outlet launch | POS, KDS, tables, QR + online ordering, reports |
-| **QSR / Food SMB** | ₹2,499/mo | ₹24,999/yr (save ₹4,989) | Cafes, trucks, counters | + counter mode, pickup queue, loyalty, production |
-| **Professional** | ₹4,999/mo | ₹49,999/yr (save ₹9,989) | Growing restaurants | + inventory, CRM, delivery, up to 3 outlets |
+| **Starter** | ₹499/mo | ₹4,999/yr (save ₹989) | Single outlet launch | POS, KDS, tables, QR + online ordering, reports |
+| **QSR / Food SMB** | ₹999/mo | ₹9,999/yr (save ₹1,989) | Cafes, trucks, counters | + counter mode, pickup queue, loyalty, production |
+| **Professional** | ₹1,499/mo | ₹14,999/yr (save ₹2,989) | Growing restaurants | + inventory, CRM, delivery, up to 3 outlets |
 | **Enterprise** | Contact us | Contact us | Chains & franchise | + multi-outlet, multi-brand, franchise, analytics, API. Custom pricing based on outlets, POS terminals, users, integrations and requirements. |
 | **Hospitality** | Contact us | Contact us | Hotels & resorts | + room service, room posting, banquet, PMS-ready. Custom pricing based on rooms, outlets, terminals and integrations. |
 

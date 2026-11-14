@@ -35,7 +35,7 @@ export function ApprovalsInboxPage() {
     <div className="space-y-6">
       <PageHeader
         title="Approvals"
-        description="Sensitive actions wait here until enough approvers agree. Requesters run approved actions from the request page; ticket access and exports apply automatically."
+        description="Sensitive actions wait here until a reporting manager or owner approves. Platform owners act immediately without parking a request. Requesters run approved actions from the request page; ticket access and exports apply automatically."
       />
       <DataTable
         header={<FilterTabs label="Approval boxes" tabs={tabs} value={box} onChange={(b) => setParams({ box: b })} />}
@@ -77,6 +77,12 @@ export function ApprovalsInboxPage() {
             ),
           },
           { key: 'by', header: 'Requested by', cell: (r) => personLabel(r.requestedBy) },
+          {
+            key: 'approvers',
+            header: 'Approvers',
+            cell: (r) =>
+              r.approvers?.length ? r.approvers.map((a) => personLabel(a)).join(', ') : '—',
+          },
           {
             key: 'votes',
             header: 'Approvals',

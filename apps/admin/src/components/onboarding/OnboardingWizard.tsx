@@ -126,6 +126,7 @@ export function OnboardingWizard() {
           restaurantSize: parentType === 'restaurant' ? restaurantSize : null,
           name: businessName.trim(),
           phone,
+          gstin: gstin.trim() || undefined,
           servesAlcohol: alcoholEnabled,
         });
         await queryClient.invalidateQueries({ queryKey: ['menu', 'catalog'] });

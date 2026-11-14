@@ -49,6 +49,24 @@ describe("AccountStatusGuard", () => {
     await expect(g.canActivate(ctx({ sub: "sa", organizationId: "o1" }))).resolves.toBe(true);
   });
 
+  it("reports a suspended org before a revoked token", async () => {
+    const { g } = guard({ tokenVersion: 2, status: "active", isSuperAdmin: false, organizationId: "o1", organization: { status: "suspended" } });
+    const err = await g.canActivate(ctx({ sub: "u1", organizationId: "o1", tv: 1 })).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(ForbiddenException);
+    expect((err as ForbiddenException).getResponse()).toMatchObject({ code: "organization_suspended" });
+  });
+
+  it("drops a cached allow when the org is invalidated", async () => {
+    const { g, findUnique } = guard({ tokenVersion: 0, status: "active", isSuperAdmin: false, organizationId: "o1", organization: { status: "active" } });
+    await g.canActivate(ctx({ sub: "u1", organizationId: "o1" }));
+    g.invalidateOrganization("o1");
+    await g.canActivate(ctx({ sub: "u1", organizationId: "o1" }));
+    expect(findUnique).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects tokens issued before the user's session version was bumped", async () => {
     const { g } = guard({ tokenVersion: 2, status: "active", isSuperAdmin: false, organizationId: "o1", organization: { status: "active" } });
     await expect(g.canActivate(ctx({ sub: "u1", organizationId: "o1", tv: 1 }))).rejects.toBeInstanceOf(
