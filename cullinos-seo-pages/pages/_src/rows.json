@@ -1,0 +1,380 @@
+[
+ {
+  "url": "/features/restaurant-pos",
+  "file": "features/restaurant-pos.md",
+  "words": 911,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/features/gst-billing",
+  "file": "features/gst-billing.md",
+  "words": 796,
+  "warn": [],
+  "open": [
+   "Confirm whether e-invoicing/IRN is supported (tag kept)."
+  ],
+  "pri": "P0",
+  "new": "new"
+ },
+ {
+  "url": "/features/kitchen-display-system",
+  "file": "features/kitchen-display-system.md",
+  "words": 821,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/features/qr-ordering",
+  "file": "features/qr-ordering.md",
+  "words": 785,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/features/inventory-management",
+  "file": "features/inventory-management.md",
+  "words": 807,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/features/recipe-management",
+  "file": "features/recipe-management.md",
+  "words": 717,
+  "warn": [],
+  "open": [],
+  "pri": "P1",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/features/online-ordering",
+  "file": "features/online-ordering.md",
+  "words": 689,
+  "warn": [],
+  "open": [
+   "Confirm the online-ordering channels to name: own online storefront/website ordering? digital kiosk? Cullinos Guest App marketplace listing? (plan 2.1 mentions all three; this draft names the storefront and Cullinos app generically)."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/features/table-reservations",
+  "file": "features/table-reservations.md",
+  "words": 667,
+  "warn": [],
+  "open": [
+   "Confirm reservation details: do guests book online themselves, or does staff enter bookings? Any SMS confirmation/reminder? Draft keeps to staff-entered bookings + table status."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/features/staff-management",
+  "file": "features/staff-management.md",
+  "words": 679,
+  "warn": [],
+  "open": [
+   "Owner confirmed staff 'does what its name says'. Confirm whether shifts/attendance and payroll are included; draft mentions shift/day-close by cashier and roles/permissions, avoids payroll."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/features/crm",
+  "file": "features/crm.md",
+  "words": 706,
+  "warn": [],
+  "open": [
+   "Confirm SMS cost model (included credits vs pay-per-SMS) and whether Cullinos handles DLT sender-ID/template registration for the restaurant or the restaurant does it."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/features/coupons",
+  "file": "features/coupons.md",
+  "words": 687,
+  "warn": [],
+  "open": [
+   "Confirm coupon options: % / flat, minimum bill, validity dates, usage limits, item/category scope, use on QR/online orders. Draft uses these as typical options."
+  ],
+  "pri": "P2",
+  "new": "new"
+ },
+ {
+  "url": "/solutions",
+  "file": "solutions.md",
+  "words": 528,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "new"
+ },
+ {
+  "url": "/solutions/restaurants",
+  "file": "solutions/restaurants.md",
+  "words": 741,
+  "warn": [],
+  "open": [],
+  "pri": "P1",
+  "new": "live, retarget to fine dine + expand"
+ },
+ {
+  "url": "/solutions/cafes",
+  "file": "solutions/cafes.md",
+  "words": 710,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "live, expand"
+ },
+ {
+  "url": "/solutions/qsr",
+  "file": "solutions/qsr.md",
+  "words": 819,
+  "warn": [],
+  "open": [],
+  "pri": "P0",
+  "new": "new"
+ },
+ {
+  "url": "/solutions/cloud-kitchens",
+  "file": "solutions/cloud-kitchens.md",
+  "words": 753,
+  "warn": [],
+  "open": [
+   "Confirm whether multiple virtual brands can run under one outlet/account (draft says yes via multi-outlet/menus). Owner said multi-outlet works; brand-level separation not explicitly confirmed."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/solutions/bakeries",
+  "file": "solutions/bakeries.md",
+  "words": 742,
+  "warn": [],
+  "open": [
+   "Confirm weight-based billing (per kg sweets) and barcode/scale support before mentioning; draft avoids claiming them."
+  ],
+  "pri": "P1",
+  "new": "live, expand"
+ },
+ {
+  "url": "/solutions/bars",
+  "file": "solutions/bars.md",
+  "words": 685,
+  "warn": [],
+  "open": [
+   "Confirm whether liquor (VAT) and food (GST) print on one combined bill or as two separate invoices; draft says 'from one POS' only.",
+   "Confirm peg/ml-based liquor stock tracking before publishing the bottle/peg example."
+  ],
+  "pri": "P2",
+  "new": "new"
+ },
+ {
+  "url": "/solutions/food-courts",
+  "file": "solutions/food-courts.md",
+  "words": 654,
+  "warn": [],
+  "open": [
+   "Confirm the two food-court models: (a) central billing counter splitting orders to stall kitchens, (b) each stall bills itself. Draft describes multi-counter billing generally and mentions central billing as 'ask the team'."
+  ],
+  "pri": "P2",
+  "new": "new"
+ },
+ {
+  "url": "/solutions/hospitality",
+  "file": "solutions/hospitality.md",
+  "words": 704,
+  "warn": [],
+  "open": [
+   "Confirm whether Cullinos posts F&B bills to a guest's room folio / integrates with any PMS. Draft does NOT claim PMS integration; mentions APIs/customisation."
+  ],
+  "pri": "P2",
+  "new": "live, retarget to hotels"
+ },
+ {
+  "url": "/solutions/chains",
+  "file": "solutions/chains.md",
+  "words": 661,
+  "warn": [],
+  "open": [
+   "Confirm multi-outlet specifics: central menu push to outlets? outlet-level price overrides? central kitchen/stock transfers between outlets? Draft claims one dashboard, shared menus, outlet-wise stock/staff/reports."
+  ],
+  "pri": "P1",
+  "new": "live, expand"
+ },
+ {
+  "url": "/solutions/food-trucks",
+  "file": "solutions/food-trucks.md",
+  "words": 647,
+  "warn": [],
+  "open": [],
+  "pri": "P2",
+  "new": "live, refresh"
+ },
+ {
+  "url": "/compare",
+  "file": "compare.md",
+  "words": 487,
+  "warn": [],
+  "open": [
+   "Fill {{LAST_REVIEWED_DATE}}."
+  ],
+  "pri": "P1",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/compare/best-restaurant-pos-software-india",
+  "file": "compare/best-restaurant-pos-software-india.md",
+  "words": 1242,
+  "warn": [],
+  "open": [
+   "Fill {{LAST_REVIEWED_DATE}}. Legal/trademark note wording OK with owner?"
+  ],
+  "pri": "P0",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/compare/petpooja-alternative",
+  "file": "compare/petpooja-alternative.md",
+  "words": 1233,
+  "warn": [],
+  "open": [
+   "Fill {{LAST_REVIEWED_DATE}}. Legal/trademark note wording OK with owner?"
+  ],
+  "pri": "P0",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/compare/dotpe-alternative",
+  "file": "compare/dotpe-alternative.md",
+  "words": 1068,
+  "warn": [],
+  "open": [
+   "Fill {{LAST_REVIEWED_DATE}}. Legal/trademark note wording OK with owner?"
+  ],
+  "pri": "P1",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/compare/cullinos-vs-posist",
+  "file": "compare/cullinos-vs-posist.md",
+  "words": 987,
+  "warn": [],
+  "open": [
+   "Fill {{LAST_REVIEWED_DATE}}. Legal/trademark note wording OK with owner?"
+  ],
+  "pri": "P1",
+  "new": "live, rewrite"
+ },
+ {
+  "url": "/blog/restaurant-pos-vs-billing-software",
+  "file": "blog/restaurant-pos-vs-billing-software.md",
+  "words": 1270,
+  "warn": [],
+  "open": [
+   "Source is LinkedIn article b; this is a refreshed cullinos.com master. After publishing, add 'Originally published on cullinos.com' to the LinkedIn article (plan 6.2). Category: GST & billing."
+  ],
+  "pri": "P0",
+  "new": "new (migrate LinkedIn article b)"
+ },
+ {
+  "url": "/blog/food-cost-percentage",
+  "file": "blog/food-cost-percentage.md",
+  "words": 1175,
+  "warn": [],
+  "open": [
+   "Fresh draft; approved article a exists at seo/articles/a-reduce-food-cost-recipe-wise-costing.md, so merge or pick one before publishing (avoid two near-duplicate versions). Link to /resources/food-cost-calculator once that page is live (placeholder left).",
+   "Category: Inventory & food cost."
+  ],
+  "pri": "P1",
+  "new": "new (article a)"
+ },
+ {
+  "url": "/blog/gst-rate-restaurants-india",
+  "file": "blog/gst-rate-restaurants-india.md",
+  "words": 1339,
+  "warn": [],
+  "open": [
+   "Link /resources/gst-calculator and /resources/guides/restaurant-gst-guide once live (placeholders)."
+  ],
+  "pri": "P1",
+  "new": "new \u2014 GST approved by owner"
+ },
+ {
+  "url": "/blog/how-to-make-restaurant-gst-bill",
+  "file": "blog/how-to-make-restaurant-gst-bill.md",
+  "words": 1210,
+  "warn": [],
+  "open": [
+   "Link /resources/gst-calculator once live."
+  ],
+  "pri": "P1",
+  "new": "new \u2014 GST approved by owner"
+ },
+ {
+  "url": "/blog/what-is-kot-restaurant",
+  "file": "blog/what-is-kot-restaurant.md",
+  "words": 1192,
+  "warn": [],
+  "open": [
+   "Category: Kitchen ops."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/blog/qsr-billing-rush-hour",
+  "file": "blog/qsr-billing-rush-hour.md",
+  "words": 1180,
+  "warn": [],
+  "open": [
+   "Category: Kitchen ops. No stats used; all timings are illustrative."
+  ],
+  "pri": "P1",
+  "new": "new"
+ },
+ {
+  "url": "/blog/kitchen-display-vs-paper-kot",
+  "file": "blog/kitchen-display-vs-paper-kot.md",
+  "words": 1485,
+  "warn": [],
+  "open": [
+   "Source: /workspace/cullinos-blog/kitchen-display-system-vs-paper-kot.md. Zomato/Swiggy lines corrected to coming soon; the live Medium/Blogger copies still say it's live and need the same fix. Plan 6.2: refresh intro wording so it isn't identical to Medium; set Medium canonical to this URL."
+  ],
+  "pri": "P0",
+  "new": "migration (Medium+Blogger 14 Oct)"
+ },
+ {
+  "url": "/blog/qr-menu-ordering-guide",
+  "file": "blog/qr-menu-ordering-guide.md",
+  "words": 1427,
+  "warn": [],
+  "open": [
+   "Source: /workspace/cullinos-blog/qr-menu-ordering-india.md (source pack suggested slug qr-menu-ordering-india; plan slug used). Zomato/Swiggy line corrected; fix live Medium/Blogger copies too. Refresh intro; set Medium canonical."
+  ],
+  "pri": "P0",
+  "new": "migration (Medium+Blogger 14 Oct)"
+ },
+ {
+  "url": "/blog/restaurant-inventory-wastage-control",
+  "file": "blog/restaurant-inventory-wastage-control.md",
+  "words": 1623,
+  "warn": [],
+  "open": [
+   "Source: /workspace/cullinos-blog/restaurant-inventory-wastage-india.md (source slug restaurant-inventory-wastage-india; plan slug used). Zomato/Swiggy lines corrected; fix live Medium/Blogger copies too. Refresh intro; set Medium canonical. Plan's /resources/templates/restaurant-inventory-sheet link omitted (page not live)."
+  ],
+  "pri": "P0",
+  "new": "migration (Medium+Blogger 14 Oct)"
+ }
+]
