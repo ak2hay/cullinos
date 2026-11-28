@@ -21,6 +21,7 @@ import {
   feedbackApi,
   isRouteMissing,
   loyaltyApi,
+  apiPublicOrigin,
   menuApi,
   ordersApi,
   orgProfileApi,
@@ -37,6 +38,7 @@ import { changeDue, formatRupeeChip } from '@/lib/cashTender';
 import { syncWithRetry } from '@/lib/cashSync';
 import { formatMoney, generateIdempotencyKey } from '@/lib/format';
 import { choiceFromSelection, itemHasChoices, resolveItemTap } from '@/lib/itemChoices';
+import { resolveMenuImageUrl } from '@/lib/menuImage';
 import {
   loadItemChoice,
   loadOrderType,
@@ -176,7 +178,9 @@ export function PosPage() {
     queryKey: ['menu', outletId],
     queryFn: () => menuApi.getOutletMenu(outletId!),
     enabled: Boolean(outletId),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const tablesQuery = useQuery({
@@ -1231,7 +1235,7 @@ export function PosPage() {
                     price: item.price,
                     regularPrice: item.regularPrice,
                     isAvailable: item.isAvailable,
-                    imageUrl: item.imageUrl,
+                    imageUrl: resolveMenuImageUrl(item.imageUrl, apiPublicOrigin()),
                     isVeg: item.isVeg,
                     categoryId: item.categoryId,
                     customizable: itemHasChoices(item),

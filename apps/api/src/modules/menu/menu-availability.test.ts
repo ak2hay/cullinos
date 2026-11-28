@@ -68,4 +68,20 @@ describe("MenuService.getOutletMenu availability", () => {
     expect(samosa?.imageUrl).toContain("/demo-menu/samosa.webp");
     expect(samosa?.imageUrl).toContain("v=");
   });
+
+  it("returns the product-setup image URL on each POS item", async () => {
+    const updatedAt = new Date("2026-06-01T00:00:00.000Z");
+    const uploaded = item("paneer", {
+      imageUrl: "https://cdn.example/marketing/orgs/org1/menu/paneer.jpg",
+      updatedAt,
+    });
+    const missing = item("roti", { imageUrl: null });
+    const menu = await serviceFor([uploaded, missing]).getOutletMenu("org_1", "o1", {
+      includeUnavailable: true,
+    });
+    expect(menu.items.find((i) => i.id === "paneer")?.imageUrl).toBe(
+      `https://cdn.example/marketing/orgs/org1/menu/paneer.jpg?v=${updatedAt.getTime()}`,
+    );
+    expect(menu.items.find((i) => i.id === "roti")?.imageUrl).toBeNull();
+  });
 });

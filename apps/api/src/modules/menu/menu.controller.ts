@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -262,6 +263,7 @@ export class MenuController {
 
   @Get("outlets/:outletId")
   @RequireModule("menu")
+  @Header("Cache-Control", "private, no-store")
   getOutletMenu(
     @OrgId() orgId: string,
     @Param("outletId") outletId: string,

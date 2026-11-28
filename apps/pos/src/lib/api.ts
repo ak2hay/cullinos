@@ -18,6 +18,11 @@ const API_BASE = resolveViteApiBase({
   isProd: import.meta.env.PROD,
 });
 
+/** API origin without `/api/v1`, for root-relative menu photos. */
+export function apiPublicOrigin(): string {
+  return API_BASE.replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');
+}
+
 const refreshSession = createSessionRefresher({
   apiBase: API_BASE,
   portalId: PORTAL_ID,

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const CATEGORY_COLORS = [
   '#9a3412',
@@ -46,6 +46,27 @@ function initials(name: string): string {
   return letters || '?';
 }
 
+function scrollParent(el: HTMLElement): Element | null {
+  let node: HTMLElement | null = el.parentElement;
+  while (node && node !== document.body) {
+    const style = getComputedStyle(node);
+    if (/(auto|scroll)/.test(`${style.overflowY}${style.overflow}`)) return node;
+    node = node.parentElement;
+  }
+  return null;
+}
+
+function isInView(el: HTMLElement, root: Element | null): boolean {
+  const box = el.getBoundingClientRect();
+  if (box.width < 1 || box.height < 1) return false;
+  const bounds = root
+    ? root.getBoundingClientRect()
+    : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
+  // A zero-height scrollport has not been laid out yet; load rather than wait forever.
+  if (bounds.bottom - bounds.top < 1) return true;
+  return box.bottom > bounds.top && box.top < bounds.bottom && box.right > bounds.left && box.left < bounds.right;
+}
+
 function ItemPhoto({
   name,
   imageUrl,
@@ -57,14 +78,44 @@ function ItemPhoto({
   categoryId?: string;
   unavailable?: boolean;
 }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const [failed, setFailed] = useState(false);
-  const showImage = Boolean(imageUrl) && !failed;
+  const showImage = Boolean(imageUrl) && inView && !failed;
+
+  useEffect(() => {
+    setFailed(false);
+    const el = frameRef.current;
+    if (!imageUrl || !el) {
+      setInView(false);
+      return;
+    }
+    const root = scrollParent(el);
+    // Native loading="lazy" uses the window, so tiles in this panel never request their photo.
+    if (typeof IntersectionObserver === 'undefined' || isInView(el, root)) {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { root, rootMargin: '240px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [imageUrl]);
+
   return (
     <div
+      ref={frameRef}
       className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl"
       style={{ backgroundColor: categoryColor(categoryId) }}
     >
-      <span className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-bold tracking-wide text-white/90">
+      <span className="absolute inset-0 z-0 flex items-center justify-center font-mono text-2xl font-bold tracking-wide text-white/90">
         {initials(name)}
       </span>
       {showImage ? (
@@ -73,15 +124,15 @@ function ItemPhoto({
           alt=""
           width={320}
           height={240}
-          loading="lazy"
           decoding="async"
           draggable={false}
-          className={`absolute inset-0 h-full w-full object-cover ${unavailable ? 'grayscale' : ''}`}
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 z-[1] h-full w-full object-cover ${unavailable ? 'grayscale' : ''}`}
           onError={() => setFailed(true)}
         />
       ) : null}
       {unavailable ? (
-        <span className="absolute bottom-2 left-2 rounded-lg bg-neutral-950/80 px-2 py-1 text-xs font-semibold text-white">
+        <span className="absolute bottom-2 left-2 z-[2] rounded-lg bg-neutral-950/80 px-2 py-1 text-xs font-semibold text-white">
           Out of stock
         </span>
       ) : null}
