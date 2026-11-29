@@ -83,6 +83,7 @@ export {
   type ItemOptionsItem,
   type ItemOptionsSelection,
 } from './components/ItemOptionsDialog';
+export { PosItemGrid, type PosGridItem } from './components/PosItemGrid';
 export {
   CommandPalette,
   type CommandPaletteProps,

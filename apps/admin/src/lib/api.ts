@@ -1069,7 +1069,7 @@ export const menuApi = {
       body: JSON.stringify(payload),
     }),
 
-  getOutletMenu: (outletId: string) =>
+  getOutletMenu: (outletId: string, options?: { includeUnavailable?: boolean }) =>
     apiRequest<{
       outletId: string;
       categories: MenuCategory[];
@@ -1083,7 +1083,9 @@ export const menuApi = {
           isAvailable: boolean;
         }
       >;
-    }>(`/menu/outlets/${outletId}`),
+    }>(
+      `/menu/outlets/${outletId}${options?.includeUnavailable ? '?includeUnavailable=1' : ''}`,
+    ),
 };
 
 export const ordersApi = {

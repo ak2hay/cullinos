@@ -20,4 +20,6 @@ export * from './marketing-cms';
 export * from './marketing';
 export * from './guest-themes';
 export * from './csv';
+export * from './menu-image';
+export * from './item-choices';
 export * from './theme-css';

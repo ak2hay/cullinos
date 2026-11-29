@@ -1,13 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ItemOptionsDialog,
-  itemNeedsOptions,
   PhoneField,
   type ItemOptionsItem,
   type ItemOptionsSelection,
+  type PosGridItem,
 } from '@cullinos/ui';
+import {
+  choiceFromSelection,
+  itemHasChoices,
+  loadItemChoice,
+  loadShowPhotos,
+  resolveItemTap,
+  resolveMenuImageUrl,
+  saveItemChoice,
+  saveShowPhotos,
+  type ChoiceItem,
+} from '@cullinos/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  API_BASE,
   customersApi,
   feedbackApi,
   isRouteMissing,
@@ -133,6 +145,11 @@ export function PortalPosPage() {
   );
   const [splitSelectIds, setSplitSelectIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>(() => loadRecentIds());
+  const [showPhotos, setShowPhotos] = useState(() => loadShowPhotos());
+  const [optionsInitial, setOptionsInitial] = useState<{
+    variantId?: string;
+    modifierIds?: string[];
+  } | null>(null);
   const [mobileView, setMobileView] = useState<'menu' | 'cart'>('menu');
   const redeemAppliedOrderId = useRef<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -161,8 +178,10 @@ export function PortalPosPage() {
 
   const menuQuery = useQuery({
     queryKey: ['menu', outletId],
-    queryFn: () => menuApi.getOutletMenu(outletId!),
+    queryFn: () => menuApi.getOutletMenu(outletId!, { includeUnavailable: true }),
     enabled: Boolean(outletId),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const shiftQuery = useQuery({
@@ -285,7 +304,7 @@ export function PortalPosPage() {
     return items.filter((item) => {
       const matchesCategory = !selectedCategoryId || item.categoryId === selectedCategoryId;
       const matchesSearch = !query || item.name.toLowerCase().includes(query);
-      return matchesCategory && matchesSearch && item.isAvailable !== false;
+      return matchesCategory && matchesSearch;
     });
   }, [menuQuery.data?.items, selectedCategoryId, search]);
 
@@ -827,29 +846,90 @@ export function PortalPosPage() {
     return () => clearTimeout(timer);
   }, [statusMessage]);
 
-  function handleAddItem(item: { id: string; name: string; price: number }) {
-    const full = menuQuery.data?.items.find((i) => i.id === item.id);
-    const options = full ? toOptionsItem(full) : null;
-    if (options && itemNeedsOptions(options)) {
-      setOptionsItem(options);
-      return;
-    }
-    addItem(item);
-    setRecentIds(pushRecentId(item.id));
-    setStatusMessage(`Added ${item.name}`);
+  function asChoiceItem(item: {
+    id: string;
+    name: string;
+    price: number;
+    variants?: Array<{ id?: string; name: string; price: number; isDefault?: boolean }>;
+    modifierGroups?: Array<{
+      id?: string;
+      name: string;
+      minSelect?: number;
+      maxSelect?: number;
+      isRequired?: boolean;
+      modifiers?: Array<{ id?: string; name: string; price: number }>;
+    }>;
+  }): ChoiceItem {
+    return {
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      variants: (item.variants ?? [])
+        .filter((v): v is typeof v & { id: string } => Boolean(v.id))
+        .map((v) => ({ id: v.id, name: v.name, price: v.price, isDefault: v.isDefault })),
+      modifierGroups: (item.modifierGroups ?? [])
+        .filter((g): g is typeof g & { id: string } => Boolean(g.id))
+        .map((g) => ({
+          id: g.id,
+          name: g.name,
+          minSelect: g.minSelect,
+          maxSelect: g.maxSelect,
+          isRequired: g.isRequired,
+          modifiers: (g.modifiers ?? [])
+            .filter((m): m is typeof m & { id: string } => Boolean(m.id))
+            .map((m) => ({ id: m.id, name: m.name, price: m.price })),
+        })),
+    };
   }
 
-  function handleOptionsConfirm(selection: ItemOptionsSelection) {
+  function rememberAndAdd(
+    itemId: string,
+    selection: {
+      name: string;
+      unitPrice: number;
+      variantId?: string;
+      modifiers: Array<{ modifierId: string; name: string; price: number }>;
+    },
+  ) {
+    saveItemChoice(
+      itemId,
+      choiceFromSelection({ ...selection, menuItemId: itemId }),
+    );
     addItem({
-      id: selection.menuItemId,
+      id: itemId,
       name: selection.name,
       price: selection.unitPrice,
       variantId: selection.variantId,
       modifiers: selection.modifiers,
     });
-    setOptionsItem(null);
-    setRecentIds(pushRecentId(selection.menuItemId));
+    setRecentIds(pushRecentId(itemId));
     setStatusMessage(`Added ${selection.name}`);
+  }
+
+  function handleAddItem(item: { id: string; name: string; price: number }) {
+    const full = menuQuery.data?.items.find((i) => i.id === item.id);
+    if (!full || full.isAvailable === false) return;
+    const choice = asChoiceItem(full);
+    const tap = resolveItemTap(choice, loadItemChoice(full.id));
+    if (tap.needsModal) {
+      setOptionsInitial(loadItemChoice(full.id));
+      setOptionsItem(toOptionsItem(full));
+      return;
+    }
+    rememberAndAdd(full.id, tap.selection);
+  }
+
+  function handleCustomize(item: PosGridItem) {
+    const full = menuQuery.data?.items.find((i) => i.id === item.id);
+    if (!full || full.isAvailable === false) return;
+    setOptionsInitial(loadItemChoice(full.id));
+    setOptionsItem(toOptionsItem(full));
+  }
+
+  function handleOptionsConfirm(selection: ItemOptionsSelection) {
+    rememberAndAdd(selection.menuItemId, selection);
+    setOptionsItem(null);
+    setOptionsInitial(null);
   }
 
   if (!outletId) {
@@ -868,6 +948,22 @@ export function PortalPosPage() {
         <div className="min-w-0 flex-1">
           <SearchBar ref={searchRef} value={search} onChange={setSearch} />
         </div>
+        <button
+          type="button"
+          aria-pressed={showPhotos}
+          onClick={() => {
+            const next = !showPhotos;
+            setShowPhotos(next);
+            saveShowPhotos(next);
+          }}
+          className={`h-10 shrink-0 rounded-xl border px-3 text-sm font-semibold ${
+            showPhotos
+              ? 'border-brand-primary bg-brand-primary/15 text-brand-primary'
+              : 'border-line text-text-secondary'
+          }`}
+        >
+          {showPhotos ? 'Photos' : 'Compact'}
+        </button>
         <div className="hidden lg:block">
           <KeyboardHints />
         </div>
@@ -1010,9 +1106,15 @@ export function PortalPosPage() {
                     price: item.price,
                     regularPrice: item.regularPrice,
                     isAvailable: item.isAvailable !== false,
+                    imageUrl: resolveMenuImageUrl(item.imageUrl, API_BASE),
+                    isVeg: item.isVeg,
+                    categoryId: item.categoryId,
+                    customizable: itemHasChoices(asChoiceItem(item)),
                   }))}
                   quantities={quantities}
+                  showPhotos={showPhotos}
                   onAdd={handleAddItem}
+                  onCustomize={handleCustomize}
                 />
               </div>
             </>
@@ -1137,7 +1239,11 @@ export function PortalPosPage() {
       </div>
       <ItemOptionsDialog
         item={optionsItem}
-        onClose={() => setOptionsItem(null)}
+        initial={optionsInitial}
+        onClose={() => {
+          setOptionsItem(null);
+          setOptionsInitial(null);
+        }}
         onConfirm={handleOptionsConfirm}
         formatMoney={formatMoney}
       />
