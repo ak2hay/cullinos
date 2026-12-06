@@ -47,4 +47,4 @@ Outputs:
 4. User Manual → after onboarding  
 5. (Optional) Link decision-makers to the detailed [PRODUCT.md](../PRODUCT.md) for engineers / deep diligence  
 
-Contact: hello@rkyves.com · https://cullinos.com · Mumbai, India
+Contact: cullinos@rkyves.com · https://cullinos.com · Mumbai, India

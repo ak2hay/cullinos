@@ -281,10 +281,10 @@ function cover({ eyebrow, title, subtitle, meta }) {
 }
 
 function footer(left = 'cullinos.com') {
-  return `<div class="footer-bar"><span>${left}</span><span>Powered by Rkyves · hello@rkyves.com</span></div>`;
+  return `<div class="footer-bar"><span>${left}</span><span>Powered by Rkyves · cullinos@rkyves.com</span></div>`;
 }
 
-const PRICE_NOTE = 'Prices in INR. Taxes as applicable.';
+const PRICE_NOTE = 'Prices in INR, + GST. 30-day free trial, no card needed.';
 
 /** @param {number} n */
 function formatInr(n) {
@@ -476,7 +476,7 @@ const CONTACT_PRICE = 'Contact us';
 
 /** @param {(typeof PLANS)[number]} plan */
 function monthlyPriceHtml(plan) {
-  return plan.contactSales ? CONTACT_PRICE : `${formatInr(plan.priceMonthly)} <span>/ month</span>`;
+  return plan.contactSales ? CONTACT_PRICE : `${formatInr(plan.priceMonthly)} <span>/ month + GST</span>`;
 }
 
 function planCardsHtml(gridClass = 'grid-3') {
@@ -547,7 +547,7 @@ const PLAN_CTA = `
 <div class="banner">
   <h3>Ready to get started?</h3>
   <p>Book a walkthrough and we’ll help you pick the right plan for your outlets.</p>
-  <div class="cta">cullinos.com/contact · hello@rkyves.com</div>
+  <div class="cta">cullinos.com/contact · cullinos@rkyves.com</div>
 </div>`;
 
 const PLAN_DOC_CSS = `
@@ -720,7 +720,7 @@ ${cover({
   <div class="banner">
     <h3>Ready to see Cullinos in your outlet?</h3>
     <p>Book a walkthrough or start a conversation with the Rkyves team. Ask for the Product Overview for the full feature catalogue.</p>
-    <div class="cta">cullinos.com/contact · hello@rkyves.com</div>
+    <div class="cta">cullinos.com/contact · cullinos@rkyves.com</div>
   </div>
   ${footer('Cullinos Brochure')}
 </section>`;
@@ -855,13 +855,13 @@ ${cover({
   </table>
 
   <h2>Plans &amp; offerings</h2>
-  <p class="muted small">List prices for India (INR). Taxes as applicable. Custom enterprise quotes available.</p>
+  <p class="muted small">List prices for India (INR), + GST. 30-day free trial, no card needed. Custom enterprise quotes available.</p>
   <table class="pretty">
     <thead><tr><th>Plan</th><th>From</th><th>Best for</th><th>Highlights</th></tr></thead>
     <tbody>
       ${PLANS.map(
         (p) =>
-          `<tr><td><strong>${p.name}</strong></td><td>${p.contactSales ? CONTACT_PRICE : `${formatInr(p.priceMonthly)}/mo`}</td><td>${p.bestFor}</td><td>${p.delta}</td></tr>`,
+          `<tr><td><strong>${p.name}</strong></td><td>${p.contactSales ? CONTACT_PRICE : `${formatInr(p.priceMonthly)}/mo + GST`}</td><td>${p.bestFor}</td><td>${p.delta}</td></tr>`,
       ).join('\n      ')}
     </tbody>
   </table>
@@ -869,7 +869,7 @@ ${cover({
   <div class="banner">
     <h3>Next step</h3>
     <p>See the live product at cullinos.com · Request a demo via contact · Or ask for the User Manual after onboarding. Full internal reference: docs/PRODUCT.md</p>
-    <div class="cta">hello@rkyves.com · Mumbai, India</div>
+    <div class="cta">cullinos@rkyves.com · Mumbai, India</div>
   </div>
   ${footer('Cullinos Product Overview')}
 </section>`;
@@ -982,7 +982,7 @@ ${cover({
 
   <div class="banner">
     <h3>Need help?</h3>
-    <p>Contact your Cullinos / Rkyves account manager, or write to hello@rkyves.com. Product site: cullinos.com</p>
+    <p>Contact your Cullinos / Rkyves account manager, or write to cullinos@rkyves.com. Product site: cullinos.com</p>
     <div class="cta">User Manual · Cullinos Restaurant Operating System</div>
   </div>
   ${footer('Cullinos User Manual')}

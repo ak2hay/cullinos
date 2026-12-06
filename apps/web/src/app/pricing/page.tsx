@@ -23,7 +23,7 @@ export default function PricingPage() {
       />
       <Section
         title="Choose your plan"
-        description="Every plan includes cloud hosting, software updates, and support. Prices are + GST. Pick Starter or Professional to begin — contact us for Enterprise and Hospitality."
+        description="Every plan includes cloud hosting, software updates, and support. Prices are + GST. Pick Starter, QSR / Food SMB or Professional to begin — contact us for Enterprise and Hospitality."
       >
         <PricingTable />
       </Section>

@@ -175,7 +175,7 @@ export function BillingPage() {
               <dd>
                 {currentPlanCustomPriced
                   ? 'Custom pricing'
-                  : `₹${Number(current.plan.priceMonthly).toLocaleString('en-IN')}`}
+                  : `₹${Number(current.plan.priceMonthly).toLocaleString('en-IN')} + GST`}
               </dd>
             </div>
             {current.plan.maxOutlets != null ? (
@@ -264,7 +264,7 @@ export function BillingPage() {
                     >
                       <p className="font-medium">{p.name}</p>
                       <p className="mt-0.5 text-text-secondary">
-                        ₹{Number(p.priceMonthly).toLocaleString('en-IN')}/mo
+                        ₹{Number(p.priceMonthly).toLocaleString('en-IN')}/mo + GST
                       </p>
                       <p className="mt-1 text-xs text-text-muted">
                         {p.maxOutlets} outlets

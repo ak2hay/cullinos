@@ -7,7 +7,7 @@
 | **Product** | Cullinos Restaurant Operating System |
 | **Company** | Rkyves |
 | **Site** | https://cullinos.com |
-| **Contact** | hello@rkyves.com · Mumbai, India |
+| **Contact** | cullinos@rkyves.com · Mumbai, India |
 | **Doc version** | 2026-09 |
 
 Related client share pack (PDF): [docs/client/](./client/README.md) — Brochure, Product Overview, User Manual (`npm run client:export`).
@@ -206,7 +206,7 @@ Every order channel writes to the same kitchen and the same GST-ready ledger.
 
 ## 5. Plans (India, INR)
 
-List prices; Enterprise and Hospitality are quoted per customer ("Contact us").
+List prices, + GST. 30-day free trial, no card needed. Enterprise and Hospitality are quoted per customer ("Contact us").
 
 | Plan | Monthly | Yearly | Best for | Highlights |
 |------|---------|--------|----------|------------|
