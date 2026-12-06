@@ -67,7 +67,11 @@
     "sharp": "0.35.5",
     "source-map-js": "1.2.3",
     "postcss": "8.5.33",
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "ws": "8.23.1",
+    "engine.io": "6.6.13",
+    "websocket-driver": "0.8.3",
+    "effect": "3.22.6"
   },
   "allowScripts": {
     "electron@35.7.5": true

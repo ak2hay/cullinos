@@ -6,3 +6,6 @@
 2cde3a4f60a7e19eb6d4b467caf7463614f01b2c:infrastructure/k8s/monitoring/stack.yaml:kubernetes-secret-yaml:135
 # Matches the config key name MSG91_OTP_TTL_SECONDS, not a secret value.
 6566a32064f032e9a6d8201fbf67ab2d1773f400:apps/api/src/modules/platform-config/platform-config.registry.ts:generic-api-key:117
+# Fake JWT fixtures (literal "signature" segment) in MSG91 log-redaction tests.
+fd501718912ea559c159ba6f4fbc8592ace526b3:apps/api/src/modules/sms/msg91-response.util.test.ts:generic-api-key:92
+fd501718912ea559c159ba6f4fbc8592ace526b3:apps/api/src/modules/sms/msg91.service.test.ts:generic-api-key:289
