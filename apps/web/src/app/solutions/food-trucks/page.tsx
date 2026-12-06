@@ -13,7 +13,6 @@ export const metadata = createMetadata({
 
 const modules = [
   'Counter POS — no tables or floor plan needed',
-  'Offline Gateway for poor event connectivity',
   'Event and location calendar',
   'Pre-order windows before you arrive',
   'QR ordering for festival crowds',
@@ -32,7 +31,7 @@ export default function FoodTrucksSolutionPage() {
         <div className="grid items-center gap-8 lg:grid-cols-2">
           <p className="text-sm leading-relaxed text-text-secondary">
             Your kitchen moves every day. Schedule events with location pins, accept pre-orders before you
-            arrive, and keep selling when the network drops with local Gateway sync.
+            arrive, and run the counter from a phone or tablet on mobile data or Wi-Fi.
           </p>
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-border-light bg-bg-dark shadow-card">
             <MarketingImage imageKey="mockupPos" alt="Cullinos mobile POS for food trucks" fill className="object-cover object-top" sizes="50vw" />
