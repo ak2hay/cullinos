@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { csvRow } from '@cullinos/shared';
 import { Button, Input } from '@cullinos/ui';
 import { superAdminApi } from '@/lib/api';
+import { auditActionLabel } from '@/lib/audit-labels';
 
 function toCsv(rows: Array<Record<string, string>>) {
   if (rows.length === 0) return '';
@@ -166,7 +167,7 @@ export function AuditActivityPage() {
                   <td className="px-4 py-3 whitespace-nowrap text-text-secondary">
                     {new Date(r.createdAt).toLocaleString()}
                   </td>
-                  <td className="px-4 py-3 font-medium">{r.action}</td>
+                  <td className="px-4 py-3 font-medium" title={r.action}>{auditActionLabel(r.action)}</td>
                   <td className="px-4 py-3">
                     {r.organization?.name ?? '—'}
                     <span className="block text-xs text-text-muted">

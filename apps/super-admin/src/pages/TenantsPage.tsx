@@ -337,7 +337,7 @@ export function TenantsPage() {
                     <p className="text-xs text-text-muted">{tenant.slug}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <p>{tenant.plan ?? '—'}</p>
+                    <p>{tenant.planName ?? tenant.plan ?? '—'}</p>
                     <p className="text-xs capitalize text-text-muted">
                       {tenant.subscriptionStatus?.toLowerCase() ?? 'no subscription'}
                     </p>
@@ -345,12 +345,20 @@ export function TenantsPage() {
                   <td className="px-4 py-3">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${
-                        tenant.isActive
-                          ? 'bg-status-success/15 text-status-success'
-                          : 'bg-status-error/15 text-status-error'
+                        tenant.status === 'trial'
+                          ? 'bg-status-warning/15 text-status-warning'
+                          : tenant.isActive
+                            ? 'bg-status-success/15 text-status-success'
+                            : 'bg-status-error/15 text-status-error'
                       }`}
                     >
-                      {tenant.isActive ? 'Active' : 'Suspended'}
+                      {tenant.status === 'trial'
+                        ? 'Trial'
+                        : tenant.isActive
+                          ? 'Active'
+                          : tenant.status === 'cancelled'
+                            ? 'Closed'
+                            : 'Suspended'}
                     </span>
                   </td>
                   <td className="px-4 py-3">{tenant.outletCount}</td>

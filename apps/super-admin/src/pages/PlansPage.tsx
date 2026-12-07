@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { PLAN_MODULES } from '@cullinos/shared';
+import { PLAN_MODULES, formatInr } from '@cullinos/shared';
 import { superAdminApi, type PlanSummary } from '@/lib/api';
 import { useCan } from '@/lib/permissions';
 
@@ -301,7 +301,7 @@ export function PlansPage() {
                       ) : null}
                     </h2>
                     <p className="text-sm text-text-muted">
-                      {plan.slug} · ₹{plan.priceMonthly}/mo · max {plan.maxOutlets ?? 1} outlets ·{' '}
+                      {plan.slug} · {formatInr(Number(plan.priceMonthly) * 100)}/mo · max {plan.maxOutlets ?? 1} outlets ·{' '}
                       {plan.maxUsers ?? 5} users · {plan.subscriptionCount ?? 0} subs
                     </p>
                   </div>

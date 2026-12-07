@@ -116,7 +116,7 @@ export function OutletSelector() {
         className="inline-flex h-10 min-w-0 items-center gap-2 rounded-xl border border-line bg-bg-card px-3 text-sm font-medium text-text-primary shadow-sm transition-colors hover:border-line-strong focus:border-brand-primary focus:outline-none"
       >
         <Store size={16} className="shrink-0 text-brand-primary" aria-hidden="true" />
-        <span className="max-w-[8.5rem] truncate sm:max-w-[16rem]">{selected.name}</span>
+        <span className="max-w-[5.5rem] truncate sm:max-w-[16rem]">{selected.name}</span>
         <ChevronDown
           size={16}
           className={`shrink-0 text-text-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`}

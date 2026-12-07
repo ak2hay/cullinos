@@ -5,6 +5,8 @@ import { superAdminApi } from '@/lib/api';
 import { requiresActionTicket, useCan } from '@/lib/permissions';
 import { openRazorpaySubscriptionCheckout } from '@/lib/razorpay-subscription-checkout';
 import { useAuthStore } from '@/stores/auth';
+import { auditActionLabel } from '@/lib/audit-labels';
+import { formatInr } from '@cullinos/shared';
 
 export function TenantDetailPage() {
   const { id = '' } = useParams();
@@ -20,7 +22,7 @@ export function TenantDetailPage() {
     emailSent: boolean;
   } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [walletAmountRupees, setWalletAmountRupees] = useState('500');
+  const [walletAmountRupees, setWalletAmountRupees] = useState('');
   const [walletNote, setWalletNote] = useState('');
   const [walletError, setWalletError] = useState<string | null>(null);
 
@@ -402,6 +404,7 @@ export function TenantDetailPage() {
                   setWalletError('Note is required.');
                   return;
                 }
+                if (!window.confirm(`Credit ₹${rupees} to ${org?.name ?? 'this tenant'}'s SMS wallet?`)) return;
                 walletAdjustMutation.mutate({
                   amountPaise: Math.round(rupees * 100),
                   note: ticketRequired ? walletNote.trim() : undefined,
@@ -424,6 +427,7 @@ export function TenantDetailPage() {
                   setWalletError('Note is required.');
                   return;
                 }
+                if (!window.confirm(`Debit ₹${rupees} from ${org?.name ?? 'this tenant'}'s SMS wallet?`)) return;
                 walletAdjustMutation.mutate({
                   amountPaise: -Math.round(rupees * 100),
                   note: ticketRequired ? walletNote.trim() : undefined,
@@ -455,7 +459,7 @@ export function TenantDetailPage() {
             </div>
             <div>
               <dt className="text-text-muted">Price / mo</dt>
-              <dd>₹{org.subscription.priceMonthly}</dd>
+              <dd>{formatInr(Number(org.subscription.priceMonthly) * 100)}/mo</dd>
             </div>
             <div>
               <dt className="text-text-muted">Trial ends</dt>
@@ -595,7 +599,7 @@ export function TenantDetailPage() {
             ) : (
               org.recentAudit.map((a) => (
                 <tr key={a.id} className="border-b border-line-subtle">
-                  <td className="px-4 py-3 font-mono text-xs">{a.action}</td>
+                  <td className="px-4 py-3 text-xs" title={a.action}>{auditActionLabel(a.action)}</td>
                   <td className="px-4 py-3">
                     {a.entityType}
                     {a.entityId ? (

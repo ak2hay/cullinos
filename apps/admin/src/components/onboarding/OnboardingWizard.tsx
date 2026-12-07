@@ -11,6 +11,7 @@ import {
   RESTAURANT_SIZE_LABELS,
   RESTAURANT_SIZES,
   getBusinessTypeParent,
+  BUSINESS_TYPE_LABELS,
   getBusinessTypeRules,
   getFeaturesForProfile,
   resolveBusinessTypeFromParent,
@@ -364,7 +365,7 @@ export function OnboardingWizard() {
             <div className="space-y-2 rounded-lg border border-brand-primary/30 bg-brand-primary/5 p-4">
               <p className="text-sm font-medium text-text-primary">Start from our menu catalog</p>
               <p className="text-sm text-text-secondary">
-                Pick ready-made {profile.label.toLowerCase()} dishes
+                Pick ready-made dishes for your {BUSINESS_TYPE_LABELS[businessType].toLowerCase()}
                 {alcoholEnabled ? ' and liquor brands' : ''} with suggested prices. Change names and
                 prices now, upload photos later.
               </p>

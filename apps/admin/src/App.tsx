@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { defaultPortalMode, PERMISSIONS } from '@cullinos/shared';
 import { ErpAccessRoute } from '@/components/auth/ErpAccessRoute';
 import { PermissionRoute } from '@/components/auth/PermissionRoute';
@@ -450,9 +450,26 @@ export default function App() {
             </ErpPage>
           }
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </PortalGate>
+  );
+}
+
+/** Unknown URL inside the app: say so instead of silently showing the dashboard. */
+function NotFoundPage() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <h1 className="text-xl font-semibold">Page not found</h1>
+      <p className="mt-2 text-sm text-text-secondary">This link is wrong or the page has moved.</p>
+      <Link
+        to="/"
+        className="mt-6 inline-flex h-10 items-center rounded-lg bg-brand-primary px-4 text-sm font-semibold text-on-brand"
+      >
+        Go to dashboard
+      </Link>
+    </div>
   );
 }

@@ -218,6 +218,7 @@ export interface Tenant {
   sandboxSkipSmsOtp?: boolean;
   sandboxRelaxPassword?: boolean;
   plan: string | null;
+  planName?: string | null;
   priceMonthly?: number;
   mrrContribution?: number;
   subscriptionStatus: string | null;

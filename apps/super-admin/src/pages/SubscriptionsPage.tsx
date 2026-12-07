@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { superAdminApi } from '@/lib/api';
 import { openRazorpaySubscriptionCheckout } from '@/lib/razorpay-subscription-checkout';
+import { formatInr } from '@cullinos/shared';
 
 const DATE_FIELDS = [
   { key: 'trialEndsAt', label: 'Trial ends' },
@@ -150,7 +151,7 @@ export function SubscriptionsPage() {
                     <p className="text-xs text-text-muted">
                       {tenant.plan ?? 'No plan'} · {tenant.subscriptionStatus ?? '—'}
                       {tenant.mrrContribution
-                        ? ` · ₹${tenant.mrrContribution}/mo`
+                        ? ` · ${formatInr(Number(tenant.mrrContribution) * 100)}/mo`
                         : ''}
                     </p>
                   </button>
@@ -179,7 +180,7 @@ export function SubscriptionsPage() {
                 </div>
                 <div>
                   <dt className="text-text-muted">MRR contribution</dt>
-                  <dd>₹{selected.mrrContribution ?? 0}</dd>
+                  <dd>{formatInr(Number(selected.mrrContribution ?? 0) * 100)}</dd>
                 </div>
                 <div>
                   <dt className="text-text-muted">Grace until</dt>
@@ -214,7 +215,7 @@ export function SubscriptionsPage() {
                   {plans.map((p) => (
                     <option key={p.id} value={p.slug}>
                       {p.visibility === 'private' ? 'Custom — ' : ''}
-                      {p.name} (₹{p.priceMonthly})
+                      {p.name} ({formatInr(Number(p.priceMonthly) * 100)})
                       {p.visibility === 'private' ? ' (private)' : ''}
                     </option>
                   ))}

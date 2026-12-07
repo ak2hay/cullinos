@@ -40,7 +40,7 @@ export function CookieBanner({ onOpenChange }: { onOpenChange?: (open: boolean) 
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:px-4">
         <p className="text-sm leading-relaxed text-text-secondary">
-          We use essential cookies for security (Cloudflare Turnstile on forms) and cookieless analytics.
+          We use essential cookies to keep forms secure. With your OK we also count visits using Cloudflare's privacy-friendly analytics.
           See our{' '}
           <Link href="/privacy" className="text-brand-gold hover:underline">
             Privacy Policy
@@ -49,10 +49,10 @@ export function CookieBanner({ onOpenChange }: { onOpenChange?: (open: boolean) 
         </p>
         <div className="flex shrink-0 gap-3">
           <button type="button" onClick={() => choose('declined')} className="btn-pill text-sm">
-            Decline
+            Essential only
           </button>
           <button type="button" onClick={() => choose('accepted')} className="btn-pill-filled btn-pill text-sm">
-            Accept
+            Allow analytics
           </button>
         </div>
       </div>

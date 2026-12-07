@@ -236,8 +236,7 @@ export class SuperAdminService implements OnModuleDestroy {
       sandboxRelaxPassword: org.sandboxRelaxPassword,
       plan: sub?.plan?.slug ?? null,
       priceMonthly,
-      mrrContribution:
-        sub && ["active", "trial", "past_due"].includes(sub.status) ? priceMonthly : 0,
+      mrrContribution: sub && PAYING_SUB_STATUSES.includes(sub.status) ? priceMonthly : 0,
       subscriptionStatus: sub?.status ?? null,
       trialEndsAt: sub?.trialEndsAt?.toISOString() ?? null,
       graceUntil: sub?.graceUntil?.toISOString() ?? null,

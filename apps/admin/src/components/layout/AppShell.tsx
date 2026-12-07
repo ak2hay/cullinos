@@ -245,7 +245,7 @@ function SidebarNav({
         </p>
       </div>
 
-      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+      <nav className="flex min-h-0 flex-1 flex-col space-y-1 overflow-y-auto px-3 pb-3">
         {visibleSections.map((section) => {
           const open = !collapsedSections[section.id];
           return (
@@ -296,13 +296,13 @@ function SidebarNav({
             </NavSection>
           );
         })}
+        {/* Inside the scroll area so it never cuts off the last nav section on short screens. */}
+        {canSeeBilling ? (
+          <div className="mt-auto pt-3">
+            <UpgradeCard org={org} onNavigate={onNavigate} />
+          </div>
+        ) : null}
       </nav>
-
-      {canSeeBilling ? (
-        <div className="px-3 pb-3">
-          <UpgradeCard org={org} onNavigate={onNavigate} />
-        </div>
-      ) : null}
 
       <div className="border-t border-line-subtle p-4">
         <NavLink
@@ -439,7 +439,7 @@ export function AppShell({ compact, children }: AppShellProps) {
         <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line-subtle bg-bg-secondary px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandWordmark size="sm" />
-            <p className="hidden text-xs text-text-muted sm:block">{user?.firstName} · POS</p>
+            <p className="hidden max-w-[14rem] truncate text-xs text-text-muted sm:block">{org?.name ?? user?.organizationName ?? 'Restaurant'} · POS</p>
             <PortalModeSwitch />
           </div>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -494,7 +494,9 @@ export function AppShell({ compact, children }: AppShellProps) {
               <Menu size={20} aria-hidden="true" />
             </button>
             {!compact ? (
-              <OutletSelector />
+              <div className="min-w-0 shrink">
+                <OutletSelector />
+              </div>
             ) : (
               <p className="text-sm font-medium text-text-secondary">
                 {t('shell.restaurantSetup')}

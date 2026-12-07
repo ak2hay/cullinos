@@ -80,6 +80,13 @@ type ChallengePayload = {
 
 type LoginFailureBucket = { count: number; firstAt: number };
 
+/** Staff are told why they cannot sign in and whom to contact. */
+export function orgUnavailableMessage(status: string): string {
+  return status === "suspended"
+    ? "This restaurant's account is suspended. The owner can contact Cullinos support at cullinos@rkyves.com."
+    : "This restaurant's account is closed. The owner can contact Cullinos support at cullinos@rkyves.com.";
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -701,7 +708,7 @@ export class AuthService {
       !user.isSuperAdmin &&
       (user.organization.status === "suspended" || user.organization.status === "cancelled")
     ) {
-      throw new ForbiddenException("Organization not available");
+      throw new ForbiddenException(orgUnavailableMessage(user.organization.status));
     }
     const permissions = await this.getUserPermissions(user.id);
     const portal = currentRequestPortal() ?? sessionPortal;
@@ -890,7 +897,7 @@ export class AuthService {
       user.organization.status === "suspended" ||
       user.organization.status === "cancelled"
     ) {
-      throw new UnauthorizedException("Organization not available");
+      throw new UnauthorizedException(orgUnavailableMessage(user.organization.status));
     }
 
     const canonical = normalizeStaffPhone(user.phone ?? phone);
@@ -1113,7 +1120,7 @@ export class AuthService {
       user.organization.status === "suspended" ||
       user.organization.status === "cancelled"
     ) {
-      throw new UnauthorizedException("Organization not available");
+      throw new UnauthorizedException(orgUnavailableMessage(user.organization.status));
     }
 
     return this.issueLoginResponse(user);

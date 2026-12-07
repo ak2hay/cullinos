@@ -152,7 +152,7 @@ export function DashboardPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {kpiCards.map((card) => (
           <div key={card.label} className="rounded-xl border border-line-subtle bg-bg-card p-5">
             <p className="text-sm text-text-muted">{card.label}</p>
@@ -182,7 +182,7 @@ export function DashboardPage() {
                   }}
                 />
                 <Area
-                  type="monotone"
+                  type="step"
                   dataKey="count"
                   name="New orgs"
                   stroke="#3d9a6a"
@@ -212,7 +212,7 @@ export function DashboardPage() {
                   }}
                 />
                 <Area
-                  type="monotone"
+                  type="step"
                   dataKey="count"
                   name="Orders"
                   stroke="#5b8def"

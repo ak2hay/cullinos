@@ -92,6 +92,7 @@ export function MenuPage() {
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
   const [bulkTaxGroupId, setBulkTaxGroupId] = useState('');
   const [itemQuery, setItemQuery] = useState('');
+  const [itemCategoryId, setItemCategoryId] = useState('');
   const [bulkPriceMode, setBulkPriceMode] = useState<BulkPriceMode>('percent');
   const [bulkPriceValue, setBulkPriceValue] = useState('');
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -476,9 +477,12 @@ export function MenuPage() {
   const items = itemsQuery.data ?? [];
   const missingPhotoCount = items.filter((item) => !hasOwnPhoto(item.imageUrl)).length;
   const query = itemQuery.trim().toLowerCase();
-  const searchedItems = query
-    ? items.filter((item) => item.name.toLowerCase().includes(query))
-    : items;
+  const searchedItems = items.filter(
+    (item) =>
+      (!query || item.name.toLowerCase().includes(query)) &&
+      (!itemCategoryId || item.categoryId === itemCategoryId),
+  );
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const visibleItems = missingPhotosOnly
     ? searchedItems.filter((item) => !hasOwnPhoto(item.imageUrl))
     : searchedItems;
@@ -697,6 +701,19 @@ export function MenuPage() {
                 aria-label={t('menu.searchPlaceholder')}
                 className="h-11 min-w-[12rem] rounded-lg border border-line bg-bg-card px-3 text-sm outline-none focus:border-brand-primary"
               />
+              <select
+                value={itemCategoryId}
+                onChange={(e) => setItemCategoryId(e.target.value)}
+                aria-label="Filter by category"
+                className="h-11 rounded-lg border border-line bg-bg-card px-3 text-sm outline-none focus:border-brand-primary"
+              >
+                <option value="">All categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
               {missingPhotoCount > 0 || missingPhotosOnly ? (
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-text-secondary">
                   <input
@@ -875,6 +892,7 @@ export function MenuPage() {
                     <div className="min-w-0">
                     <p className="break-words font-medium">{item.name}</p>
                     <p className="text-sm text-text-muted">
+                      {categoryName.get(item.categoryId) ? `${categoryName.get(item.categoryId)} · ` : ''}
                       {formatMoney(item.basePrice)}
                       {(item.packagingCharge ?? 0) > 0 ? ` · pkg ${formatMoney(item.packagingCharge!)}` : ''}
                       {item.onlineAvailable === false ? ' · Online OFF' : ''}

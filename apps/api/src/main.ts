@@ -33,6 +33,7 @@ async function bootstrap() {
   // Behind nginx every request arrives from the proxy; without this, rate limits
   // and login backoff share one bucket for all clients. Set to the number of proxy hops.
   app.set("trust proxy", parseTrustProxyHops(process.env.TRUST_PROXY_HOPS));
+  app.disable("x-powered-by");
 
   // Local-disk marketing uploads (when R2 is unset). Served at /cms/* outside api/v1.
   const marketingUploadDir =
