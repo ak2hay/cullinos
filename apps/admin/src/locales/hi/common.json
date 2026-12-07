@@ -121,7 +121,15 @@
     "scheduledPickup": "शेड्यूल्ड पिकअप",
     "created": "बनाया गया",
     "updateStatus": "स्थिति बदलें",
-    "confirmCancel": "ऑर्डर #{{number}} रद्द करें?"
+    "confirmCancel": "ऑर्डर #{{number}} रद्द करें?",
+    "bulk": {
+      "selectAll": "सभी चुनें",
+      "selectOrder": "ऑर्डर #{{number}} चुनें",
+      "selected": "{{count}} चुने गए",
+      "clear": "चयन हटाएँ",
+      "confirmCancel": "{{count}} चुने गए ऑर्डर रद्द करें?",
+      "failed": "{{count}} ऑर्डर अपडेट नहीं हो सके"
+    }
   },
   "orderStatus": {
     "DRAFT": "ड्राफ़्ट",

@@ -121,7 +121,15 @@
     "scheduledPickup": "ਸ਼ੈਡਿਊਲਡ ਪਿਕਅੱਪ",
     "created": "ਬਣਾਇਆ",
     "updateStatus": "ਸਥਿਤੀ ਬਦਲੋ",
-    "confirmCancel": "ਆਰਡਰ #{{number}} ਰੱਦ ਕਰਨਾ ਹੈ?"
+    "confirmCancel": "ਆਰਡਰ #{{number}} ਰੱਦ ਕਰਨਾ ਹੈ?",
+    "bulk": {
+      "selectAll": "ਸਭ ਚੁਣੋ",
+      "selectOrder": "ਆਰਡਰ #{{number}} ਚੁਣੋ",
+      "selected": "{{count}} ਚੁਣੇ ਗਏ",
+      "clear": "ਚੋਣ ਹਟਾਓ",
+      "confirmCancel": "{{count}} ਚੁਣੇ ਹੋਏ ਆਰਡਰ ਰੱਦ ਕਰਨੇ ਹਨ?",
+      "failed": "{{count}} ਆਰਡਰ ਅਪਡੇਟ ਨਹੀਂ ਹੋ ਸਕੇ"
+    }
   },
   "orderStatus": {
     "DRAFT": "ਡ੍ਰਾਫਟ",

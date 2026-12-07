@@ -131,7 +131,15 @@
     "scheduledPickup": "Scheduled pickup",
     "created": "Created",
     "updateStatus": "Update status",
-    "confirmCancel": "Cancel order #{{number}}?"
+    "confirmCancel": "Cancel order #{{number}}?",
+    "bulk": {
+      "selectAll": "Select all",
+      "selectOrder": "Select order #{{number}}",
+      "selected": "{{count}} selected",
+      "clear": "Clear selection",
+      "confirmCancel": "Cancel {{count}} selected orders?",
+      "failed": "{{count}} order(s) could not be updated"
+    }
   },
   "customers": {
     "title": "Customers",

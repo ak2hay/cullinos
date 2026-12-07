@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OrderStatus } from '@cullinos/shared';
 import { Button, Tabs } from '@cullinos/ui';
+import { BulkStatusBar, STATUS_ACTIONS } from '@/components/orders/BulkStatusBar';
 import { ordersApi, type Order } from '@/lib/api';
 import { formatDate, formatMoney, formatMoneyExact } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
@@ -18,15 +19,6 @@ const statusColors: Record<string, string> = {
   VOIDED: 'text-status-error',
   SERVED: 'text-status-success',
 };
-
-const STATUS_ACTIONS: OrderStatus[] = [
-  'CONFIRMED',
-  'PREPARING',
-  'READY',
-  'SERVED',
-  'COMPLETED',
-  'CANCELLED',
-];
 
 type OrdersTab = 'current' | 'recent';
 
@@ -60,6 +52,7 @@ export function OrdersPage() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [scheduledOnly, setScheduledOnly] = useState(false);
   const [orderQuery, setOrderQuery] = useState('');
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
 
   const filters = useMemo(
     () =>
@@ -102,9 +95,7 @@ export function OrdersPage() {
 
   const allOrders = ordersQuery.data?.pages.flatMap((p) => p.data) ?? [];
   const total = ordersQuery.data?.pages[0]?.meta?.total ?? allOrders.length;
-  const orders = scheduledOnly
-    ? allOrders.filter((o) => Boolean(o.scheduledPickupAt))
-    : allOrders;
+  const orders = scheduledOnly ? allOrders.filter((o) => Boolean(o.scheduledPickupAt)) : allOrders;
   const orderNeedle = orderQuery.trim().toLowerCase();
   const visibleOrders = orderNeedle
     ? orders.filter((order) =>
@@ -114,6 +105,17 @@ export function OrdersPage() {
       )
     : orders;
   const detail = detailQuery.data;
+  const bulkEnabled = tab === 'current';
+  // Only orders still listed count, so finished or filtered-out ones drop out of the selection.
+  const checkedOrders = bulkEnabled ? visibleOrders.filter((o) => checkedIds.has(o.id)) : [];
+  const allChecked = visibleOrders.length > 0 && checkedOrders.length === visibleOrders.length;
+  const toggleChecked = (id: string) =>
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const colCount = bulkEnabled ? 6 : 5;
 
   const emptyMessage = scheduledOnly
     ? t('orders.emptyScheduled')
@@ -190,10 +192,32 @@ export function OrdersPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-3">
+            {bulkEnabled ? (
+              <BulkStatusBar
+                orders={checkedOrders}
+                onDone={(failedIds) => setCheckedIds(new Set(failedIds))}
+              />
+            ) : null}
             <div className="overflow-hidden rounded-xl border border-line-subtle bg-bg-card">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line-subtle bg-bg-elevated text-text-secondary">
                   <tr>
+                    {bulkEnabled ? (
+                      <th className="w-10 px-4 py-3">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-brand-primary"
+                          aria-label={t('orders.bulk.selectAll')}
+                          checked={allChecked}
+                          disabled={visibleOrders.length === 0}
+                          onChange={() =>
+                            setCheckedIds(
+                              allChecked ? new Set() : new Set(visibleOrders.map((o) => o.id)),
+                            )
+                          }
+                        />
+                      </th>
+                    ) : null}
                     <th className="px-4 py-3 font-medium">{t('orders.colOrder')}</th>
                     <th className="px-4 py-3 font-medium">{t('orders.colStatus')}</th>
                     <th className="px-4 py-3 font-medium">{t('orders.colSource')}</th>
@@ -204,13 +228,13 @@ export function OrdersPage() {
                 <tbody>
                   {ordersQuery.isLoading ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-text-muted">
+                      <td colSpan={colCount} className="px-4 py-8 text-center text-text-muted">
                         {t('orders.loadingOrders')}
                       </td>
                     </tr>
                   ) : visibleOrders.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-text-muted">
+                      <td colSpan={colCount} className="px-4 py-8 text-center text-text-muted">
                         {orderNeedle ? t('orders.emptySearch') : emptyMessage}
                       </td>
                     </tr>
@@ -223,6 +247,19 @@ export function OrdersPage() {
                           selectedId === order.id ? 'bg-hover' : ''
                         }`}
                       >
+                        {bulkEnabled ? (
+                          <td className="w-10 px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 accent-brand-primary"
+                              aria-label={t('orders.bulk.selectOrder', {
+                                number: order.orderNumber,
+                              })}
+                              checked={checkedIds.has(order.id)}
+                              onChange={() => toggleChecked(order.id)}
+                            />
+                          </td>
+                        ) : null}
                         <td className="px-4 py-3 font-mono">
                           <span className="inline-flex flex-wrap items-center gap-2">
                             {order.orderNumber}
@@ -305,9 +342,7 @@ export function OrdersPage() {
                   {detail.scheduledPickupAt ? (
                     <div className="flex justify-between gap-2">
                       <dt>{t('orders.scheduledPickup')}</dt>
-                      <dd className="text-brand-primary">
-                        {formatDate(detail.scheduledPickupAt)}
-                      </dd>
+                      <dd className="text-brand-primary">{formatDate(detail.scheduledPickupAt)}</dd>
                     </div>
                   ) : null}
                   <div className="flex justify-between gap-2">

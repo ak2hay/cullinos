@@ -121,7 +121,15 @@
     "scheduledPickup": "নির্ধারিত পিকআপ",
     "created": "তৈরি",
     "updateStatus": "স্ট্যাটাস বদলান",
-    "confirmCancel": "অর্ডার #{{number}} বাতিল করবেন?"
+    "confirmCancel": "অর্ডার #{{number}} বাতিল করবেন?",
+    "bulk": {
+      "selectAll": "সব বেছে নিন",
+      "selectOrder": "অর্ডার #{{number}} বেছে নিন",
+      "selected": "{{count}}টি বাছাই করা",
+      "clear": "বাছাই মুছুন",
+      "confirmCancel": "বাছাই করা {{count}}টি অর্ডার বাতিল করবেন?",
+      "failed": "{{count}}টি অর্ডার আপডেট করা যায়নি"
+    }
   },
   "orderStatus": {
     "DRAFT": "খসড়া",

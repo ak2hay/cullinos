@@ -121,7 +121,15 @@
     "scheduledPickup": "షెడ్యూల్ పికప్",
     "created": "సృష్టించబడింది",
     "updateStatus": "స్థితి మార్చండి",
-    "confirmCancel": "ఆర్డర్ #{{number}} రద్దు చేయాలా?"
+    "confirmCancel": "ఆర్డర్ #{{number}} రద్దు చేయాలా?",
+    "bulk": {
+      "selectAll": "అన్నీ ఎంచుకోండి",
+      "selectOrder": "ఆర్డర్ #{{number}} ఎంచుకోండి",
+      "selected": "{{count}} ఎంచుకున్నారు",
+      "clear": "ఎంపిక తీసివేయండి",
+      "confirmCancel": "ఎంచుకున్న {{count}} ఆర్డర్లను రద్దు చేయాలా?",
+      "failed": "{{count}} ఆర్డర్లను అప్డేట్ చేయలేకపోయాం"
+    }
   },
   "orderStatus": {
     "DRAFT": "డ్రాఫ్ట్",

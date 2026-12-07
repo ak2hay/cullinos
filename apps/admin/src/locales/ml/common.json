@@ -121,7 +121,15 @@
     "scheduledPickup": "ഷെഡ്യൂൾ ചെയ്ത പിക്കപ്പ്",
     "created": "സൃഷ്ടിച്ചത്",
     "updateStatus": "സ്റ്റാറ്റസ് മാറ്റുക",
-    "confirmCancel": "ഓർഡർ #{{number}} റദ്ദാക്കണോ?"
+    "confirmCancel": "ഓർഡർ #{{number}} റദ്ദാക്കണോ?",
+    "bulk": {
+      "selectAll": "എല്ലാം തിരഞ്ഞെടുക്കുക",
+      "selectOrder": "ഓർഡർ #{{number}} തിരഞ്ഞെടുക്കുക",
+      "selected": "{{count}} തിരഞ്ഞെടുത്തു",
+      "clear": "തിരഞ്ഞെടുപ്പ് മായ്ക്കുക",
+      "confirmCancel": "തിരഞ്ഞെടുത്ത {{count}} ഓർഡറുകൾ റദ്ദാക്കണോ?",
+      "failed": "{{count}} ഓർഡറുകൾ അപ്ഡേറ്റ് ചെയ്യാനായില്ല"
+    }
   },
   "orderStatus": {
     "DRAFT": "ഡ്രാഫ്റ്റ്",

@@ -121,7 +121,15 @@
     "scheduledPickup": "શેડ્યૂલ્ડ પિકઅપ",
     "created": "બનાવ્યું",
     "updateStatus": "સ્થિતિ બદલો",
-    "confirmCancel": "ઓર્ડર #{{number}} રદ કરવો છે?"
+    "confirmCancel": "ઓર્ડર #{{number}} રદ કરવો છે?",
+    "bulk": {
+      "selectAll": "બધા પસંદ કરો",
+      "selectOrder": "ઓર્ડર #{{number}} પસંદ કરો",
+      "selected": "{{count}} પસંદ કર્યા",
+      "clear": "પસંદગી દૂર કરો",
+      "confirmCancel": "{{count}} પસંદ કરેલા ઓર્ડર રદ કરવા?",
+      "failed": "{{count}} ઓર્ડર અપડેટ થઈ શક્યા નહીં"
+    }
   },
   "orderStatus": {
     "DRAFT": "ડ્રાફ્ટ",

@@ -121,7 +121,15 @@
     "scheduledPickup": "திட்டமிட்ட பிக்அப்",
     "created": "உருவாக்கப்பட்டது",
     "updateStatus": "நிலையை மாற்று",
-    "confirmCancel": "ஆர்டர் #{{number}} ஐ ரத்துசெய்யவா?"
+    "confirmCancel": "ஆர்டர் #{{number}} ஐ ரத்துசெய்யவா?",
+    "bulk": {
+      "selectAll": "அனைத்தையும் தேர்ந்தெடு",
+      "selectOrder": "ஆர்டர் #{{number}} தேர்ந்தெடு",
+      "selected": "{{count}} தேர்ந்தெடுக்கப்பட்டது",
+      "clear": "தேர்வை நீக்கு",
+      "confirmCancel": "தேர்ந்தெடுத்த {{count}} ஆர்டர்களை ரத்து செய்யவா?",
+      "failed": "{{count}} ஆர்டர்களைப் புதுப்பிக்க முடியவில்லை"
+    }
   },
   "orderStatus": {
     "DRAFT": "வரைவு",

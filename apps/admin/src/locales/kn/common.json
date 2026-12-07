@@ -121,7 +121,15 @@
     "scheduledPickup": "ನಿಗದಿತ ಪಿಕಪ್",
     "created": "ರಚಿಸಲಾಗಿದೆ",
     "updateStatus": "ಸ್ಥಿತಿ ಬದಲಿಸಿ",
-    "confirmCancel": "ಆರ್ಡರ್ #{{number}} ರದ್ದುಮಾಡಬೇಕೆ?"
+    "confirmCancel": "ಆರ್ಡರ್ #{{number}} ರದ್ದುಮಾಡಬೇಕೆ?",
+    "bulk": {
+      "selectAll": "ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",
+      "selectOrder": "ಆರ್ಡರ್ #{{number}} ಆಯ್ಕೆಮಾಡಿ",
+      "selected": "{{count}} ಆಯ್ಕೆಯಾಗಿದೆ",
+      "clear": "ಆಯ್ಕೆ ತೆರವುಗೊಳಿಸಿ",
+      "confirmCancel": "ಆಯ್ಕೆಮಾಡಿದ {{count}} ಆರ್ಡರ್‌ಗಳನ್ನು ರದ್ದುಗೊಳಿಸುವುದೇ?",
+      "failed": "{{count}} ಆರ್ಡರ್‌ಗಳನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+    }
   },
   "orderStatus": {
     "DRAFT": "ಡ್ರಾಫ್ಟ್",
