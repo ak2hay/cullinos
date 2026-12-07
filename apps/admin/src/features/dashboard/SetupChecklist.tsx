@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { PERMISSIONS, hasPermission } from '@cullinos/shared';
-import { analyticsApi, menuApi, organizationsApi, taxApi, usersApi } from '@/lib/api';
+import { analyticsApi, menuApi, organizationsApi, settingsApi, taxApi, usersApi } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 
 const STORAGE_PREFIX = 'cullinos.admin.checklist.v1';
@@ -68,6 +68,11 @@ export function SetupChecklist() {
     queryFn: taxApi.list,
     enabled: canTax || hasPermission(permissions, PERMISSIONS.SETTINGS_READ),
   });
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: settingsApi.get,
+    enabled: canTax || hasPermission(permissions, PERMISSIONS.SETTINGS_READ),
+  });
   const staffQuery = useQuery({
     queryKey: ['staff', 'users'],
     queryFn: usersApi.list,
@@ -85,7 +90,12 @@ export function SetupChecklist() {
     ensuredTax.current = true;
     void taxApi
       .ensurePresets()
-      .then(() => queryClient.invalidateQueries({ queryKey: ['tax'] }))
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['tax'] }),
+          queryClient.invalidateQueries({ queryKey: ['settings'] }),
+        ]),
+      )
       .catch(() => {
         ensuredTax.current = false;
       });
@@ -93,9 +103,10 @@ export function SetupChecklist() {
 
   const steps = useMemo(() => {
     const menuDone = (itemsQuery.data?.length ?? 0) > 0;
+    // Done only when items without their own group will actually be taxed.
+    const defaultId = settingsQuery.data?.settings?.defaultTaxGroupId;
     const taxDone =
-      Boolean(orgQuery.data?.gstin) ||
-      (taxQuery.data ?? []).some((group) => /5%|gst/i.test(group.name));
+      typeof defaultId === 'string' && (taxQuery.data ?? []).some((group) => group.id === defaultId);
     const staffDone = (staffQuery.data?.length ?? 0) > 1;
     const orderDone = (dailyQuery.data?.summary.totalOrders ?? 0) > 0;
     const all = [
@@ -149,7 +160,7 @@ export function SetupChecklist() {
     return all.filter((step): step is NonNullable<typeof step> => step !== null);
   }, [
     itemsQuery.data,
-    orgQuery.data?.gstin,
+    settingsQuery.data,
     taxQuery.data,
     staffQuery.data,
     dailyQuery.data,

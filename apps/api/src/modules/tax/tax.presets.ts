@@ -7,6 +7,17 @@ export type TaxPreset = {
   rates: PresetRate[];
 };
 
+export const RESTAURANT_TAX_PRESET_NAME = "Restaurant (5%)";
+
+/** Business types whose food sales default to restaurant-service GST (5%). Bars (liquor is
+ *  outside GST) and catering (own rate) must pick a default themselves. */
+const RESTAURANT_SERVICE_TYPES = new Set(["restaurant", "cafe", "food_truck", "bakery", "qsr", "cloud_kitchen"]);
+
+/** Preset name to use as the org default, or null when the owner must choose. */
+export function defaultPresetNameFor(businessType: string | null | undefined): string | null {
+  return RESTAURANT_SERVICE_TYPES.has(businessType ?? "restaurant") ? RESTAURANT_TAX_PRESET_NAME : null;
+}
+
 export const INDIA_TAX_PRESETS: TaxPreset[] = [
   {
     name: "Restaurant (5%)",

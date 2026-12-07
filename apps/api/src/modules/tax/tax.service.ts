@@ -7,6 +7,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import {
   ALLOWED_TAX_RATE_TYPES,
   INDIA_TAX_PRESETS,
+  defaultPresetNameFor,
 } from "./tax.presets";
 
 type RateInput = { name: string; rate: number; type?: string };
@@ -185,6 +186,28 @@ export class TaxService {
     }
 
     const groups = await this.list(orgId);
+    // Only for orgs getting presets now: existing tenants keep their configured billing.
+    if (created.length) await this.ensureDefaultGroup(orgId, groups);
     return { created, groups };
+  }
+
+  /** Without a default, items with no tax group of their own are billed untaxed whenever the
+   *  org has more than one group, so seed one for restaurant-service businesses. */
+  private async ensureDefaultGroup(orgId: string, groups: Array<{ id: string; name: string }>) {
+    const [org, row] = await Promise.all([
+      this.prisma.organization.findUnique({ where: { id: orgId }, select: { businessType: true } }),
+      this.prisma.organizationSettings.findUnique({ where: { organizationId: orgId }, select: { settings: true } }),
+    ]);
+    const settings = (row?.settings ?? {}) as Record<string, unknown>;
+    if (typeof settings.defaultTaxGroupId === "string" && groups.some((g) => g.id === settings.defaultTaxGroupId)) return;
+    const name = defaultPresetNameFor(org?.businessType);
+    const group = name ? groups.find((g) => g.name === name) : undefined;
+    if (!group) return;
+    const next = { ...settings, defaultTaxGroupId: group.id };
+    await this.prisma.organizationSettings.upsert({
+      where: { organizationId: orgId },
+      update: { settings: next as never },
+      create: { organizationId: orgId, settings: next as never },
+    });
   }
 }

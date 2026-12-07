@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { resolveViteApiBase } from '@cullinos/shared';
 import { decodeJwtPayload, useAuthStore } from '@/stores/auth';
@@ -17,13 +17,16 @@ export function ImpersonationHandoff() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
   const [error, setError] = useState<string | null>(null);
+  const exchangeStarted = useRef(false);
 
   useEffect(() => {
     const code = params.get('impersonationCode');
     const legacyToken = params.get('impersonationToken');
 
-    if (code) {
-      let cancelled = false;
+    // The route guard may redirect to /login (changing params) before the exchange returns.
+    // The code is single-use, so run the exchange once and never drop its result.
+    if (code && !exchangeStarted.current) {
+      exchangeStarted.current = true;
       (async () => {
         try {
           const res = await fetch(`${API_BASE}/public/impersonation/exchange`, {
@@ -38,19 +41,15 @@ export function ImpersonationHandoff() {
           if (!res.ok || !body.accessToken) {
             throw new Error(body.message || 'Invalid or expired support handoff');
           }
-          if (cancelled) return;
           applyToken(body.accessToken);
         } catch (err) {
-          if (cancelled) return;
           setError(err instanceof Error ? err.message : 'Support handoff failed');
           const next = new URLSearchParams(params);
           next.delete('impersonationCode');
           setParams(next, { replace: true });
         }
       })();
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
 
     if (legacyToken) {

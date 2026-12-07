@@ -1,9 +1,11 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
 } from "@nestjs/common";
+import { ModuleRef } from "@nestjs/core";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { LoyaltyService } from "../loyalty/loyalty.service";
@@ -35,12 +37,32 @@ type PaymentMetadata = {
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
   constructor(
     private prisma: PrismaService,
     private credentials: PaymentCredentialsService,
     private cashfree: CashfreeClient,
     @Optional() private loyalty?: LoyaltyService,
+    @Optional() private moduleRef?: ModuleRef,
   ) {}
+
+  /** Paying after the food was served finishes the order, so it counts in reports.
+   *  OrdersService is resolved lazily: Orders → Guest → Payments would otherwise be a cycle. */
+  private async completeIfServed(orderId: string) {
+    if (!this.moduleRef) return;
+    try {
+      const order = await this.prisma.order.findUnique({
+        where: { id: orderId },
+        select: { organizationId: true, status: true },
+      });
+      if (order?.status !== "served") return;
+      const { OrdersService } = await import("../orders/orders.service");
+      const orders = this.moduleRef.get(OrdersService, { strict: false });
+      await orders.completeIfServedAndPaid(order.organizationId, orderId);
+    } catch (err) {
+      this.logger.error(`Auto-complete after payment failed for order ${orderId}`, err as Error);
+    }
+  }
 
   list(orgId: string) {
     return this.prisma.payment.findMany({
@@ -125,6 +147,7 @@ export class PaymentsService {
     const left = await this.remainingUnpaid(order.id, Number(order.total));
     if (left <= 0) {
       await this.loyalty?.earnIfOrderSettled(order.id, { organizationId: orgId });
+      await this.completeIfServed(order.id);
     }
 
     return {
@@ -668,6 +691,7 @@ export class PaymentsService {
       await this.loyalty?.earnIfOrderSettled(result.orderId, {
         organizationId: input.organizationId,
       });
+      await this.completeIfServed(result.orderId);
     }
     return result;
   }

@@ -351,7 +351,7 @@
     "menu": "Add your menu",
     "menuHint": "Add dishes and prices, or pick from the catalog.",
     "tax": "Set GST",
-    "taxHint": "Restaurant food is usually 5% GST. We add that for you. Add your GSTIN if you have one.",
+    "taxHint": "Pick the GST rate for dishes that have none of their own (restaurant food is usually 5%). Add your GSTIN if you have one.",
     "staff": "Add staff",
     "staffHint": "Waiter, cashier, kitchen, or manager.",
     "kot": "Try a kitchen ticket",
