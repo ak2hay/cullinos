@@ -299,6 +299,7 @@ export interface Tenant {
   plan: string | null;
   planName?: string | null;
   priceMonthly?: number;
+  billingCycle?: 'monthly' | 'yearly';
   mrrContribution?: number;
   subscriptionStatus: string | null;
   trialEndsAt: string | null;
@@ -362,6 +363,9 @@ export interface TenantDetail {
     planSlug: string;
     planName: string;
     priceMonthly: number;
+    priceYearly?: number;
+    billingCycle?: 'monthly' | 'yearly';
+    pendingBillingCycle?: 'monthly' | 'yearly' | null;
     trialEndsAt: string | null;
     graceUntil: string | null;
     currentPeriodEnd: string | null;
@@ -470,6 +474,8 @@ export interface PlanSummary {
   isActive?: boolean;
   sortOrder?: number;
   subscriptionCount?: number;
+  razorpayPlanIdMonthly?: string | null;
+  razorpayPlanIdYearly?: string | null;
   modules?: string[];
   features?: Array<{ module: string; enabled: boolean }>;
 }
@@ -902,7 +908,7 @@ export const superAdminApi = {
   },
 
   syncPlansToRazorpay: () =>
-    apiRequest<string[]>('/super-admin/plans/sync-razorpay', { method: 'POST' }),
+    apiRequest<{ monthly: string[]; yearly: string[] }>('/super-admin/plans/sync-razorpay', { method: 'POST' }),
 
   createPlan: (payload: {
     name: string;

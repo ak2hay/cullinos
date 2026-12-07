@@ -351,7 +351,13 @@ export function TenantDetailPage() {
           icon={CreditCard}
           tone="indigo"
           value={<span className="capitalize">{sub?.planName ?? '—'}</span>}
-          hint={sub ? `${formatInr(sub.priceMonthly)} / month · ${sub.status}` : 'No subscription'}
+          hint={
+            sub
+              ? sub.billingCycle === 'yearly'
+                ? `${formatInr(sub.priceYearly ?? 0)} / year · ${sub.status}`
+                : `${formatInr(sub.priceMonthly)} / month · ${sub.status}`
+              : 'No subscription'
+          }
         />
       </div>
 
@@ -575,7 +581,17 @@ export function TenantDetailPage() {
                       </span>
                     ),
                   },
+                  {
+                    label: 'Billing cycle',
+                    value: (
+                      <span className="capitalize">
+                        {sub.billingCycle ?? 'monthly'}
+                        {sub.pendingBillingCycle ? ` (pending: ${sub.pendingBillingCycle})` : ''}
+                      </span>
+                    ),
+                  },
                   { label: 'Price / month', value: formatInr(sub.priceMonthly) },
+                  { label: 'Price / year', value: formatInr(sub.priceYearly ?? 0) },
                   { label: 'Trial ends', value: formatDate(sub.trialEndsAt) },
                   { label: 'Current period ends', value: formatDate(sub.currentPeriodEnd) },
                   { label: 'Grace until', value: formatDate(sub.graceUntil) },

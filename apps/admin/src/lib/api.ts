@@ -2793,11 +2793,14 @@ export interface TenantSubscription {
   isComplimentary?: boolean;
   razorpaySubId: string | null;
   razorpayShortUrl: string | null;
+  billingCycle?: 'monthly' | 'yearly';
+  pendingBillingCycle?: 'monthly' | 'yearly' | null;
   plan: {
     id: string;
     slug: string;
     name: string;
     priceMonthly: number | string;
+    priceYearly?: number | string;
     maxOutlets?: number;
     maxTerminals?: number;
     maxUsers?: number;
@@ -2820,7 +2823,7 @@ export type PublicPlanOption = {
 export const subscriptionsApi = {
   list: () => apiRequest<TenantSubscription[]>('/subscriptions'),
   plans: () => apiRequest<PublicPlanOption[]>('/subscriptions/plans', {}, false),
-  checkout: () =>
+  checkout: (cycle?: 'monthly' | 'yearly') =>
     apiRequest<{
       organizationId: string;
       subscriptionId: string;
@@ -2829,8 +2832,8 @@ export const subscriptionsApi = {
       status: string;
       keyId: string | null;
       prefill?: { name?: string | null; email?: string | null; contact?: string | null };
-    }>('/subscriptions/checkout', { method: 'POST', body: JSON.stringify({}) }),
-  activatePlan: (planSlug: string) =>
+    }>('/subscriptions/checkout', { method: 'POST', body: JSON.stringify(cycle ? { cycle } : {}) }),
+  activatePlan: (planSlug: string, cycle?: 'monthly' | 'yearly') =>
     apiRequest<{
       organizationId: string;
       subscriptionId: string;
@@ -2841,7 +2844,7 @@ export const subscriptionsApi = {
       prefill?: { name?: string | null; email?: string | null; contact?: string | null };
     }>('/subscriptions/activate-plan', {
       method: 'POST',
-      body: JSON.stringify({ planSlug }),
+      body: JSON.stringify({ planSlug, ...(cycle ? { cycle } : {}) }),
     }),
 };
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button, Input, PhoneField, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
 import { DEFAULT_TRIAL_DAYS } from '@cullinos/shared';
+import { saveBillingIntent } from '@/features/billing/billingIntent';
 import { authApi } from '@/lib/api';
 import { isValidMobile } from '@/lib/format';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
@@ -63,6 +64,8 @@ export function RegisterPage() {
               result.smsSent ? 'yes' : 'no'
             }. Ensure Resend and MSG91 are configured in Super Admin → Settings.)`;
       setSuccess(deliveryNote);
+      // Billing preselects the plan/cycle chosen on the pricing page when the trial converts.
+      saveBillingIntent(window.location.search);
       setCompanyName('');
       setOwnerName('');
       setOwnerEmail('');

@@ -16,7 +16,7 @@ import {
 } from '@cullinos/shared';
 import { TrialTerms } from '@/components/marketing/TrialTerms';
 import { useMarketingCms } from '@/components/marketing/MarketingCmsProvider';
-import { getRegisterUrl } from '@/lib/urls';
+import { getRegisterUrl, planRegisterUrl } from '@/lib/urls';
 
 type DisplayPlan = MarketingPlan & { id: string };
 
@@ -165,7 +165,10 @@ function PricingCard({
   const price = yearly ? plan.priceYearly : plan.priceMonthly;
   const period = yearly ? '/year' : '/month';
   const savings = yearly && !contactPricing ? yearlySavings(plan) : 0;
-  const ctaHref = plan.cta === 'register' ? registerUrl : '/contact?plan=' + plan.key.toLowerCase();
+  const ctaHref =
+    plan.cta === 'register' && !contactPricing
+      ? planRegisterUrl(registerUrl, plan.key, yearly ? 'yearly' : 'monthly')
+      : '/contact?plan=' + plan.key.toLowerCase();
   const ctaLabel = contactPricing
     ? 'Contact us for pricing'
     : plan.cta === 'register'

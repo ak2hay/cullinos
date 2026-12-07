@@ -185,7 +185,16 @@ export function SubscriptionsPage() {
               </div>
             ),
           },
-          { key: 'plan', header: 'Plan', cell: (t) => <span className="capitalize">{t.planName ?? t.plan ?? '—'}</span> },
+          {
+            key: 'plan',
+            header: 'Plan',
+            cell: (t) => (
+              <span className="capitalize">
+                {t.planName ?? t.plan ?? '—'}
+                {t.plan ? <span className="ml-1.5 text-xs text-text-muted">{t.billingCycle ?? 'monthly'}</span> : null}
+              </span>
+            ),
+          },
           {
             key: 'sub',
             header: 'Subscription',
@@ -287,6 +296,7 @@ export function SubscriptionsPage() {
                   { label: 'Slug', value: <span className="font-mono text-xs">{selected.slug}</span> },
                   { label: 'Tenant status', value: <StatusPill status={selected.status ?? (selected.isActive ? 'active' : 'suspended')} /> },
                   { label: 'Outlets', value: selected.outletCount },
+                  { label: 'Billing cycle', value: <span className="capitalize">{selected.billingCycle ?? 'monthly'}</span> },
                   { label: 'MRR contribution', value: formatInr(selected.mrrContribution ?? 0) },
                   { label: 'Grace until', value: formatDate(selected.graceUntil) },
                   { label: 'Last payment', value: <span className="font-mono text-xs">{selected.lastRazorpayPaymentId ?? '—'}</span> },

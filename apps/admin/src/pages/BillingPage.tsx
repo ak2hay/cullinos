@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { isContactSalesPlanSlug, MARKETING_URLS } from '@cullinos/shared';
+import { isContactSalesPlanSlug, MARKETING_URLS, yearlySavings } from '@cullinos/shared';
 import { Button } from '@cullinos/ui';
+import { readBillingIntent, type BillingCycle } from '@/features/billing/billingIntent';
 import { openRazorpaySubscriptionCheckout } from '@/features/billing/razorpaySubscriptionCheckout';
 import { openRazorpayCheckout } from '@/features/pos/razorpayCheckout';
 import { subscriptionsApi, walletApi } from '@/lib/api';
@@ -9,6 +10,10 @@ import { formatDay } from '@/lib/format';
 
 function isContactPricedPlan(plan: { slug: string; priceMonthly: number | string }) {
   return isContactSalesPlanSlug(plan.slug) || Number(plan.priceMonthly) <= 0;
+}
+
+function inr(amount: number | string | undefined) {
+  return `₹${Number(amount ?? 0).toLocaleString('en-IN')}`;
 }
 
 function contactPricingUrl(slug: string) {
@@ -25,6 +30,8 @@ export function BillingPage() {
   const [topUpMessage, setTopUpMessage] = useState<string | null>(null);
   const [customTopUp, setCustomTopUp] = useState('');
   const [selectedPlanSlug, setSelectedPlanSlug] = useState('');
+  const [selectedCycle, setSelectedCycle] = useState<BillingCycle | null>(null);
+  const [intent] = useState(() => readBillingIntent(window.location.search));
 
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['subscriptions'],
@@ -48,10 +55,25 @@ export function BillingPage() {
 
   const current = data[0];
   const planOptions = plansQuery.data ?? [];
-  const defaultPlanSlug = planOptions.some((p) => p.slug === 'starter')
-    ? 'starter'
-    : (planOptions.find((p) => !isContactPricedPlan(p))?.slug ?? '');
+  const intentPlan = planOptions.find((p) => p.slug === intent.plan && !isContactPricedPlan(p));
+  const defaultPlanSlug = intentPlan
+    ? intentPlan.slug
+    : planOptions.some((p) => p.slug === 'starter')
+      ? 'starter'
+      : (planOptions.find((p) => !isContactPricedPlan(p))?.slug ?? '');
   const activePlanSlug = selectedPlanSlug || defaultPlanSlug;
+  const cycle: BillingCycle = selectedCycle ?? intent.cycle ?? current?.billingCycle ?? 'monthly';
+  const selfServePlans = planOptions.filter((p) => !isContactPricedPlan(p) && p.priceYearly > 0);
+  const monthsFree = Math.min(
+    ...selfServePlans.map((p) => Math.round(yearlySavings(p) / p.priceMonthly)),
+  );
+  const selectedPlan = planOptions.find((p) => p.slug === activePlanSlug);
+  const selectedPlanBillable = !!selectedPlan && (cycle === 'monthly' || selectedPlan.priceYearly > 0);
+  const currentCycle = current?.billingCycle ?? 'monthly';
+  const currentPrice =
+    currentCycle === 'yearly'
+      ? `${inr(current?.plan.priceYearly)}/year + GST`
+      : `${inr(current?.plan.priceMonthly)}/month + GST`;
   const currentPlanCustomPriced = current ? isContactPricedPlan(current.plan) : false;
   const hideSelfServe = currentPlanCustomPriced || Boolean(current?.isComplimentary);
   const trialExpired =
@@ -98,7 +120,8 @@ export function BillingPage() {
   }
 
   const checkoutMutation = useMutation({
-    mutationFn: subscriptionsApi.checkout,
+    // No cycle: the API keeps the subscription's current billing cycle.
+    mutationFn: () => subscriptionsApi.checkout(),
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['organizations', 'current'] });
@@ -107,7 +130,7 @@ export function BillingPage() {
   });
 
   const activateMutation = useMutation({
-    mutationFn: (planSlug: string) => subscriptionsApi.activatePlan(planSlug),
+    mutationFn: (planSlug: string) => subscriptionsApi.activatePlan(planSlug, cycle),
     onSuccess: async (result) => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['organizations', 'current'] });
@@ -190,16 +213,25 @@ export function BillingPage() {
               <dd>{formatDay(current.trialEndsAt)}</dd>
             </div>
             <div>
-              <dt className="text-text-muted">Current period end</dt>
+              <dt className="text-text-muted">
+                {current.status === 'active' && current.razorpaySubId ? 'Next renewal' : 'Current period end'}
+              </dt>
               <dd>{formatDay(current.currentPeriodEnd)}</dd>
             </div>
             <div>
-              <dt className="text-text-muted">Monthly</dt>
-              <dd>
-                {currentPlanCustomPriced
-                  ? 'Custom pricing'
-                  : `₹${Number(current.plan.priceMonthly).toLocaleString('en-IN')} + GST`}
+              <dt className="text-text-muted">Billing cycle</dt>
+              <dd className="capitalize">
+                {currentCycle}
+                {current.pendingBillingCycle && current.pendingBillingCycle !== currentCycle ? (
+                  <span className="ml-2 text-xs normal-case text-text-muted">
+                    (switching to {current.pendingBillingCycle} after payment)
+                  </span>
+                ) : null}
               </dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Price</dt>
+              <dd>{currentPlanCustomPriced ? 'Custom pricing' : currentPrice}</dd>
             </div>
             {current.plan.maxOutlets != null ? (
               <div>
@@ -256,6 +288,24 @@ export function BillingPage() {
                   pick a public plan to switch.
                 </p>
               ) : null}
+              <div role="group" aria-label="Billing cycle" className="inline-flex rounded-full border border-line bg-bg-elevated p-1 text-sm">
+                {(['monthly', 'yearly'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={cycle === c}
+                    onClick={() => setSelectedCycle(c)}
+                    className={`rounded-full px-4 py-1.5 transition ${
+                      cycle === c ? 'bg-brand-primary text-on-brand' : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    {c === 'monthly' ? 'Monthly' : 'Yearly'}
+                    {c === 'yearly' && Number.isFinite(monthsFree) && monthsFree > 0 ? (
+                      <span className="ml-1.5 text-xs opacity-80">({monthsFree} months free)</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {planOptions.map((p) => {
                   if (isContactPricedPlan(p)) {
@@ -293,8 +343,17 @@ export function BillingPage() {
                     >
                       <p className="font-medium">{p.name}</p>
                       <p className="mt-0.5 text-text-secondary">
-                        ₹{Number(p.priceMonthly).toLocaleString('en-IN')}/mo + GST
+                        {cycle === 'monthly'
+                          ? `${inr(p.priceMonthly)}/mo + GST`
+                          : p.priceYearly > 0
+                            ? `${inr(p.priceYearly)}/year + GST`
+                            : 'Monthly billing only'}
                       </p>
+                      {cycle === 'yearly' && yearlySavings(p) > 0 ? (
+                        <p className="mt-0.5 text-xs font-medium text-status-success">
+                          Save {inr(yearlySavings(p))} a year + GST
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-xs text-text-muted">
                         {p.maxOutlets} outlets
                         {p.maxTerminals != null ? ` · ${p.maxTerminals} terminals` : ''}
@@ -312,10 +371,10 @@ export function BillingPage() {
                 <Button
                   type="button"
                   loading={activateMutation.isPending}
-                  disabled={!activePlanSlug}
+                  disabled={!selectedPlanBillable}
                   onClick={() => activateMutation.mutate(activePlanSlug)}
                 >
-                  Pay &amp; activate selected plan
+                  Pay &amp; activate selected plan ({cycle})
                 </Button>
               )}
               {activateMutation.isError ? (

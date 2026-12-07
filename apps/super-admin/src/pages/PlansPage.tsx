@@ -112,9 +112,12 @@ export function PlansPage() {
     mutationFn: () => superAdminApi.syncPlansToRazorpay(),
     onSuccess: (synced) => {
       setPageError(null);
+      const parts = (['monthly', 'yearly'] as const)
+        .filter((c) => synced[c].length > 0)
+        .map((c) => `${c}: ${synced[c].join(', ')}`);
       setSyncMessage(
-        synced.length > 0
-          ? `Synced ${synced.length} plan${synced.length === 1 ? '' : 's'} to Razorpay: ${synced.join(', ')}`
+        parts.length > 0
+          ? `Synced to Razorpay. ${parts.join(' · ')}`
           : 'No active plans to sync (or Razorpay keys are not configured).',
       );
       invalidate();
@@ -273,6 +276,16 @@ export function PlansPage() {
                 </p>
                 {plan.priceYearly ? <p className="text-xs text-text-muted">{formatInr(plan.priceYearly)} billed yearly</p> : null}
                 {plan.description ? <p className="mt-2 line-clamp-2 text-sm text-text-secondary">{plan.description}</p> : null}
+                <dl className="mt-2 space-y-0.5 text-xs text-text-muted">
+                  <div className="flex gap-1">
+                    <dt>Razorpay monthly:</dt>
+                    <dd className="truncate font-mono">{plan.razorpayPlanIdMonthly ?? '—'}</dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt>Razorpay yearly:</dt>
+                    <dd className="truncate font-mono">{plan.razorpayPlanIdYearly ?? '—'}</dd>
+                  </div>
+                </dl>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-bg-elevated/60 p-3 text-center text-xs">
                   <div>
