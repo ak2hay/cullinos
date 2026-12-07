@@ -19,6 +19,7 @@ SPA_APPS: tuple[str, ...] = (
     "kds",
     "kiosk",
     "guest-web",
+    "support",
 )
 
 SPA_PUBLISH: dict[str, str] = {
@@ -30,6 +31,7 @@ SPA_PUBLISH: dict[str, str] = {
     "kds": "kds",
     "kiosk": "kiosk",
     "guest-web": "guest-landing",
+    "support": "support",
 }
 
 # Workspace packages compiled into the API image (see npm run build:api).

@@ -26,7 +26,7 @@ export VITE_APP_OPS_URL="${VITE_APP_OPS_URL:-https://app.cullinos.com}"
 export VITE_MARKETING_WEB_URL="${VITE_MARKETING_WEB_URL:-https://cullinos.com}"
 export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://api.cullinos.com/api/v1}"
 
-ALL=(admin management super-admin app-ops pos kds kiosk guest-web)
+ALL=(admin management super-admin app-ops pos kds kiosk guest-web support)
 if [[ $# -gt 0 ]]; then
   APPS=("$@")
 else

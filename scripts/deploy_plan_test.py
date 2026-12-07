@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import deploy_plan  # noqa: E402
-from deploy_plan import SPA_APPS, plan_release  # noqa: E402
+from deploy_plan import SPA_APPS, SPA_PUBLISH, plan_release  # noqa: E402
 
 
 class PlanTests(unittest.TestCase):
@@ -21,6 +21,16 @@ class PlanTests(unittest.TestCase):
         self.assertFalse(plan.web_image)
         self.assertFalse(plan.migrate)
         self.assertFalse(plan.nginx_frontends)
+
+    def test_support_portal_builds_and_publishes(self) -> None:
+        plan = plan_release(["apps/support/src/App.tsx"])
+        self.assertEqual(plan.spas, ["support"])
+        self.assertFalse(plan.api_image)
+        self.assertEqual(SPA_PUBLISH["support"], "support")
+        self.assertIn("support", plan_release(["packages/ui/src/index.ts"]).spas)
+
+    def test_every_spa_has_a_publish_dir(self) -> None:
+        self.assertEqual(sorted(SPA_PUBLISH), sorted(SPA_APPS))
 
     def test_api_source_skips_frontends_and_migrations(self) -> None:
         plan = plan_release(["apps/api/src/main.ts"])
@@ -134,7 +144,7 @@ class PlanTests(unittest.TestCase):
 
     def test_unknown_app_rejected(self) -> None:
         with self.assertRaises(ValueError):
-            plan_release([], scope="frontends", apps=["support"])
+            plan_release([], scope="frontends", apps=["not-an-app"])
 
     def test_flutter_only_note(self) -> None:
         plan = plan_release(["apps/guest/lib/main.dart"])
