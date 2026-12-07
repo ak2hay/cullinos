@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import {
   PUBLIC_PLAN_CATALOG,
-  isContactSalesPlanSlug,
   modulesForPublicPlanSlug,
   type PublicPlanSlug,
 } from "@cullinos/shared";
@@ -21,7 +20,7 @@ export class PlanBootstrapService implements OnModuleInit {
 
   async onModuleInit() {
     try {
-      await this.upsertPlans();
+      await this.seedMissingPlans();
       await this.syncSubscriptionEntitlements();
     } catch (err) {
       this.logger.error(
@@ -42,66 +41,44 @@ export class PlanBootstrapService implements OnModuleInit {
   }
 
   /**
-   * Upsert all public catalog plans. Updates metadata/pricing/modules for known
-   * public slugs on every startup. Never touches private (custom) plan rows.
+   * Create public catalog plans whose slug is missing. Existing plan rows are never
+   * updated: prices, Razorpay plan ids, names and limits are managed in super-admin.
+   * Catalog modules missing on a plan are added; existing plan_features are left as is.
    */
-  private async upsertPlans() {
-    let upserted = 0;
+  private async seedMissingPlans() {
+    let created = 0;
     for (const slug of PUBLIC_SLUGS) {
       const catalog = PUBLIC_PLAN_CATALOG[slug];
-      const modules = modulesForPublicPlanSlug(slug);
-
-      // Contact-sales rows keep their stored price so existing subscribers can still be billed.
-      const syncPrice = !isContactSalesPlanSlug(slug);
-      const existing = await this.prisma.plan.findUnique({ where: { slug } });
-      const priceChanged =
-        syncPrice && existing != null && Number(existing.priceMonthly) !== catalog.priceMonthly;
-
-      const record = await this.prisma.plan.upsert({
-        where: { slug },
-        update: {
-          name: catalog.name,
-          description: catalog.description,
-          ...(syncPrice
-            ? { priceMonthly: catalog.priceMonthly, priceYearly: catalog.priceYearly }
-            : {}),
-          maxOutlets: catalog.maxOutlets,
-          maxTerminals: catalog.maxTerminals,
-          maxUsers: catalog.maxUsers,
-          sortOrder: catalog.sortOrder,
-          visibility: "public",
-          isActive: true,
-          ...(priceChanged ? { razorpayPlanIdMonthly: null } : {}),
-        },
-        create: {
-          name: catalog.name,
-          slug,
-          description: catalog.description,
-          priceMonthly: catalog.priceMonthly,
-          priceYearly: catalog.priceYearly,
-          maxOutlets: catalog.maxOutlets,
-          maxTerminals: catalog.maxTerminals,
-          maxUsers: catalog.maxUsers,
-          sortOrder: catalog.sortOrder,
-          visibility: "public",
-          isActive: true,
-        },
-      });
-
-      await this.prisma.planFeature.updateMany({
-        where: { planId: record.id, module: { notIn: [...modules] } },
-        data: { enabled: false },
-      });
-      for (const module of modules) {
-        await this.prisma.planFeature.upsert({
-          where: { planId_module: { planId: record.id, module } },
-          update: { enabled: true },
-          create: { planId: record.id, module, enabled: true },
+      let plan = await this.prisma.plan.findUnique({ where: { slug }, select: { id: true } });
+      if (!plan) {
+        plan = await this.prisma.plan.create({
+          data: {
+            name: catalog.name,
+            slug,
+            description: catalog.description,
+            priceMonthly: catalog.priceMonthly,
+            priceYearly: catalog.priceYearly,
+            maxOutlets: catalog.maxOutlets,
+            maxTerminals: catalog.maxTerminals,
+            maxUsers: catalog.maxUsers,
+            sortOrder: catalog.sortOrder,
+            visibility: "public",
+            isActive: true,
+          },
+          select: { id: true },
         });
+        created++;
       }
-      upserted++;
+      await this.prisma.planFeature.createMany({
+        data: modulesForPublicPlanSlug(slug).map((module) => ({
+          planId: plan.id,
+          module,
+          enabled: true,
+        })),
+        skipDuplicates: true,
+      });
     }
-    this.logger.log(`Plan bootstrap complete — upserted ${upserted} public plans`);
+    this.logger.log(`Plan bootstrap complete — created ${created} missing public plan(s)`);
   }
 
   /**
