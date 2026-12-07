@@ -1421,7 +1421,7 @@ export class OrdersService {
         }
       }
       for (const id of staleIds) {
-        await this.completeIfServedAndPaid(orgId, id).catch((err) =>
+        await this.completeIfServedAndPaid(orgId, id).catch((err: unknown) =>
           this.logger.error(`Auto-complete failed for served order ${id}`, err as Error),
         );
       }

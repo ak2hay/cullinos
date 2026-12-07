@@ -6,43 +6,43 @@ import {
   NotFoundException,
   Optional,
   forwardRef,
-} from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { WebsocketGateway } from '../../websocket/websocket.gateway';
-import { RecipesService } from '../recipes/recipes.service';
-import { OrdersService } from '../orders/orders.service';
+} from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import { WebsocketGateway } from "../../websocket/websocket.gateway";
+import { RecipesService } from "../recipes/recipes.service";
+import { OrdersService } from "../orders/orders.service";
 
-type UiStatus = 'NEW' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
+type UiStatus = "NEW" | "PREPARING" | "READY" | "SERVED" | "CANCELLED";
 
 const DB_TO_UI: Record<string, UiStatus> = {
-  pending: 'NEW',
-  new: 'NEW',
-  preparing: 'PREPARING',
-  ready: 'READY',
-  served: 'SERVED',
-  cancelled: 'CANCELLED',
+  pending: "NEW",
+  new: "NEW",
+  preparing: "PREPARING",
+  ready: "READY",
+  served: "SERVED",
+  cancelled: "CANCELLED",
 };
 
 const UI_TO_DB: Record<string, string> = {
-  NEW: 'pending',
-  PREPARING: 'preparing',
-  READY: 'ready',
-  SERVED: 'served',
-  CANCELLED: 'cancelled',
+  NEW: "pending",
+  PREPARING: "preparing",
+  READY: "ready",
+  SERVED: "served",
+  CANCELLED: "cancelled",
 };
 
 /** KOTs of finished orders never belong on the kitchen board, even if a ticket was left open. */
-const TERMINAL_ORDER_STATUSES = ['completed', 'cancelled', 'voided'] as const;
+const TERMINAL_ORDER_STATUSES = ["completed", "cancelled", "voided"] as const;
 
 function toUiStatus(status: string): UiStatus {
-  return DB_TO_UI[status.toLowerCase()] ?? 'NEW';
+  return DB_TO_UI[status.toLowerCase()] ?? "NEW";
 }
 
 function toDbStatus(status: string): string {
   const upper = status.toUpperCase();
   if (UI_TO_DB[upper]) return UI_TO_DB[upper];
   const lower = status.toLowerCase();
-  if (['pending', 'preparing', 'ready', 'served', 'cancelled'].includes(lower)) {
+  if (["pending", "preparing", "ready", "served", "cancelled"].includes(lower)) {
     return lower;
   }
   throw new BadRequestException(`Invalid status: ${status}`);
@@ -66,7 +66,7 @@ export class KitchenService {
     return this.prisma.kOT.findMany({
       where: {
         order: { organizationId: orgId, status: { notIn: [...TERMINAL_ORDER_STATUSES] } },
-        status: { in: ['pending', 'preparing'] },
+        status: { in: ["pending", "preparing"] },
       },
       include: { items: true, order: true },
       take: 200,
@@ -147,12 +147,12 @@ export class KitchenService {
     const outlet = await this.prisma.outlet.findFirst({
       where: { id: outletId, organizationId: orgId },
     });
-    if (!outlet) throw new NotFoundException('Outlet not found');
+    if (!outlet) throw new NotFoundException("Outlet not found");
 
     const READY_TTL_MS = 10 * 60 * 1000;
     const readyCutoff = new Date(Date.now() - READY_TTL_MS);
     const stationFilter =
-      stationId === 'default'
+      stationId === "default"
         ? { kitchenStationId: null }
         : stationId
           ? { kitchenStationId: stationId }
@@ -161,7 +161,7 @@ export class KitchenService {
     const [stations, kitchenOrders, pickupOrders] = await Promise.all([
       this.prisma.kitchenStation.findMany({
         where: { outletId },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
         take: 50,
       }),
       this.prisma.kOT.findMany({
@@ -172,7 +172,7 @@ export class KitchenService {
             organizationId: orgId,
             status: { notIn: [...TERMINAL_ORDER_STATUSES] },
           },
-          status: { in: ['pending', 'preparing', 'ready'] },
+          status: { in: ["pending", "preparing", "ready"] },
         },
         include: {
           items: { include: { orderItem: true } },
@@ -187,18 +187,18 @@ export class KitchenService {
             },
           },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
         take: 50,
       }),
       this.prisma.order.findMany({
         where: {
           outletId,
           organizationId: orgId,
-          type: { in: ['takeaway', 'qr', 'online', 'dine_in'] },
+          type: { in: ["takeaway", "qr", "online", "dine_in"] },
           OR: [
-            { status: { in: ['confirmed', 'preparing'] } },
+            { status: { in: ["confirmed", "preparing"] } },
             {
-              status: 'ready',
+              status: "ready",
               OR: [
                 { readyAt: { gte: readyCutoff } },
                 { readyAt: null, updatedAt: { gte: readyCutoff } },
@@ -214,7 +214,7 @@ export class KitchenService {
           scheduledPickupAt: true,
           createdAt: true,
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
         take: 30,
       }),
     ]);
@@ -241,7 +241,9 @@ export class KitchenService {
         isActive: station.isActive,
       },
       kots: allKots.filter(
-        (k) => kitchenOrders.find((raw) => raw.id === k.id)?.kitchenStationId === station.id,
+        (k) =>
+          kitchenOrders.find((raw) => raw.id === k.id)?.kitchenStationId ===
+          station.id,
       ),
     }));
 
@@ -294,7 +296,7 @@ export class KitchenService {
         },
       },
     });
-    if (!item) throw new NotFoundException('Kitchen item not found');
+    if (!item) throw new NotFoundException("Kitchen item not found");
 
     const updatedItem = await this.prisma.kOTItem.update({
       where: { id: itemId },
@@ -306,19 +308,23 @@ export class KitchenService {
       where: { kotId: item.kotId },
     });
     const ranks = { pending: 0, preparing: 1, ready: 2, served: 3, cancelled: -1 };
-    const active = siblings.map((s) => (s.id === itemId ? dbStatus : s.status.toLowerCase()));
-    const minRank = Math.min(
-      ...active.filter((s) => s !== 'cancelled').map((s) => ranks[s as keyof typeof ranks] ?? 0),
+    const active = siblings.map((s) =>
+      s.id === itemId ? dbStatus : s.status.toLowerCase(),
     );
-    let kotStatus: 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled' = 'pending';
-    if (active.every((s) => s === 'cancelled')) {
-      kotStatus = 'cancelled';
-    } else if (active.every((s) => s === 'served' || s === 'cancelled')) {
-      kotStatus = 'served';
-    } else if (active.every((s) => s === 'ready' || s === 'served' || s === 'cancelled')) {
-      kotStatus = 'ready';
+    const minRank = Math.min(
+      ...active
+        .filter((s) => s !== "cancelled")
+        .map((s) => ranks[s as keyof typeof ranks] ?? 0),
+    );
+    let kotStatus: "pending" | "preparing" | "ready" | "served" | "cancelled" = "pending";
+    if (active.every((s) => s === "cancelled")) {
+      kotStatus = "cancelled";
+    } else if (active.every((s) => s === "served" || s === "cancelled")) {
+      kotStatus = "served";
+    } else if (active.every((s) => s === "ready" || s === "served" || s === "cancelled")) {
+      kotStatus = "ready";
     } else if (minRank >= 1) {
-      kotStatus = 'preparing';
+      kotStatus = "preparing";
     }
 
     await this.prisma.kOT.update({
@@ -338,57 +344,62 @@ export class KitchenService {
     );
     let orderStatus: string | null = null;
     // Cancelled lines don't count as fulfilment; an all-cancelled order needs a staff cancel/void.
-    const liveItemStatuses = allItemStatuses.filter((s) => s !== 'cancelled');
+    const liveItemStatuses = allItemStatuses.filter((s) => s !== "cancelled");
     if (liveItemStatuses.length === 0) {
       orderStatus = null;
-    } else if (liveItemStatuses.every((s) => s === 'served')) {
-      orderStatus = 'served';
-    } else if (liveItemStatuses.every((s) => s === 'ready' || s === 'served')) {
-      orderStatus = 'ready';
-    } else if (allItemStatuses.some((s) => s === 'preparing' || s === 'ready' || s === 'served')) {
-      orderStatus = 'preparing';
+    } else if (liveItemStatuses.every((s) => s === "served")) {
+      orderStatus = "served";
+    } else if (liveItemStatuses.every((s) => s === "ready" || s === "served")) {
+      orderStatus = "ready";
+    } else if (allItemStatuses.some((s) => s === "preparing" || s === "ready" || s === "served")) {
+      orderStatus = "preparing";
     }
 
-    if (orderStatus && ['confirmed', 'preparing', 'ready'].includes(item.kot.order.status)) {
+    if (
+      orderStatus &&
+      ["confirmed", "preparing", "ready"].includes(item.kot.order.status)
+    ) {
       const now = new Date();
       const updatedOrder = await this.prisma.order.update({
         where: { id: orderId },
         data: {
           status: orderStatus as never,
-          ...(orderStatus === 'ready' && item.kot.order.status !== 'ready' ? { readyAt: now } : {}),
+          ...(orderStatus === "ready" && item.kot.order.status !== "ready"
+            ? { readyAt: now }
+            : {}),
           timeline: {
             create: {
-              event: 'order.status_changed',
-              metadata: { status: orderStatus, source: 'kds' },
+              event: "order.status_changed",
+              metadata: { status: orderStatus, source: "kds" },
             },
           },
         },
         include: { items: true, table: true },
       });
-      if (orderStatus === 'served' && this.recipes) {
+      if (orderStatus === "served" && this.recipes) {
         await this.recipes.deductForOrder(orgId, orderId);
       }
-      this.ws.emitToOutlet(outletId, 'order.updated', {
+      this.ws.emitToOutlet(outletId, "order.updated", {
         id: updatedOrder.id,
         orderNumber: updatedOrder.orderNumber,
         status: updatedOrder.status,
         tableId: updatedOrder.tableId,
         tableName: updatedOrder.table?.name ?? null,
       });
-      if (orderStatus === 'ready') {
-        this.ws.emitToOutlet(outletId, 'order.ready', {
+      if (orderStatus === "ready") {
+        this.ws.emitToOutlet(outletId, "order.ready", {
           id: updatedOrder.id,
           orderNumber: updatedOrder.orderNumber,
           tableId: updatedOrder.tableId,
           tableName: updatedOrder.table?.name ?? null,
-          status: 'READY',
+          status: "READY",
         });
       }
-      if (orderStatus === 'served') {
+      if (orderStatus === "served") {
         // The bump itself succeeded; a failed auto-complete just leaves the order served.
         await this.orders
           ?.completeIfServedAndPaid(orgId, orderId)
-          .catch((err) =>
+          .catch((err: unknown) =>
             this.logger.error(`Auto-complete failed for served order ${orderId}`, err as Error),
           );
       }
@@ -407,7 +418,7 @@ export class KitchenService {
       createdAt: item.kot.createdAt.toISOString(),
     };
 
-    this.ws.emitToOutlet(outletId, 'kot.updated', {
+    this.ws.emitToOutlet(outletId, "kot.updated", {
       kotId: item.kotId,
       item: mappedItem,
       orgId,
