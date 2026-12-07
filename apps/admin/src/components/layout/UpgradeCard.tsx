@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Crown } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Crown, X } from 'lucide-react';
 import type { OrganizationCurrent } from '@/lib/api';
 
 const TOP_PLAN_SLUG = 'enterprise';
+// Session-only: the card comes back next session so trial reminders aren't lost.
+const DISMISS_KEY = 'cullinos.upgradeCard.dismissed';
 
 function trialDaysLeft(trialEndsAt: string | null | undefined): number | null {
   if (!trialEndsAt) return null;
@@ -19,12 +22,25 @@ export function UpgradeCard({
   onNavigate?: () => void;
 }) {
   const { t } = useTranslation();
-  if (!org || org.planSlug === TOP_PLAN_SLUG) return null;
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === '1');
+  if (dismissed || !org || org.planSlug === TOP_PLAN_SLUG) return null;
   const daysLeft = org.subscriptionActive ? null : trialDaysLeft(org.trialEndsAt);
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-brand-primary/25 bg-gradient-to-br from-brand-primary/15 via-brand-primary/5 to-transparent p-4">
-      <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          sessionStorage.setItem(DISMISS_KEY, '1');
+          setDismissed(true);
+        }}
+        aria-label={t('common.close', 'Close')}
+        title={t('common.close', 'Close')}
+        className="absolute right-2 top-2 rounded-md p-1 text-text-muted transition-colors hover:bg-hover hover:text-text-primary"
+      >
+        <X size={14} aria-hidden="true" />
+      </button>
+      <div className="flex items-center gap-2 pr-6">
         <Crown size={18} className="text-brand-primary" aria-hidden="true" />
         <p className="text-sm font-semibold text-text-primary">
           {t('shell.upgrade.title', 'Grow with Cullinos')}
