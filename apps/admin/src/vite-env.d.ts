@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
+  readonly VITE_WS_URL?: string;
   readonly VITE_KDS_URL?: string;
   readonly VITE_POS_URL?: string;
   readonly VITE_GUEST_APP_URL?: string;

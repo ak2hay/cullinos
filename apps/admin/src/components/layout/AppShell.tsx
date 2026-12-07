@@ -26,6 +26,7 @@ import { CalendarDays, LogOut, Menu, Search } from 'lucide-react';
 import { organizationsApi } from '@/lib/api';
 import { isJobNavVisible } from '@/lib/navAccess';
 import { useOpenOrders } from '@/lib/useShellAlerts';
+import { useOrderLiveUpdates } from '@/lib/useOrderLiveUpdates';
 import { useAuthStore } from '@/stores/auth';
 import { ImpersonationBanner } from '@/components/auth/ImpersonationBanner';
 import { LanguageSelect, useOrgDefaultLanguage } from '@/components/LanguageSelect';
@@ -180,16 +181,12 @@ interface AppShellProps {
 
 function parseRestaurantSize(value: string | null | undefined): RestaurantSize | null {
   if (!value) return null;
-  return (RESTAURANT_SIZES as readonly string[]).includes(value)
-    ? (value as RestaurantSize)
-    : null;
+  return (RESTAURANT_SIZES as readonly string[]).includes(value) ? (value as RestaurantSize) : null;
 }
 
 function parseBusinessType(value: string | null | undefined): BusinessType | null {
   if (!value) return null;
-  return (BUSINESS_TYPES as readonly string[]).includes(value)
-    ? (value as BusinessType)
-    : null;
+  return (BUSINESS_TYPES as readonly string[]).includes(value) ? (value as BusinessType) : null;
 }
 
 function SidebarNav({
@@ -345,7 +342,9 @@ export function AppShell({ compact, children }: AppShellProps) {
   const { t } = useTranslation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({ more: true });
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({
+    more: true,
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const permissions = useAuthStore((s) => s.permissions);
@@ -358,6 +357,7 @@ export function AppShell({ compact, children }: AppShellProps) {
     queryFn: organizationsApi.current,
   });
   useOrgDefaultLanguage(org?.language);
+  useOrderLiveUpdates();
   const businessType = parseBusinessType(org?.businessType);
   const restaurantSize = parseRestaurantSize(org?.restaurantSize);
   const canErp = canAccessPortalMode(permissions, 'erp');
@@ -404,22 +404,15 @@ export function AppShell({ compact, children }: AppShellProps) {
     } else if (location.pathname !== '/pos' && portalMode === 'pos' && canErp) {
       setPortalMode('erp');
     }
-  }, [
-    compact,
-    posOnly,
-    portalMode,
-    location.pathname,
-    canPos,
-    canErp,
-    setPortalMode,
-    navigate,
-  ]);
+  }, [compact, posOnly, portalMode, location.pathname, canPos, canErp, setPortalMode, navigate]);
 
   useEffect(() => {
     const inMore = navSections
       .find((section) => section.id === 'more')
       ?.items.some(
-        (item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)),
+        (item) =>
+          location.pathname === item.to ||
+          (item.to !== '/' && location.pathname.startsWith(item.to)),
       );
     if (inMore) setCollapsedSections((prev) => ({ ...prev, more: false }));
   }, [location.pathname]);
@@ -446,9 +439,7 @@ export function AppShell({ compact, children }: AppShellProps) {
         <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line-subtle bg-bg-secondary px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <BrandWordmark size="sm" />
-            <p className="hidden text-xs text-text-muted sm:block">
-              {user?.firstName} · POS
-            </p>
+            <p className="hidden text-xs text-text-muted sm:block">{user?.firstName} · POS</p>
             <PortalModeSwitch />
           </div>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -471,10 +462,7 @@ export function AppShell({ compact, children }: AppShellProps) {
       <ImpersonationBanner />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <aside className="hidden h-full min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-line-subtle bg-bg-secondary lg:flex">
-          <SidebarNav
-            collapsedSections={collapsedSections}
-            onToggleSection={toggleSection}
-          />
+          <SidebarNav collapsedSections={collapsedSections} onToggleSection={toggleSection} />
         </aside>
 
         {mobileNavOpen ? (
@@ -508,7 +496,9 @@ export function AppShell({ compact, children }: AppShellProps) {
             {!compact ? (
               <OutletSelector />
             ) : (
-              <p className="text-sm font-medium text-text-secondary">{t('shell.restaurantSetup')}</p>
+              <p className="text-sm font-medium text-text-secondary">
+                {t('shell.restaurantSetup')}
+              </p>
             )}
             <div className="flex min-w-0 flex-1 justify-center px-2">
               {!compact ? (
@@ -553,7 +543,11 @@ export function AppShell({ compact, children }: AppShellProps) {
           </main>
         </div>
       </div>
-      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} />
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        items={commandItems}
+      />
     </div>
   );
 }
