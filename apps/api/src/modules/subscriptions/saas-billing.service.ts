@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import type { Plan, Subscription, SubscriptionStatus } from "@prisma/client";
+import type { BillingCycle, Plan, Subscription, SubscriptionStatus } from "@prisma/client";
 import { isContactSalesPlanSlug, PUBLIC_PLAN_CATALOG } from "@cullinos/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RazorpayClient } from "../payments/razorpay.client";
@@ -17,6 +17,22 @@ function isHttpLike(err: unknown): err is { getStatus?: () => number } {
 /** Contact-sales slugs are custom-priced even if a stale DB row still carries a price. */
 function isCustomPriced(plan: Pick<Plan, "slug" | "priceMonthly">) {
   return isContactSalesPlanSlug(plan.slug) || Number(plan.priceMonthly) <= 0;
+}
+
+/** Yearly billing is only for self-serve plans with a yearly price. */
+export function supportsYearly(plan: Pick<Plan, "slug" | "priceYearly">) {
+  return !isContactSalesPlanSlug(plan.slug) && Number(plan.priceYearly) > 0;
+}
+
+/** Razorpay total_count: 10 years either way. */
+const TOTAL_COUNT: Record<BillingCycle, number> = { monthly: 120, yearly: 10 };
+
+/** Period end when Razorpay omits current_end: one cycle from `from`. */
+export function addCycle(from: Date, cycle: BillingCycle) {
+  const end = new Date(from);
+  if (cycle === "yearly") end.setFullYear(end.getFullYear() + 1);
+  else end.setMonth(end.getMonth() + 1);
+  return end;
 }
 
 @Injectable()
@@ -50,54 +66,62 @@ export class SaasBillingService {
   async syncPlansToRazorpay() {
     if (!this.razorpay.isConfigured()) {
       this.logger.warn("Skipping Razorpay plan sync — keys not configured");
-      return [];
+      return { monthly: [], yearly: [] };
     }
 
     const plans = await this.prisma.plan.findMany({ where: { isActive: true } });
-    const synced: string[] = [];
+    const synced: Record<BillingCycle, string[]> = { monthly: [], yearly: [] };
     for (const plan of plans) {
-      if (isCustomPriced(plan)) continue;
-      await this.ensureRazorpayPlan(plan);
-      synced.push(plan.slug);
+      if (!isCustomPriced(plan)) {
+        await this.ensureRazorpayPlan(plan, "monthly");
+        synced.monthly.push(plan.slug);
+      }
+      if (supportsYearly(plan)) {
+        await this.ensureRazorpayPlan(plan, "yearly");
+        synced.yearly.push(plan.slug);
+      }
     }
     return synced;
   }
 
-  async ensureRazorpayPlan(plan: Plan) {
-    if (isCustomPriced(plan)) {
+  async ensureRazorpayPlan(plan: Plan, cycle: BillingCycle = "monthly") {
+    const yearly = cycle === "yearly";
+    if (isContactSalesPlanSlug(plan.slug) || (!yearly && isCustomPriced(plan))) {
       throw new BadRequestException(
         `${plan.name} is custom-priced. Contact us for pricing to activate billing.`,
       );
     }
-    if (plan.razorpayPlanIdMonthly) {
-      const existing = await this.razorpay.fetchPlan(plan.razorpayPlanIdMonthly);
-      if (existing) return existing.id;
-      this.logger.warn(
-        `Stored Razorpay plan ${plan.razorpayPlanIdMonthly} for ${plan.slug} is missing; recreating`,
+    if (yearly && !supportsYearly(plan)) {
+      throw new BadRequestException(
+        `${plan.name} is not available on yearly billing. Choose monthly billing.`,
       );
-      await this.prisma.plan.update({
-        where: { id: plan.id },
-        data: { razorpayPlanIdMonthly: null },
-      });
-      plan = { ...plan, razorpayPlanIdMonthly: null };
+    }
+    const field = yearly ? "razorpayPlanIdYearly" : "razorpayPlanIdMonthly";
+    const storedId = plan[field];
+    if (storedId) {
+      const existing = await this.razorpay.fetchPlan(storedId);
+      if (existing) return existing.id;
+      // Only replaced below once Razorpay confirms the id is gone and a new plan exists.
+      this.logger.warn(`Stored Razorpay ${cycle} plan ${storedId} for ${plan.slug} is missing; recreating`);
     }
 
     this.razorpay.requireConfigured();
     try {
       const created = await this.razorpay.createPlan({
-        name: `Cullinos ${plan.name}`,
-        amountPaise: Math.round(Number(plan.priceMonthly) * 100),
+        name: `Cullinos ${plan.name}${yearly ? " (Yearly)" : ""}`,
+        amountPaise: Math.round(Number(yearly ? plan.priceYearly : plan.priceMonthly) * 100),
         description: plan.description,
+        period: cycle,
       });
-      const updated = await this.prisma.plan.update({
+      await this.prisma.plan.update({
         where: { id: plan.id },
-        data: { razorpayPlanIdMonthly: created.id },
+        data: { [field]: created.id },
       });
-      return updated.razorpayPlanIdMonthly!;
+      return created.id;
     } catch (err) {
       if (isHttpLike(err)) throw err;
       this.logger.error(
-        `Failed to sync plan ${plan.slug} to Razorpay: ${err instanceof Error ? err.message : err}`,
+        `Failed to sync ${cycle} plan ${plan.slug} to Razorpay: ${err instanceof Error ? err.message : err}`,
       );
       throw new BadGatewayException(
         "Could not sync billing plan with Razorpay. Check gateway keys and plan price.",
@@ -105,7 +129,7 @@ export class SaasBillingService {
     }
   }
 
-  async collectPayment(orgId: string) {
+  async collectPayment(orgId: string, requestedCycle?: BillingCycle) {
     try {
       this.razorpay.requireConfigured();
     } catch (err) {
@@ -124,6 +148,7 @@ export class SaasBillingService {
       orderBy: { createdAt: "desc" },
     });
     if (!subscription) throw new NotFoundException("No subscription");
+    const cycle = requestedCycle ?? subscription.billingCycle;
 
     if (
       subscription.razorpaySubId &&
@@ -131,10 +156,9 @@ export class SaasBillingService {
       subscription.status !== "trial"
     ) {
       const gatewaySub = await this.razorpay.fetchSubscription(subscription.razorpaySubId);
-      if (
-        gatewaySub &&
-        (gatewaySub.status === "created" || gatewaySub.status === "authenticated")
-      ) {
+      const payable =
+        gatewaySub && (gatewaySub.status === "created" || gatewaySub.status === "authenticated");
+      if (payable && cycle === subscription.billingCycle) {
         const shortUrl = gatewaySub.short_url ?? subscription.razorpayShortUrl ?? null;
         if (shortUrl && shortUrl !== subscription.razorpayShortUrl) {
           await this.prisma.subscription.update({
@@ -152,6 +176,10 @@ export class SaasBillingService {
         });
       }
 
+      if (payable) {
+        // Unpaid checkout for the other billing cycle: retire it before creating the new one.
+        await this.razorpay.cancelSubscription(subscription.razorpaySubId);
+      }
       this.logger.warn(
         `Clearing non-payable Razorpay subscription ${subscription.razorpaySubId} for org ${orgId} (gateway status: ${gatewaySub?.status ?? "missing"})`,
       );
@@ -164,14 +192,16 @@ export class SaasBillingService {
 
     try {
       const customerId = await this.ensureCustomer(org);
-      const planId = await this.ensureRazorpayPlan(subscription.plan);
+      const planId = await this.ensureRazorpayPlan(subscription.plan, cycle);
       const created = await this.razorpay.createSubscription({
         planId,
         customerId,
+        totalCount: TOTAL_COUNT[cycle],
         notes: {
           kind: "saas",
           organizationId: orgId,
           subscriptionId: subscription.id,
+          billingCycle: cycle,
         },
       });
 
@@ -182,6 +212,7 @@ export class SaasBillingService {
         data: {
           razorpaySubId: created.id,
           razorpayShortUrl: shortUrl,
+          billingCycle: cycle,
         },
         include: { plan: true },
       });
@@ -230,7 +261,7 @@ export class SaasBillingService {
   }
 
   /** Switch plan (e.g. after Enterprise trial) and start Razorpay checkout. */
-  async activatePlan(orgId: string, planSlug: string) {
+  async activatePlan(orgId: string, planSlug: string, requestedCycle?: BillingCycle) {
     const plan = await this.prisma.plan.findUnique({ where: { slug: planSlug } });
     if (!plan || !plan.isActive || plan.visibility !== "public") {
       throw new NotFoundException("Plan not found");
@@ -246,10 +277,19 @@ export class SaasBillingService {
       orderBy: { createdAt: "desc" },
     });
     if (!subscription) throw new NotFoundException("No subscription");
+    const cycle = requestedCycle ?? subscription.billingCycle;
+    // Reject before touching the live subscription or gateway.
+    if (cycle === "yearly" && !supportsYearly(plan)) {
+      throw new BadRequestException(`${plan.name} is not available on yearly billing. Choose monthly billing.`);
+    }
 
-    // A paying tenant keeps the current plan until the new gateway subscription's first charge.
-    if (subscription.status === "active" && subscription.razorpaySubId && plan.id !== subscription.planId) {
-      return this.startPendingPlanChange(orgId, subscription.id, plan);
+    // A paying tenant keeps the current plan/cycle until the new gateway subscription's first charge.
+    if (
+      subscription.status === "active" &&
+      subscription.razorpaySubId &&
+      (plan.id !== subscription.planId || cycle !== subscription.billingCycle)
+    ) {
+      return this.startPendingPlanChange(orgId, subscription.id, plan, cycle);
     }
 
     if (subscription.razorpaySubId) {
@@ -260,9 +300,10 @@ export class SaasBillingService {
       trialEndsAt: null,
       razorpaySubId: null,
       razorpayShortUrl: null,
+      billingCycle: cycle,
     });
 
-    return this.collectPayment(orgId);
+    return this.collectPayment(orgId, cycle);
   }
 
   private async switchPlan(
@@ -290,7 +331,12 @@ export class SaasBillingService {
     ]);
   }
 
-  private async startPendingPlanChange(orgId: string, subscriptionId: string, plan: Plan) {
+  private async startPendingPlanChange(
+    orgId: string,
+    subscriptionId: string,
+    plan: Plan,
+    cycle: BillingCycle,
+  ) {
     this.razorpay.requireConfigured();
     const org = await this.prisma.organization.findUnique({ where: { id: orgId } });
     if (!org) throw new NotFoundException("Organization not found");
@@ -301,15 +347,17 @@ export class SaasBillingService {
       await this.razorpay.cancelSubscription(existing.pendingRazorpaySubId).catch(() => undefined);
     }
     const customerId = await this.ensureCustomer(org);
-    const gatewayPlanId = await this.ensureRazorpayPlan(plan);
+    const gatewayPlanId = await this.ensureRazorpayPlan(plan, cycle);
     const created = await this.razorpay.createSubscription({
       planId: gatewayPlanId,
       customerId,
+      totalCount: TOTAL_COUNT[cycle],
       notes: {
         kind: "saas",
         organizationId: orgId,
         subscriptionId,
         pendingPlanId: plan.id,
+        billingCycle: cycle,
       },
     });
     await this.prisma.subscription.update({
@@ -317,6 +365,7 @@ export class SaasBillingService {
       data: {
         pendingPlanId: plan.id,
         pendingRazorpaySubId: created.id,
+        pendingBillingCycle: cycle,
       },
     });
     return this.checkoutPayload({
@@ -329,9 +378,10 @@ export class SaasBillingService {
     });
   }
 
-  async updateGatewayPlan(razorpaySubId: string, plan: Plan) {
+  /** Swaps the plan on a live gateway subscription, keeping its billing cycle. */
+  async updateGatewayPlan(razorpaySubId: string, plan: Plan, cycle: BillingCycle = "monthly") {
     if (!this.razorpay.isConfigured()) return;
-    const gatewayPlanId = await this.ensureRazorpayPlan(plan);
+    const gatewayPlanId = await this.ensureRazorpayPlan(plan, cycle);
     await this.razorpay.updateSubscription(razorpaySubId, gatewayPlanId);
   }
 
@@ -383,27 +433,34 @@ export class SaasBillingService {
     }
 
     const paymentId = this.stringField(paymentEntity, "id");
-    const currentEnd = this.unixToDate(this.numberField(subscriptionEntity, "current_end"));
     const status = this.mapStatus(event, this.stringField(subscriptionEntity, "status"));
+    const isCharge = event === "subscription.activated" || event === "subscription.charged";
+    const periodEnd = (cycle: BillingCycle) =>
+      this.unixToDate(this.numberField(subscriptionEntity, "current_end")) ??
+      (status === "active" && isCharge ? addCycle(new Date(), cycle) : undefined);
 
     // First charge on a pending plan change: promote the new plan and retire the old gateway sub.
     if (razorpaySubId && razorpaySubId === subscription.pendingRazorpaySubId) {
       if (status === "cancelled" || status === "suspended") {
         await this.prisma.subscription.update({
           where: { id: subscription.id },
-          data: { pendingPlanId: null, pendingRazorpaySubId: null },
+          data: { pendingPlanId: null, pendingRazorpaySubId: null, pendingBillingCycle: null },
         });
       }
       if (status !== "active" || !subscription.pendingPlanId) {
         return { handled: true, subscriptionId: subscription.id, status: subscription.status };
       }
       const oldSubId = subscription.razorpaySubId;
+      const cycle = subscription.pendingBillingCycle ?? subscription.billingCycle;
+      const currentEnd = periodEnd(cycle);
       await this.switchPlan(subscription.id, subscription.pendingPlanId, {
         status: "active",
         razorpaySubId,
         razorpayShortUrl: null,
         pendingPlanId: null,
         pendingRazorpaySubId: null,
+        billingCycle: cycle,
+        pendingBillingCycle: null,
         cancelledAt: null,
         isComplimentary: false,
         compTicketId: null,
@@ -443,6 +500,7 @@ export class SaasBillingService {
       compTicketId?: string | null;
     } = {};
 
+    const currentEnd = periodEnd(subscription.billingCycle);
     if (currentEnd) data.currentPeriodEnd = currentEnd;
     if (paymentId) data.lastRazorpayPaymentId = paymentId;
     if (status) data.status = status;

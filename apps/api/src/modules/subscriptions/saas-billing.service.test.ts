@@ -8,7 +8,9 @@ function makePlan(overrides: Record<string, unknown> = {}) {
     name: "Starter",
     description: "Starter plan",
     priceMonthly: 499,
+    priceYearly: 0,
     razorpayPlanIdMonthly: "plan_stale",
+    razorpayPlanIdYearly: null,
     ...overrides,
   };
 }
@@ -31,6 +33,8 @@ function makeSubscription(overrides: Record<string, unknown> = {}) {
     status: "trial",
     razorpaySubId: null,
     razorpayShortUrl: null,
+    billingCycle: "monthly",
+    pendingBillingCycle: null,
     plan: makePlan(),
     ...overrides,
   };
@@ -90,11 +94,19 @@ describe("SaasBillingService collectPayment stale ID recovery", () => {
     expect(razorpay.createSubscription).toHaveBeenCalledWith({
       planId: "plan_new",
       customerId: "cust_new",
+      totalCount: 120,
       notes: {
         kind: "saas",
         organizationId: "org_1",
         subscriptionId: "sub_1",
+        billingCycle: "monthly",
       },
+    });
+    // The stale monthly id is replaced only by the new one, never cleared first.
+    expect(prisma.plan.update).toHaveBeenCalledTimes(1);
+    expect(prisma.plan.update).toHaveBeenCalledWith({
+      where: { id: "plan_1" },
+      data: { razorpayPlanIdMonthly: "plan_new" },
     });
     expect(result).toMatchObject({
       organizationId: "org_1",
@@ -311,7 +323,7 @@ describe("SaasBillingService plan visibility", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.subscription.update).toHaveBeenCalledWith({
       where: { id: "sub_1" },
-      data: { pendingPlanId: "plan_pro", pendingRazorpaySubId: "sub_rzp_new" },
+      data: { pendingPlanId: "plan_pro", pendingRazorpaySubId: "sub_rzp_new", pendingBillingCycle: "monthly" },
     });
   });
 
@@ -389,7 +401,7 @@ describe("SaasBillingService plan visibility", () => {
 
     const synced = await service.syncPlansToRazorpay();
 
-    expect(synced).toEqual(["starter"]);
+    expect(synced).toEqual({ monthly: ["starter"], yearly: [] });
     expect(razorpay.createPlan).not.toHaveBeenCalled();
   });
 
@@ -491,5 +503,294 @@ describe("SaasBillingService webhooks", () => {
       }),
     );
     expect(razorpay.cancelSubscription).toHaveBeenCalledWith("sub_rzp_old");
+  });
+});
+
+describe("SaasBillingService yearly billing", () => {
+  const starter = () =>
+    makePlan({
+      priceYearly: 4999,
+      razorpayPlanIdMonthly: "rzp_m",
+      razorpayPlanIdYearly: null,
+      visibility: "public",
+      isActive: true,
+    });
+
+  function planPrisma() {
+    return { plan: { update: vi.fn(), findMany: vi.fn() } };
+  }
+
+  it("ensureRazorpayPlan yearly creates a yearly plan at the yearly price and leaves the monthly id alone", async () => {
+    const prisma = planPrisma();
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      fetchPlan: vi.fn(),
+      createPlan: vi.fn().mockResolvedValue({ id: "rzp_y" }),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+
+    await expect(service.ensureRazorpayPlan(starter() as never, "yearly")).resolves.toBe("rzp_y");
+    expect(razorpay.createPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ amountPaise: 499900, period: "yearly" }),
+    );
+    expect(prisma.plan.update).toHaveBeenCalledWith({
+      where: { id: "plan_1" },
+      data: { razorpayPlanIdYearly: "rzp_y" },
+    });
+  });
+
+  it("ensureRazorpayPlan monthly uses the monthly price and reuses a live stored id", async () => {
+    const prisma = planPrisma();
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      fetchPlan: vi.fn().mockResolvedValue({ id: "rzp_m" }),
+      createPlan: vi.fn(),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+
+    await expect(service.ensureRazorpayPlan(starter() as never)).resolves.toBe("rzp_m");
+    expect(razorpay.fetchPlan).toHaveBeenCalledWith("rzp_m");
+    expect(razorpay.createPlan).not.toHaveBeenCalled();
+    expect(prisma.plan.update).not.toHaveBeenCalled();
+  });
+
+  it("ensureRazorpayPlan yearly recreates a missing stored yearly id", async () => {
+    const prisma = planPrisma();
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      fetchPlan: vi.fn().mockResolvedValue(null),
+      createPlan: vi.fn().mockResolvedValue({ id: "rzp_y2" }),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+
+    const plan = { ...starter(), razorpayPlanIdYearly: "rzp_y_gone" };
+    await expect(service.ensureRazorpayPlan(plan as never, "yearly")).resolves.toBe("rzp_y2");
+    expect(razorpay.fetchPlan).toHaveBeenCalledWith("rzp_y_gone");
+    expect(prisma.plan.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("ensureRazorpayPlan yearly rejects contact-sales and plans without a yearly price", async () => {
+    const razorpay = { requireConfigured: vi.fn(), fetchPlan: vi.fn(), createPlan: vi.fn() };
+    const service = new SaasBillingService(planPrisma() as never, razorpay as never);
+
+    const enterprise = makePlan({ slug: "enterprise", name: "Enterprise", priceMonthly: 19999, priceYearly: 199999 });
+    const special = makePlan({ slug: "special_plan", name: "Special Plan", priceMonthly: 499, priceYearly: 0 });
+    await expect(service.ensureRazorpayPlan(enterprise as never, "yearly")).rejects.toMatchObject({ status: 400 });
+    await expect(service.ensureRazorpayPlan(special as never, "yearly")).rejects.toMatchObject({ status: 400 });
+    expect(razorpay.createPlan).not.toHaveBeenCalled();
+  });
+
+  it("syncPlansToRazorpay syncs monthly and yearly per plan, skipping contact-sales", async () => {
+    const plans = [
+      starter(),
+      makePlan({ id: "p_special", slug: "special_plan", priceMonthly: 499, priceYearly: 0, razorpayPlanIdMonthly: "rzp_s" }),
+      makePlan({ id: "p_ent", slug: "enterprise", priceMonthly: 19999, priceYearly: 199999 }),
+      makePlan({ id: "p_hosp", slug: "hospitality", priceMonthly: 0, priceYearly: 0 }),
+    ];
+    const prisma = { plan: { findMany: vi.fn().mockResolvedValue(plans), update: vi.fn() } };
+    const razorpay = {
+      isConfigured: vi.fn().mockReturnValue(true),
+      requireConfigured: vi.fn(),
+      fetchPlan: vi.fn().mockImplementation(async (id: string) => ({ id })),
+      createPlan: vi.fn().mockResolvedValue({ id: "rzp_y" }),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+
+    await expect(service.syncPlansToRazorpay()).resolves.toEqual({
+      monthly: ["starter", "special_plan"],
+      yearly: ["starter"],
+    });
+    expect(razorpay.createPlan).toHaveBeenCalledTimes(1);
+    expect(razorpay.createPlan).toHaveBeenCalledWith(expect.objectContaining({ period: "yearly" }));
+  });
+
+  it("collectPayment with yearly uses the yearly plan, 10 cycles, and persists the cycle", async () => {
+    const plan = { ...starter(), razorpayPlanIdYearly: "rzp_y" };
+    const subscription = makeSubscription({ plan });
+    const prisma = {
+      organization: { findUnique: vi.fn().mockResolvedValue(makeOrg({ razorpayCustomerId: "cust_ok" })) },
+      subscription: {
+        findFirst: vi.fn().mockResolvedValue(subscription),
+        update: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+          ...subscription,
+          ...data,
+        })),
+      },
+      plan: { update: vi.fn() },
+    };
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      keyId: vi.fn().mockReturnValue("rzp_test_key"),
+      fetchPlan: vi.fn().mockResolvedValue({ id: "rzp_y" }),
+      fetchCustomer: vi.fn().mockResolvedValue({ id: "cust_ok" }),
+      createSubscription: vi.fn().mockResolvedValue({ id: "sub_rzp_y", short_url: null }),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+    await service.collectPayment("org_1", "yearly");
+
+    expect(razorpay.createSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ planId: "rzp_y", totalCount: 10 }),
+    );
+    expect(prisma.subscription.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ billingCycle: "yearly" }) }),
+    );
+  });
+
+  it("collectPayment retires an unpaid checkout for the other cycle", async () => {
+    const plan = { ...starter(), razorpayPlanIdYearly: "rzp_y" };
+    const subscription = makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_monthly", plan });
+    const prisma = {
+      organization: { findUnique: vi.fn().mockResolvedValue(makeOrg({ razorpayCustomerId: "cust_ok" })) },
+      subscription: {
+        findFirst: vi.fn().mockResolvedValue(subscription),
+        update: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+          ...subscription,
+          ...data,
+        })),
+      },
+      plan: { update: vi.fn() },
+    };
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      keyId: vi.fn().mockReturnValue("rzp_test_key"),
+      fetchSubscription: vi.fn().mockResolvedValue({ id: "sub_rzp_monthly", status: "created" }),
+      cancelSubscription: vi.fn(),
+      fetchPlan: vi.fn().mockResolvedValue({ id: "rzp_y" }),
+      fetchCustomer: vi.fn().mockResolvedValue({ id: "cust_ok" }),
+      createSubscription: vi.fn().mockResolvedValue({ id: "sub_rzp_y", short_url: null }),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+    const result = await service.collectPayment("org_1", "yearly");
+
+    expect(razorpay.cancelSubscription).toHaveBeenCalledWith("sub_rzp_monthly");
+    expect(result.razorpaySubId).toBe("sub_rzp_y");
+  });
+
+  it("activatePlan yearly on a plan without a yearly price fails before touching the subscription", async () => {
+    const special = makePlan({ slug: "special_plan", priceYearly: 0, visibility: "public", isActive: true });
+    const prisma = {
+      plan: { findUnique: vi.fn().mockResolvedValue(special) },
+      subscription: { findFirst: vi.fn().mockResolvedValue(makeSubscription()), update: vi.fn() },
+      $transaction: vi.fn(),
+    };
+    const service = new SaasBillingService(prisma as never, {} as never);
+
+    await expect(service.activatePlan("org_1", "special_plan", "yearly")).rejects.toMatchObject({ status: 400 });
+    expect(prisma.subscription.update).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("activatePlan switching only the cycle on a paying tenant starts a pending change", async () => {
+    const plan = { ...starter(), razorpayPlanIdYearly: "rzp_y" };
+    const current = makeSubscription({ status: "active", planId: "plan_1", razorpaySubId: "sub_rzp_old" });
+    const prisma = {
+      plan: { findUnique: vi.fn().mockResolvedValue(plan) },
+      organization: { findUnique: vi.fn().mockResolvedValue(makeOrg({ razorpayCustomerId: "cust_ok" })) },
+      subscription: {
+        findFirst: vi.fn().mockResolvedValue(current),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ ...current, pendingRazorpaySubId: null }),
+        update: vi.fn(),
+      },
+      $transaction: vi.fn(),
+    };
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      keyId: vi.fn().mockReturnValue("rzp_test_key"),
+      fetchPlan: vi.fn().mockResolvedValue({ id: "rzp_y" }),
+      fetchCustomer: vi.fn().mockResolvedValue({ id: "cust_ok" }),
+      createSubscription: vi.fn().mockResolvedValue({ id: "sub_rzp_y", short_url: null }),
+      cancelSubscription: vi.fn(),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+    await service.activatePlan("org_1", "starter", "yearly");
+
+    expect(razorpay.cancelSubscription).not.toHaveBeenCalled();
+    expect(razorpay.createSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ planId: "rzp_y", totalCount: 10 }),
+    );
+    expect(prisma.subscription.update).toHaveBeenCalledWith({
+      where: { id: "sub_1" },
+      data: { pendingPlanId: "plan_1", pendingRazorpaySubId: "sub_rzp_y", pendingBillingCycle: "yearly" },
+    });
+  });
+});
+
+describe("SaasBillingService webhook period end", () => {
+  function prismaFor(subscription: Record<string, unknown>) {
+    return {
+      subscription: {
+        findFirst: vi.fn().mockResolvedValue(subscription),
+        findUnique: vi.fn().mockResolvedValue(subscription),
+        update: vi.fn(),
+      },
+      organization: { update: vi.fn() },
+      planFeature: { findMany: vi.fn().mockResolvedValue([]) },
+      subscriptionEntitlement: { deleteMany: vi.fn() },
+      $transaction: vi.fn(),
+    };
+  }
+  const updatedData = (prisma: ReturnType<typeof prismaFor>) =>
+    prisma.subscription.update.mock.calls.at(-1)![0].data as Record<string, unknown>;
+
+  it("uses Razorpay current_end when present", async () => {
+    const prisma = prismaFor(makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_1", billingCycle: "yearly" }));
+    const service = new SaasBillingService(prisma as never, {} as never);
+    await service.applyWebhook("subscription.charged", {
+      subscription: { entity: { id: "sub_rzp_1", status: "active", current_end: 1_800_000_000 } },
+    });
+    expect(updatedData(prisma).currentPeriodEnd).toEqual(new Date(1_800_000_000 * 1000));
+  });
+
+  it("falls back to one year for a yearly subscription without current_end", async () => {
+    const prisma = prismaFor(makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_1", billingCycle: "yearly" }));
+    const service = new SaasBillingService(prisma as never, {} as never);
+    await service.applyWebhook("subscription.activated", {
+      subscription: { entity: { id: "sub_rzp_1", status: "active" } },
+    });
+    const end = updatedData(prisma).currentPeriodEnd as Date;
+    const days = (end.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(363);
+    expect(days).toBeLessThan(367);
+    expect(updatedData(prisma).status).toBe("active");
+  });
+
+  it("falls back to one month for a monthly subscription", async () => {
+    const prisma = prismaFor(makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_1" }));
+    const service = new SaasBillingService(prisma as never, {} as never);
+    await service.applyWebhook("subscription.charged", {
+      subscription: { entity: { id: "sub_rzp_1", status: "active" } },
+    });
+    const days = ((updatedData(prisma).currentPeriodEnd as Date).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(27);
+    expect(days).toBeLessThan(32);
+  });
+
+  it("does not move the period end on a halt", async () => {
+    const prisma = prismaFor(makeSubscription({ status: "active", razorpaySubId: "sub_rzp_1", billingCycle: "yearly" }));
+    const service = new SaasBillingService(prisma as never, {} as never);
+    await service.applyWebhook("subscription.halted", {
+      subscription: { entity: { id: "sub_rzp_1", status: "halted" } },
+    });
+    expect(updatedData(prisma)).toEqual({ status: "suspended" });
+  });
+
+  it("applies the pending cycle with the pending plan on first charge", async () => {
+    const prisma = prismaFor(
+      makeSubscription({
+        status: "active",
+        razorpaySubId: "sub_rzp_old",
+        pendingPlanId: "plan_pro",
+        pendingRazorpaySubId: "sub_rzp_new",
+        pendingBillingCycle: "yearly",
+      }),
+    );
+    const service = new SaasBillingService(prisma as never, { cancelSubscription: vi.fn().mockResolvedValue(null) } as never);
+    await service.applyWebhook("subscription.charged", {
+      subscription: { entity: { id: "sub_rzp_new", status: "active" } },
+    });
+    const data = updatedData(prisma);
+    expect(data).toMatchObject({ planId: "plan_pro", billingCycle: "yearly", pendingBillingCycle: null });
+    const days = ((data.currentPeriodEnd as Date).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(363);
   });
 });

@@ -65,6 +65,11 @@ enum SubscriptionStatus {
   cancelled
 }
 
+enum BillingCycle {
+  monthly
+  yearly
+}
+
 enum PlanVisibility {
   public
   private
@@ -746,6 +751,7 @@ model Plan {
   isActive              Boolean         @default(true) @map("is_active")
   sortOrder             Int             @default(0) @map("sort_order")
   razorpayPlanIdMonthly String?         @map("razorpay_plan_id_monthly")
+  razorpayPlanIdYearly  String?         @map("razorpay_plan_id_yearly")
   createdAt             DateTime        @default(now()) @map("created_at")
   updatedAt             DateTime        @updatedAt @map("updated_at")
 
@@ -784,6 +790,8 @@ model Subscription {
   /// Plan change on a paid subscription: the old plan stays live until this gateway sub's first charge.
   pendingPlanId           String?            @map("pending_plan_id")
   pendingRazorpaySubId    String?            @map("pending_razorpay_sub_id")
+  billingCycle            BillingCycle       @default(monthly) @map("billing_cycle")
+  pendingBillingCycle     BillingCycle?      @map("pending_billing_cycle")
   cancelledAt             DateTime?          @map("cancelled_at")
   /// Activated by platform staff without payment; access ends at currentPeriodEnd.
   isComplimentary       Boolean            @default(false) @map("is_complimentary")

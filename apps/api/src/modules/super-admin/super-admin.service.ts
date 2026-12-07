@@ -243,12 +243,21 @@ export class SuperAdminService implements OnModuleDestroy {
       razorpaySubId: string | null;
       lastRazorpayPaymentId: string | null;
       isComplimentary?: boolean;
-      plan: { slug: string; name: string; priceMonthly: { toString(): string } | number } | null;
+      billingCycle?: string;
+      plan: {
+        slug: string;
+        name: string;
+        priceMonthly: { toString(): string } | number;
+        priceYearly?: { toString(): string } | number;
+      } | null;
     }>;
     _count: { outlets: number; users: number };
   }) {
     const sub = org.subscriptions[0];
     const priceMonthly = sub?.plan?.priceMonthly != null ? Number(sub.plan.priceMonthly) : 0;
+    const billingCycle = sub?.billingCycle ?? "monthly";
+    // Yearly subscribers contribute a twelfth of the yearly price to MRR.
+    const mrr = billingCycle === "yearly" ? Number(sub?.plan?.priceYearly ?? 0) / 12 : priceMonthly;
     return {
       id: org.id,
       name: org.name,
@@ -263,7 +272,8 @@ export class SuperAdminService implements OnModuleDestroy {
       plan: sub?.plan?.slug ?? null,
       planName: sub?.plan?.name ?? null,
       priceMonthly,
-      mrrContribution: sub && PAYING_SUB_STATUSES.includes(sub.status) ? priceMonthly : 0,
+      billingCycle,
+      mrrContribution: sub && PAYING_SUB_STATUSES.includes(sub.status) ? mrr : 0,
       subscriptionStatus: sub?.status ?? null,
       trialEndsAt: sub?.trialEndsAt?.toISOString() ?? null,
       currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
@@ -396,6 +406,9 @@ export class SuperAdminService implements OnModuleDestroy {
             planSlug: sub.plan.slug,
             planName: sub.plan.name,
             priceMonthly: Number(sub.plan.priceMonthly),
+            priceYearly: Number(sub.plan.priceYearly),
+            billingCycle: sub.billingCycle,
+            pendingBillingCycle: sub.pendingBillingCycle,
             trialEndsAt: sub.trialEndsAt?.toISOString() ?? null,
             graceUntil: sub.graceUntil?.toISOString() ?? null,
             currentPeriodEnd: sub.currentPeriodEnd?.toISOString() ?? null,
@@ -1340,7 +1353,7 @@ export class SuperAdminService implements OnModuleDestroy {
       });
 
       if (nextStatus !== "cancelled" && previousPlanId !== plan.id && subscription.razorpaySubId) {
-        await this.saas.updateGatewayPlan(subscription.razorpaySubId, plan);
+        await this.saas.updateGatewayPlan(subscription.razorpaySubId, plan, subscription.billingCycle);
       }
 
       return updated;
@@ -1490,6 +1503,8 @@ export class SuperAdminService implements OnModuleDestroy {
         visibility: true,
         isActive: true,
         sortOrder: true,
+        razorpayPlanIdMonthly: true,
+        razorpayPlanIdYearly: true,
         features: {
           select: { module: true, enabled: true },
           orderBy: { module: "asc" },
@@ -1569,6 +1584,9 @@ export class SuperAdminService implements OnModuleDestroy {
     const priceMonthlyChanged =
       input.priceMonthly !== undefined &&
       Number(input.priceMonthly) !== Number(plan.priceMonthly);
+    const priceYearlyChanged =
+      input.priceYearly !== undefined &&
+      Number(input.priceYearly) !== Number(plan.priceYearly);
 
     await this.prisma.plan.update({
       where: { id: planId },
@@ -1584,6 +1602,7 @@ export class SuperAdminService implements OnModuleDestroy {
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
         ...(priceMonthlyChanged ? { razorpayPlanIdMonthly: null } : {}),
+        ...(priceYearlyChanged ? { razorpayPlanIdYearly: null } : {}),
       },
     });
 
@@ -1705,7 +1724,8 @@ export class SuperAdminService implements OnModuleDestroy {
       const sub = org.subscriptions[0];
       if (!sub?.plan) continue;
       if (sub.status === "trial") trialCount += 1;
-      const price = Number(sub.plan.priceMonthly);
+      const price =
+        sub.billingCycle === "yearly" ? Number(sub.plan.priceYearly) / 12 : Number(sub.plan.priceMonthly);
       const paying = PAYING_SUB_STATUSES.includes(sub.status) && org.status !== "suspended";
       if (paying) mrr += price;
       const key = sub.plan.slug;

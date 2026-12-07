@@ -18,6 +18,7 @@ describe("manageSubscription plan change", () => {
           planId: "plan_old",
           status: "trial",
           razorpaySubId: "sub_rzp",
+          billingCycle: "yearly",
           trialEndsAt,
         }),
         update: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
@@ -31,7 +32,7 @@ describe("manageSubscription plan change", () => {
 
     await svc.manageSubscription("org_1", { planId: "plan_new", status: "active" });
 
-    expect(updateGatewayPlan).toHaveBeenCalledWith("sub_rzp", plan);
+    expect(updateGatewayPlan).toHaveBeenCalledWith("sub_rzp", plan, "yearly");
     expect(recreateForPlanChange).not.toHaveBeenCalled();
     expect(written?.status).toBe("trial");
     expect(written).not.toHaveProperty("trialEndsAt");

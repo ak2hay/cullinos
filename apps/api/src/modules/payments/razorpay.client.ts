@@ -218,10 +218,11 @@ export class RazorpayClient implements OnModuleInit, OnModuleDestroy {
     name: string;
     amountPaise: number;
     description?: string | null;
+    period?: "monthly" | "yearly";
   }): Promise<{ id: string }> {
     try {
       return (await this.getInstance().plans.create({
-        period: "monthly",
+        period: input.period ?? "monthly",
         interval: 1,
         item: {
           name: input.name,
@@ -239,12 +240,14 @@ export class RazorpayClient implements OnModuleInit, OnModuleDestroy {
     planId: string;
     customerId: string;
     notes: RazorpayNotes;
+    /** Number of billing cycles; defaults to 120 (10 years of monthly charges). */
+    totalCount?: number;
   }): Promise<{ id: string; short_url?: string }> {
     try {
       const params = {
         plan_id: input.planId,
         customer_id: input.customerId,
-        total_count: 120,
+        total_count: input.totalCount ?? 120,
         customer_notify: 1 as const,
         notes: input.notes,
       };
