@@ -15,6 +15,7 @@ import {
   getOrderTypeViolation,
   isAlcoholProductType,
   orgServesAlcohol,
+  outletUsesTables,
 } from "@cullinos/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { WebsocketGateway } from "../../websocket/websocket.gateway";
@@ -28,6 +29,7 @@ import { generatePickupCode } from "../../common/pickup-code.util";
 import { loadActiveHappyHourRules } from "../../common/happy-hour.util";
 import { normalizeOrderStatusFilter } from "../../common/status.util";
 import { toPaise } from "../../common/money.util";
+import { REFUND_PIN_REQUIRED_CODE } from "../refund-pin/refund-pin.util";
 import { orderGrandTotal, orderLineTotal, pickDefaultTaxGroup } from "./order-tax.util";
 import { matchDeliveryZone } from "../delivery/delivery-zone.util";
 import { groupItemsByStation, kotNumberFor, stationCodeFor } from "./kot-routing.util";
@@ -47,13 +49,16 @@ import {
   TERMINAL_STATUSES,
 } from "./order-reversal.util";
 import { releaseMergedTables } from "../tables/table-merge.util";
+import { outletOpsSettings } from "../../common/outlet-ops-settings.util";
 import { MailService } from "../mail/mail.service";
 import { buildReceiptEmail } from "../mail/templates";
 import { Msg91Service } from "../sms/msg91.service";
 import { WhatsappService } from "../sms/whatsapp.service";
 import { FeedbackService } from "../feedback/feedback.service";
 import { WalletService, smsSegments } from "../wallet/wallet.service";
+import { PaymentsService } from "../payments/payments.service";
 import { smsEbill } from "../sms/sms-templates";
+import { OrderStatusNotifier } from "./order-status.notifier";
 
 type TaxComputation = {
   subtotal: number;
@@ -144,7 +149,27 @@ export class OrdersService {
     private feedback?: FeedbackService,
     @Optional()
     private wallet?: WalletService,
+    @Optional()
+    private payments?: PaymentsService,
+    @Optional()
+    private statusNotifier?: OrderStatusNotifier,
   ) {}
+
+  private notifyStatus(order: {
+    organizationId: string;
+    id: string;
+    outletId: string;
+    status: string;
+    metadata: unknown;
+  }) {
+    this.statusNotifier?.changed({
+      organizationId: order.organizationId,
+      id: order.id,
+      outletId: order.outletId,
+      status: order.status,
+      metadata: order.metadata,
+    });
+  }
 
   private async computeTax(
     orgId: string,
@@ -418,6 +443,7 @@ export class OrdersService {
         organization: {
           select: { businessType: true, settings: { select: { settings: true } } },
         },
+        settings: { select: { settings: true } },
       },
     });
     if (!outlet) throw new BadRequestException("Invalid outlet");
@@ -425,6 +451,10 @@ export class OrdersService {
     const typeViolation = getOrderTypeViolation(outlet.organization?.businessType ?? null, {
       type: this.normalizeType(dto.type, dto.source, dto.tableId),
       hasTable: Boolean(dto.tableId),
+      tablesEnabled: outletUsesTables(
+        outlet.organization?.businessType ?? null,
+        outlet.settings?.settings,
+      ),
     });
     if (typeViolation) throw new BadRequestException(typeViolation);
 
@@ -862,6 +892,7 @@ export class OrdersService {
     for (const kot of kots) {
       this.ws.emitToOutlet(order.outletId, "kot.created", { order: mapped, kot });
     }
+    this.notifyStatus(updated);
     return mapped;
   }
 
@@ -869,15 +900,20 @@ export class OrdersService {
     orgId: string,
     orderId: string,
     status: string,
-    opts: { allowUnpaidComplete?: boolean } = {},
+    opts: {
+      allowUnpaidComplete?: boolean;
+      userId?: string;
+      externalRefundConfirmed?: boolean;
+      timelineMetadata?: Record<string, unknown>;
+    } = {},
   ): Promise<ReturnType<typeof mapOrderToClient>> {
     const apiStatus = normalizeOrderStatusFilter(status ?? "");
     if (apiStatus === "cancelled") {
-      return this.cancel(orgId, orderId);
+      return this.cancel(orgId, orderId, undefined, opts);
     }
     const existing = await this.prisma.order.findFirst({
       where: { id: orderId, organizationId: orgId },
-      select: { status: true, readyAt: true, metadata: true, total: true },
+      select: { status: true, readyAt: true, metadata: true, total: true, outletId: true },
     });
     if (!existing) throw new NotFoundException("Order not found");
     if (!canTransitionOrder(existing.status, apiStatus)) {
@@ -901,8 +937,8 @@ export class OrdersService {
         );
       }
     }
-    if (apiStatus === "voided" && paid > 0) {
-      throw new BadRequestException("Order has payments — refund them before voiding");
+    if (apiStatus === "voided") {
+      await this.settlePaymentsBeforeClose(orgId, orderId, existing.outletId, opts);
     }
 
     const order = await this.prisma.order.update({
@@ -914,11 +950,20 @@ export class OrdersService {
           : {}),
         completedAt: apiStatus === "completed" ? new Date() : undefined,
         timeline: {
-          create: { event: "order.status_changed", metadata: { status } },
+          create: {
+            event: "order.status_changed",
+            metadata: { ...opts.timelineMetadata, status } as never,
+          },
         },
       },
       include: ORDER_CLIENT_INCLUDE,
     });
+    if (order.tableSessionId) {
+      await this.prisma.tableSession.updateMany({
+        where: { id: order.tableSessionId, status: "active" },
+        data: { lastActivityAt: new Date(), staleAlertedAt: null },
+      });
+    }
 
     if (apiStatus === "completed" || apiStatus === "served" || apiStatus === "voided") {
       await this.closeOpenKots(order.id, order.outletId, apiStatus === "voided" ? "cancelled" : "served");
@@ -943,6 +988,7 @@ export class OrdersService {
     if (apiStatus === "ready") {
       this.ws.emitToOutlet(order.outletId, "order.ready", mapped);
     }
+    this.notifyStatus(order);
     if (this.guestPush && order.customerId) {
       const titles: Record<string, string> = {
         confirmed: "Order confirmed",
@@ -991,8 +1037,43 @@ export class OrdersService {
     return this.updateStatus(orgId, orderId, "completed");
   }
 
-  /** Cancel order (refund stub — marks cancelled and appends notes). */
-  async cancel(orgId: string, orderId: string, notes?: string) {
+  /**
+   * The kitchen served every item: close the order per the outlet's `kdsServedCompletesOrder`
+   * rule. `always` may close with a balance; the outstanding amount is kept on the timeline.
+   */
+  async completeAfterKitchenServe(orgId: string, orderId: string): Promise<boolean> {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, organizationId: orgId },
+      select: {
+        status: true,
+        total: true,
+        outlet: { select: { settings: { select: { settings: true } } } },
+      },
+    });
+    if (!order || order.status !== "served") return false;
+    const mode = outletOpsSettings(order.outlet.settings?.settings).kdsServedCompletesOrder;
+    if (mode === "off") return false;
+    const paid = await this.completedPaymentsTotal(orderId);
+    const outstanding = Math.max(0, Math.round((Number(order.total) - paid) * 100) / 100);
+    if (mode === "paid_only" && outstanding > 0) return false;
+    await this.updateStatus(orgId, orderId, "completed", {
+      allowUnpaidComplete: true,
+      timelineMetadata: {
+        source: "kds",
+        autoCompleted: true,
+        ...(outstanding > 0 ? { unpaidBalance: outstanding } : {}),
+      },
+    });
+    return true;
+  }
+
+  /** Cancel order. Completed payments are refunded first so a paid ticket is not stuck. */
+  async cancel(
+    orgId: string,
+    orderId: string,
+    notes?: string,
+    opts: { userId?: string; externalRefundConfirmed?: boolean; refundAuthorized?: boolean } = {},
+  ) {
     const existing = await this.prisma.order.findFirst({
       where: { id: orderId, organizationId: orgId },
     });
@@ -1000,9 +1081,7 @@ export class OrdersService {
     if (!canTransitionOrder(existing.status, "cancelled")) {
       throw new BadRequestException(`Cannot cancel order in status ${existing.status}`);
     }
-    if ((await this.completedPaymentsTotal(orderId)) > 0) {
-      throw new BadRequestException("Order has payments — refund them before cancelling");
-    }
+    await this.settlePaymentsBeforeClose(orgId, orderId, existing.outletId, opts);
 
     const refundNote = notes?.trim() || "Cancelled";
     const mergedNotes = [existing.notes, refundNote].filter(Boolean).join("\n");
@@ -1034,6 +1113,7 @@ export class OrdersService {
     await this.releaseTableIfIdle(order);
     const mapped = mapOrderToClient(order);
     this.ws.emitToOutlet(order.outletId, "order.updated", mapped);
+    this.notifyStatus(order);
     if (this.guestPush && order.customerId) {
       void this.guestPush.notifyCustomerOrder(order.customerId, {
         title: "Order cancelled",
@@ -1042,6 +1122,36 @@ export class OrdersService {
       });
     }
     return mapped;
+  }
+
+  private async settlePaymentsBeforeClose(
+    orgId: string,
+    orderId: string,
+    outletId: string,
+    opts: { userId?: string; externalRefundConfirmed?: boolean; refundAuthorized?: boolean },
+  ) {
+    const paid = await this.completedPaymentsTotal(orderId);
+    if (paid <= 0) return;
+    if (!opts.refundAuthorized) {
+      throw new BadRequestException({
+        message: "This order has payments. Use Refund and enter your passcode to cancel it.",
+        code: REFUND_PIN_REQUIRED_CODE,
+      });
+    }
+    if (!this.payments) {
+      throw new BadRequestException(
+        "Order has payments and refunds are unavailable, so it cannot be cancelled.",
+      );
+    }
+    await this.payments.refundCompletedForOrder(orgId, orderId, {
+      userId: opts.userId,
+      outletId,
+      externalRefundConfirmed: opts.externalRefundConfirmed,
+    });
+    const stillPaid = await this.completedPaymentsTotal(orderId);
+    if (stillPaid > 0) {
+      throw new BadRequestException("Order still has completed payments after refund");
+    }
   }
 
   /** Free the table (and end its session) once the last open order on it closes. */
@@ -1118,6 +1228,16 @@ export class OrdersService {
 
   async hold(orgId: string, orderId: string) {
     return this.updateStatus(orgId, orderId, "DRAFT");
+  }
+
+  /** Rupees collected on an order (completed payments only), scoped to the org. */
+  async paidTotal(orgId: string, orderId: string): Promise<number> {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, organizationId: orgId },
+      select: { id: true },
+    });
+    if (!order) throw new NotFoundException("Order not found");
+    return this.completedPaymentsTotal(orderId);
   }
 
   private async completedPaymentsTotal(orderId: string): Promise<number> {

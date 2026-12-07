@@ -73,8 +73,12 @@ export class WebsocketGateway implements OnGatewayConnection, OnGatewayInit {
         client.disconnect(true);
         return;
       }
-      if (!(await this.sessionStillValid(payload))) {
-        client.emit("error", { message: "Session revoked" });
+      const block = await this.sessionBlock(payload);
+      if (block) {
+        client.emit("error", {
+          code: block === "suspended" ? "organization_suspended" : "session_revoked",
+          message: block === "suspended" ? "This restaurant is suspended" : "Session revoked",
+        });
         client.disconnect(true);
         return;
       }
@@ -141,6 +145,21 @@ export class WebsocketGateway implements OnGatewayConnection, OnGatewayInit {
     this.server?.to(`org:${orgId}`).emit(event, data);
   }
 
+  /** Kick staff sockets for a tenant that was just suspended. */
+  disconnectOrganization(orgId: string) {
+    const sockets = this.server?.sockets?.sockets;
+    if (!sockets) return;
+    for (const socket of sockets.values()) {
+      const user = (socket.data as { user?: SocketUser }).user;
+      if (!user || user.isSuperAdmin || user.organizationId !== orgId) continue;
+      socket.emit("error", {
+        code: "organization_suspended",
+        message: "This restaurant is suspended",
+      });
+      socket.disconnect(true);
+    }
+  }
+
   private extractToken(client: Socket): string | null {
     const authToken = (client.handshake.auth as { token?: unknown } | undefined)?.token;
     if (typeof authToken === "string" && authToken.trim()) {
@@ -155,8 +174,8 @@ export class WebsocketGateway implements OnGatewayConnection, OnGatewayInit {
     return null;
   }
 
-  /** Same checks as AccountStatusGuard: active user, current token version, tenant not blocked. */
-  private async sessionStillValid(payload: StaffAccessPayload): Promise<boolean> {
+  /** Same checks as AccountStatusGuard. Org block is reported before a token bump. */
+  private async sessionBlock(payload: StaffAccessPayload): Promise<"revoked" | "suspended" | null> {
     const row = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -167,14 +186,16 @@ export class WebsocketGateway implements OnGatewayConnection, OnGatewayInit {
         organization: { select: { status: true } },
       },
     });
-    if (!row || row.status !== "active") return false;
-    if ((payload.tv ?? 0) !== row.tokenVersion) return false;
-    if (row.isSuperAdmin) return true;
-    return (
-      row.organizationId === payload.organizationId &&
-      row.organization.status !== "suspended" &&
-      row.organization.status !== "cancelled"
-    );
+    if (!row || row.status !== "active") return "revoked";
+    if (!row.isSuperAdmin) {
+      const blocked =
+        row.organizationId !== payload.organizationId ||
+        row.organization.status === "suspended" ||
+        row.organization.status === "cancelled";
+      if (blocked) return "suspended";
+    }
+    if ((payload.tv ?? 0) !== row.tokenVersion) return "revoked";
+    return null;
   }
 
   private requireUser(client: Socket): SocketUser | null {

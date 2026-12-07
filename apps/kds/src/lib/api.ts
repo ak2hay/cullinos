@@ -2,6 +2,8 @@ import {
   CULLINOS_BRAND,
   createSessionRefresher,
   mapStaffLoginResponse,
+  noteOrganizationSuspended,
+  ORGANIZATION_SUSPENDED_CODE,
   resolveViteApiBase,
   revokeSessionCookie,
   type ApiStaffLoginResponse,
@@ -105,6 +107,10 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const err = await parseError(response);
+    if (err.code === ORGANIZATION_SUSPENDED_CODE) {
+      noteOrganizationSuspended();
+      useAuthStore.getState().logout();
+    }
     if (err.status === 503 && err.code === 'PORTAL_DISABLED') {
       usePortalStore.getState().setDisabled(err.message);
       useAuthStore.getState().logout();
@@ -221,6 +227,7 @@ export interface Kot {
   items: KotItem[];
   order: {
     orderNumber: string;
+    pickupCode?: string | null;
     tableId: string | null;
     orderType: string;
     table: { name: string } | null;
@@ -250,6 +257,12 @@ export const kitchenApi = {
 
   updateItemStatus: (itemId: string, status: KotItemStatus) =>
     apiRequest<KotItem>(`/kitchen/items/${itemId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  updateKotStatus: (kotId: string, status: KotItemStatus) =>
+    apiRequest<{ kotId: string; items: KotItem[] }>(`/kitchen/kots/${kotId}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),

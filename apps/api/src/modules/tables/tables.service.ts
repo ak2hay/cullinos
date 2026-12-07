@@ -8,7 +8,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { WebsocketGateway } from "../../websocket/websocket.gateway";
 import { fromApiTableStatus, toApiTableStatus } from "../../common/status.util";
 import { releaseMergedTables } from "./table-merge.util";
-import { businessTypeUsesTables } from "./business-type-tables.util";
+import { outletUsesTablesFor } from "./business-type-tables.util";
 
 const GUEST_APP_BASE =
   process.env.GUEST_APP_URL ?? "https://guest.cullinos.com";
@@ -41,11 +41,11 @@ export class TablesService {
   ) {
     const outlet = await this.prisma.outlet.findFirst({
       where: { id: data.outletId, organizationId: orgId },
-      include: { organization: true },
+      include: { organization: true, settings: true },
     });
     if (!outlet) throw new NotFoundException("Outlet not found");
-    if (!businessTypeUsesTables(outlet.organization?.businessType)) {
-      throw new BadRequestException("This business type does not use tables");
+    if (!outletUsesTablesFor(outlet.organization?.businessType, outlet.settings?.settings)) {
+      throw new BadRequestException("Tables are turned off for this outlet. Turn them on in Settings.");
     }
     if (!data.name?.trim()) throw new BadRequestException("Table name is required");
 
@@ -181,6 +181,11 @@ export class TablesService {
         section: { include: { floor: true } },
         mergedInto: { select: { id: true, name: true } },
         mergedTables: { select: { id: true, name: true }, orderBy: { sortOrder: "asc" } },
+        tableSessions: {
+          where: { status: "active", staleAlertedAt: { not: null } },
+          select: { staleAlertedAt: true },
+          take: 1,
+        },
       },
       orderBy: [
         { section: { floor: { sortOrder: "asc" } } },
@@ -189,9 +194,10 @@ export class TablesService {
       ],
     });
 
-    return tables.map((table) =>
-      this.mapTable(table, outletId, outlet.organization.slug, outlet.slug),
-    );
+    return tables.map((table) => ({
+      ...this.mapTable(table, outletId, outlet.organization.slug, outlet.slug),
+      staleSince: table.tableSessions[0]?.staleAlertedAt?.toISOString() ?? null,
+    }));
   }
 
   async listFloors(orgId: string, outletId: string) {

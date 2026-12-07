@@ -67,6 +67,7 @@ export function GuestOpsBannersPage() {
   const [scope, setScope] = useState<'all' | 'platform' | 'organization'>('all');
   const [form, setForm] = useState<FormState>(EMPTY);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [organizationId, setOrganizationId] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -76,19 +77,28 @@ export function GuestOpsBannersPage() {
     queryKey: ['guest-ops', 'banners', scope],
     queryFn: () => guestOpsApi.listBanners(scope),
   });
+  const orgsQuery = useQuery({
+    queryKey: ['guest-ops', 'organizations'],
+    queryFn: () => guestOpsApi.listOrganizations(),
+  });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const payload = payloadFromForm(form);
+      const payload = {
+        ...payloadFromForm(form),
+        scope: organizationId ? 'organization' : 'platform',
+        organizationId: organizationId || null,
+      };
       if (!payload.title) throw new Error('Title is required');
       if (editingId) return guestOpsApi.updateBanner(editingId, payload);
-      return guestOpsApi.createBanner({ ...payload, scope: 'platform' });
+      return guestOpsApi.createBanner(payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['guest-ops', 'banners'] });
       setForm(EMPTY);
+      setOrganizationId('');
       setEditingId(null);
-      setMessage(editingId ? 'Banner updated.' : 'Platform banner created.');
+      setMessage(editingId ? 'Banner updated.' : organizationId ? 'Restaurant banner created.' : 'Platform banner created.');
       setError(null);
     },
     onError: (err: Error) => {
@@ -126,6 +136,7 @@ export function GuestOpsBannersPage() {
   function startEdit(b: GuestOpsBannerRow) {
     const payload = (b.linkPayload ?? {}) as Record<string, unknown>;
     setEditingId(b.id);
+    setOrganizationId(b.organizationId ?? '');
     setForm({
       title: b.title,
       subtitle: b.subtitle ?? '',
@@ -212,6 +223,21 @@ export function GuestOpsBannersPage() {
             value={form.subtitle}
             onChange={(e) => setForm((f) => ({ ...f, subtitle: e.target.value }))}
           />
+          <label className="block text-sm sm:col-span-2">
+            <span className="mb-1 block text-text-secondary">Restaurant (optional)</span>
+            <select
+              className="w-full rounded-lg border border-line-subtle bg-bg-card px-3 py-2"
+              value={organizationId}
+              onChange={(e) => setOrganizationId(e.target.value)}
+            >
+              <option value="">All restaurants (platform)</option>
+              {(orgsQuery.data ?? []).map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="sm:col-span-2 space-y-2">
             <input
               ref={fileRef}

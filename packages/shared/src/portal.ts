@@ -57,6 +57,7 @@ export const ERP_NAV_PERMISSION_MAP: Record<string, string> = {
   '/guest-banners': PERMISSIONS.SETTINGS_UPDATE,
   '/tables': PERMISSIONS.TABLE_READ,
   '/displays': PERMISSIONS.SETTINGS_READ,
+  '/activity-log': PERMISSIONS.ORDER_REFUND,
 };
 
 /** Where a role starts: the dashboard needs reports; floor and kitchen staff go to their work. */

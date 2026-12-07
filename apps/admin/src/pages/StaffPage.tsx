@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, Card, Drawer, Input, PageShell, PasswordInput, PhoneField } from '@cullinos/ui';
-import { PERMISSIONS, hasAnyPermission, formatPhone } from '@cullinos/shared';
+import { PERMISSIONS, hasAnyPermission } from '@cullinos/shared';
 import { outletsApi, rolesApi, usersApi, type StaffUser } from '@/lib/api';
+import { formatPhone } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
 
 const STAFF_ROLES = [
@@ -146,6 +147,11 @@ export function StaffPage() {
 
   function handleStatusChange(user: StaffUser, nextStatus: string) {
     if (nextStatus === user.status) return;
+    const prompt =
+      nextStatus === 'inactive'
+        ? `Deactivate ${user.name}? They will be signed out and can't log in until reactivated.`
+        : `Reactivate ${user.name}? They will be able to log in again.`;
+    if (!window.confirm(prompt)) return;
     if (nextStatus === 'inactive') {
       deactivateMutation.mutate(user.id);
     } else if (nextStatus === 'active') {
@@ -195,13 +201,18 @@ export function StaffPage() {
         title="New staff account"
         description="Share email and temporary password with your team member."
         footer={
-          <Button
-            type="submit"
-            form="staff-create-form"
-            loading={createMutation.isPending}
-          >
-            Create account
-          </Button>
+          <>
+            <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="staff-create-form"
+              loading={createMutation.isPending}
+            >
+              Create account
+            </Button>
+          </>
         }
       >
         <form
@@ -323,9 +334,14 @@ export function StaffPage() {
         title={editing ? `Edit ${editing.name}` : 'Edit staff'}
         description="Update name, role, or the phone number used for OTP login."
         footer={
-          <Button type="submit" form="staff-edit-form" loading={updateMutation.isPending}>
-            Save changes
-          </Button>
+          <>
+            <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="staff-edit-form" loading={updateMutation.isPending}>
+              Save changes
+            </Button>
+          </>
         }
       >
         {editing ? (

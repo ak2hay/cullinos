@@ -7,7 +7,9 @@ import { promoApi, walletApi } from '@/lib/api';
 export function SmsCampaignsPage() {
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
-  const [selectAll, setSelectAll] = useState(true);
+  const [selectAll, setSelectAll] = useState(false);
+  const [scheduleAt, setScheduleAt] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +73,28 @@ export function SmsCampaignsPage() {
     },
   });
 
+  const draftMutation = useMutation({
+    mutationFn: promoApi.saveSmsDraft,
+    onSuccess: () => {
+      setMessage('Draft saved');
+      setError(null);
+      setConfirming(false);
+      queryClient.invalidateQueries({ queryKey: ['promo', 'sms-campaigns'] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const scheduleMutation = useMutation({
+    mutationFn: promoApi.scheduleSmsCampaign,
+    onSuccess: () => {
+      setMessage('Campaign scheduled');
+      setError(null);
+      setConfirming(false);
+      queryClient.invalidateQueries({ queryKey: ['promo', 'sms-campaigns'] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
   function toggleId(id: string) {
     setSelectAll(false);
     setSelectedIds((prev) => {
@@ -85,8 +109,8 @@ export function SmsCampaignsPage() {
     e.preventDefault();
     setError(null);
     setMessage(null);
-    const customerIds = selectAll ? undefined : [...selectedIds];
-    if (!selectAll && (!customerIds || customerIds.length === 0)) {
+    const customerIds = selectAll ? withPhone.map((r) => r.id) : [...selectedIds];
+    if (customerIds.length === 0) {
       setError('Select at least one recipient');
       return;
     }
@@ -94,17 +118,11 @@ export function SmsCampaignsPage() {
       setError('Insufficient wallet balance. Top up under Billing first.');
       return;
     }
-    const estimateLabel =
-      recipientCount > 0
-        ? ` Estimated cost ≈ ₹${(estimatePaise / 100).toFixed(2)} (charged only for SMS sent).`
-        : '';
-    if (
-      !window.confirm(
-        `Send SMS to ${selectAll ? withPhone.length : customerIds!.length} opted-in customer(s)?${estimateLabel}`,
-      )
-    ) {
+    if (!confirming) {
+      setConfirming(true);
       return;
     }
+    setConfirming(false);
     sendMutation.mutate({ body, customerIds });
   }
 
@@ -136,9 +154,15 @@ export function SmsCampaignsPage() {
                 {' · '}₹{(pricePer100Paise / 100).toFixed(2)} / 100 SMS
               </p>
               <p className="text-text-muted">
-                Estimate for {recipientCount} recipients: ₹
-                {(estimatePaise / 100).toFixed(2)}
-                {!canAfford && recipientCount > 0 ? ' — insufficient balance' : ''}
+                {recipientCount > 0 ? (
+                  <>
+                    Estimate for {recipientCount} recipients: ₹
+                    {(estimatePaise / 100).toFixed(2)}
+                    {!canAfford ? ' — insufficient balance' : ''}
+                  </>
+                ) : (
+                  'No customers match this audience.'
+                )}
               </p>
             </div>
             <Link
@@ -177,16 +201,61 @@ export function SmsCampaignsPage() {
             />
           </label>
           <p className="text-xs text-text-muted">{body.length}/160 characters</p>
-          <Button
-            type="submit"
-            loading={sendMutation.isPending}
-            disabled={
-              withPhone.length === 0 ||
-              (recipientCount > 0 && !canAfford)
-            }
-          >
-            Send campaign
-          </Button>
+          {confirming ? (
+            <p className="text-sm text-text-secondary">
+              Send SMS to {recipientCount} opted-in customer{recipientCount === 1 ? '' : 's'}? This cannot be undone.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="submit"
+              loading={sendMutation.isPending}
+              disabled={withPhone.length === 0 || (recipientCount > 0 && !canAfford)}
+            >
+              {confirming ? 'Confirm send' : 'Send campaign'}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={draftMutation.isPending}
+              onClick={() => {
+                const customerIds = selectAll ? withPhone.map((r) => r.id) : [...selectedIds];
+                draftMutation.mutate({ body, customerIds });
+              }}
+            >
+              Save draft
+            </Button>
+            <input
+              type="datetime-local"
+              value={scheduleAt}
+              onChange={(e) => setScheduleAt(e.target.value)}
+              aria-label="Schedule time"
+              className="rounded-lg border border-line bg-bg-elevated px-3 py-2 text-sm"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              loading={scheduleMutation.isPending}
+              onClick={() => {
+                const customerIds = selectAll ? withPhone.map((r) => r.id) : [...selectedIds];
+                if (!customerIds.length) {
+                  setError('Select at least one recipient');
+                  return;
+                }
+                if (!scheduleAt) {
+                  setError('Pick a time to schedule');
+                  return;
+                }
+                scheduleMutation.mutate({
+                  body,
+                  customerIds,
+                  scheduledAt: new Date(scheduleAt).toISOString(),
+                });
+              }}
+            >
+              Schedule
+            </Button>
+          </div>
         </section>
 
         <section className="rounded-xl border border-line-subtle bg-bg-card p-6">

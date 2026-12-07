@@ -1,7 +1,4 @@
-/** Length applied only when a new tenant is provisioned. Existing subscriptions are not rewritten. */
-export const DEFAULT_TRIAL_DAYS = 30;
-
-export const TRIAL_CTA_LABEL = 'Start 30-day free trial';
+import { DEFAULT_TRIAL_DAYS } from './business-rules';
 
 /** Signup collects restaurant, name, email, and mobile. Razorpay starts when a paid plan is chosen. */
 export const TRIAL_TERMS = '30-day free trial · no card needed';

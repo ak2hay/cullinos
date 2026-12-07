@@ -78,7 +78,9 @@ export function ContactForm() {
         throw new Error(body.error ?? 'Something went wrong');
       }
 
-      router.push('/thank-you');
+      const saved = (await res.json()) as { reference?: string };
+      const ref = saved.reference ? `?ref=${encodeURIComponent(saved.reference)}` : '';
+      router.push(`/thank-you${ref}`);
     } catch (err) {
       setStatus('error');
       setError(err instanceof Error ? err.message : 'Something went wrong');

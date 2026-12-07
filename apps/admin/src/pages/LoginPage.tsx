@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { defaultPortalMode } from '@cullinos/shared';
+import { clearOrganizationSuspended, defaultPortalMode, organizationSuspendedNoted } from '@cullinos/shared';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { LanguageSelect } from '@/components/LanguageSelect';
-import { Button, Input, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
-import { authApi } from '@/lib/api';
+import { Button, Input, OrganizationSuspendedScreen, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
+import { ApiRequestError, authApi } from '@/lib/api';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { useAuthStore, ADMIN_REMEMBER_KEY } from '@/stores/auth';
 
@@ -29,6 +29,7 @@ export function LoginPage() {
     () => localStorage.getItem(ADMIN_REMEMBER_KEY) === 'true',
   );
   const [captchaToken, setCaptchaToken] = useState('');
+  const [suspended, setSuspended] = useState(organizationSuspendedNoted);
   const turnstileOn = isTurnstileEnabled(TURNSTILE_SITE_KEY);
 
   const onCaptchaToken = useCallback((token: string) => setCaptchaToken(token), []);
@@ -58,6 +59,10 @@ export function LoginPage() {
       setAuth(response);
       navigate(postLoginPath(response.permissions, response.user.mustChangePassword));
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'organization_suspended') {
+        setSuspended(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : t('auth.loginFailed'));
       setCaptchaToken('');
     } finally {
@@ -75,6 +80,10 @@ export function LoginPage() {
       setAuth(response);
       navigate(postLoginPath(response.permissions, response.user.mustChangePassword));
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'organization_suspended') {
+        setSuspended(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : t('auth.verificationFailed'));
     } finally {
       setLoading(false);
@@ -102,6 +111,17 @@ export function LoginPage() {
       <LanguageSelect />
     </div>
   );
+
+  if (suspended) {
+    return (
+      <OrganizationSuspendedScreen
+        onBack={() => {
+          clearOrganizationSuspended();
+          setSuspended(false);
+        }}
+      />
+    );
+  }
 
   if (challengeToken) {
     return (

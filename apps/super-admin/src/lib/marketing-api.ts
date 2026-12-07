@@ -48,6 +48,8 @@ export const marketingApi = {
     request<Array<Record<string, unknown>>>(`/super-admin/marketing/hero-slides?status=${status}`),
   createHeroSlide: (body: Record<string, unknown>) =>
     request('/super-admin/marketing/hero-slides', { method: 'POST', body: JSON.stringify(body) }),
+  clonePublishedHero: () =>
+    request<Array<Record<string, unknown>>>('/super-admin/marketing/hero-slides/clone-published', { method: 'POST' }),
   updateHeroSlide: (id: string, body: Record<string, unknown>) =>
     request(`/super-admin/marketing/hero-slides/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteHeroSlide: (id: string) =>
@@ -91,7 +93,11 @@ export const marketingApi = {
     request('/super-admin/marketing/blog', { method: 'POST', body: JSON.stringify(body) }),
   updateBlog: (id: string, body: Record<string, unknown>) =>
     request(`/super-admin/marketing/blog/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-  deleteBlog: (id: string) => request(`/super-admin/marketing/blog/${id}`, { method: 'DELETE' }),
+  deleteBlog: (id: string, updatedAt?: string) =>
+    request(`/super-admin/marketing/blog/${id}`, {
+      method: 'DELETE',
+      headers: updatedAt ? { 'If-Match': updatedAt } : undefined,
+    }),
   publishBlog: (id: string) =>
     request(`/super-admin/marketing/blog/${id}/publish`, { method: 'POST' }),
   unpublishBlog: (id: string) =>

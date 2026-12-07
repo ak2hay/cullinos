@@ -25,6 +25,7 @@ import {
 import { CalendarDays, LogOut, Menu, Search } from 'lucide-react';
 import { organizationsApi } from '@/lib/api';
 import { isJobNavVisible } from '@/lib/navAccess';
+import { useSelectedOutletTables } from '@/lib/outlet-tables';
 import { useOpenOrders } from '@/lib/useShellAlerts';
 import { useOrderLiveUpdates } from '@/lib/useOrderLiveUpdates';
 import { useAuthStore } from '@/stores/auth';
@@ -36,6 +37,7 @@ import { PortalModeSwitch } from './PortalModeSwitch';
 import { UpgradeCard } from './UpgradeCard';
 import { NavIcon, iconForPath } from './navIcons';
 import { UserAvatar, UserMenu } from './UserMenu';
+import { AiGuideWidget } from '@/components/ai-guide/AiGuideWidget';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -81,7 +83,10 @@ const navSections: NavSectionDef[] = [
   {
     id: 'money',
     label: 'Money',
-    items: [{ to: '/reports', label: 'Reports' }],
+    items: [
+      { to: '/reports', label: 'Reports' },
+      { to: '/activity-log', label: 'Activity log' },
+    ],
   },
   {
     id: 'more',
@@ -111,7 +116,8 @@ const navSections: NavSectionDef[] = [
       { to: '/coupons', label: 'Coupons & offers' },
       { to: '/guest-banners', label: 'Banners' },
       { to: '/sms-campaigns', label: 'SMS campaigns (paid)' },
-      { to: '/aggregators', label: 'Swiggy & Zomato (soon)' },
+      { to: '/aggregators', label: 'Swiggy & Zomato' },
+      { to: '/support', label: 'Support' },
     ],
   },
 ];
@@ -155,6 +161,7 @@ const NAV_LABEL_KEYS: Record<string, string> = {
   '/sms-campaigns': 'nav.items.smsCampaigns',
   '/staff': 'nav.items.staff',
   '/reports': 'nav.items.reports',
+  '/activity-log': 'nav.items.activityLog',
   '/onboarding': 'nav.items.setup',
   '/settings': 'nav.items.settings',
   '/billing': 'nav.items.billing',
@@ -211,6 +218,7 @@ function SidebarNav({
 
   const businessType = parseBusinessType(org?.businessType);
   const restaurantSize = parseRestaurantSize(org?.restaurantSize);
+  const { tablesEnabled } = useSelectedOutletTables();
 
   const visibleSections = useMemo(() => {
     return translateSections(t, navSections)
@@ -218,14 +226,24 @@ function SidebarNav({
         ...section,
         items: section.items
           .filter((item) =>
-            isAdminNavPathVisible(businessType, item.to, restaurantSize, org?.enabledModules),
+            isAdminNavPathVisible(businessType, item.to, restaurantSize, org?.enabledModules, {
+              tablesEnabled,
+            }),
           )
           .filter((item) => isErpNavPathAllowed(permissions, item.to))
           .filter((item) => isJobNavVisible(permissions, item.to))
           .filter((item) => item.to !== '/onboarding' || org?.setupCompleted !== true),
       }))
       .filter((section) => section.items.length > 0);
-  }, [t, businessType, restaurantSize, org?.enabledModules, org?.setupCompleted, permissions]);
+  }, [
+    t,
+    businessType,
+    restaurantSize,
+    org?.enabledModules,
+    org?.setupCompleted,
+    permissions,
+    tablesEnabled,
+  ]);
 
   const openOrders = useOpenOrders();
   const canSeeBilling = isErpNavPathAllowed(permissions, '/billing');
@@ -364,19 +382,30 @@ export function AppShell({ compact, children }: AppShellProps) {
   const canPos = canAccessPortalMode(permissions, 'pos');
   const posOnly = canPos && !canErp;
   const inPosMode = !compact && canPos && (posOnly || location.pathname === '/pos');
+  const { tablesEnabled } = useSelectedOutletTables();
 
   const visibleNavItems = useMemo(() => {
     return translateSections(t, navSections).flatMap((section) =>
       section.items
         .filter((item) =>
-          isAdminNavPathVisible(businessType, item.to, restaurantSize, org?.enabledModules),
+          isAdminNavPathVisible(businessType, item.to, restaurantSize, org?.enabledModules, {
+            tablesEnabled,
+          }),
         )
         .filter((item) => isErpNavPathAllowed(permissions, item.to))
         .filter((item) => isJobNavVisible(permissions, item.to))
         .filter((item) => item.to !== '/onboarding' || org?.setupCompleted !== true)
         .map((item) => ({ ...item, group: section.label })),
     );
-  }, [t, businessType, restaurantSize, org?.enabledModules, org?.setupCompleted, permissions]);
+  }, [
+    t,
+    businessType,
+    restaurantSize,
+    org?.enabledModules,
+    org?.setupCompleted,
+    permissions,
+    tablesEnabled,
+  ]);
 
   const commandItems: CommandPaletteItem[] = useMemo(
     () =>
@@ -545,11 +574,8 @@ export function AppShell({ compact, children }: AppShellProps) {
           </main>
         </div>
       </div>
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        items={commandItems}
-      />
+      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} />
+      <AiGuideWidget channel="admin" />
     </div>
   );
 }

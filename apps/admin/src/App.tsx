@@ -18,6 +18,7 @@ import { GuestsPage } from '@/pages/GuestsPage';
 import { DisplaysPage } from '@/pages/DisplaysPage';
 import { StationsPage } from '@/pages/StationsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { ActivityLogPage } from '@/pages/ActivityLogPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { LoyaltyPage } from '@/pages/LoyaltyPage';
@@ -44,6 +45,10 @@ import { RoomsPage } from '@/pages/RoomsPage';
 import { StaffPage } from '@/pages/StaffPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { BillingPage } from '@/pages/BillingPage';
+import { RaiseTicketPage } from '@/pages/support/RaiseTicketPage';
+import { SupportArticlePage } from '@/pages/support/SupportArticlePage';
+import { SupportHomePage } from '@/pages/support/SupportHomePage';
+import { SupportTicketPage } from '@/pages/support/SupportTicketPage';
 import { useAuthStore } from '@/stores/auth';
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
@@ -278,6 +283,16 @@ export default function App() {
         />
         <Route path="profile" element={<ProfilePage />} />
         <Route
+          path="activity-log"
+          element={
+            <ErpPage>
+              <PermissionRoute allOf={[PERMISSIONS.ORDER_REFUND]}>
+                <ActivityLogPage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
           path="stations"
           element={
             <ErpPage>
@@ -371,7 +386,7 @@ export default function App() {
           path="aggregators"
           element={
             <ErpPage>
-              <PermissionRoute allOf={[PERMISSIONS.REPORTS_READ]}>
+              <PermissionRoute allOf={[PERMISSIONS.SETTINGS_READ]}>
                 <AggregatorsPage />
               </PermissionRoute>
             </ErpPage>
@@ -446,6 +461,46 @@ export default function App() {
             <ErpPage>
               <PermissionRoute allOf={[PERMISSIONS.ORG_MANAGE_SETTINGS]}>
                 <BillingPage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <SupportHomePage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support/new"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <RaiseTicketPage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support/kb/:slug"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <SupportArticlePage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support/:id"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <SupportTicketPage />
               </PermissionRoute>
             </ErpPage>
           }

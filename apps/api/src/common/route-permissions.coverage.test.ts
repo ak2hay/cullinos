@@ -19,6 +19,19 @@ const SELF_SERVICE_ROUTES = new Set<string>([
   "OrganizationsController.current",
   "OrganizationsController.list",
   "OrganizationsController.getSettings",
+  // AI Guide for every staff role (POS/KDS too); each tool checks permissions itself
+  // (ai-tools.registry) and only the requester can approve or reject an action.
+  "AiGuideController.health",
+  "AiGuideController.chat",
+  "AiGuideController.listConversations",
+  "AiGuideController.getConversation",
+  "AiGuideController.approve",
+  "AiGuideController.reject",
+  "AiGuideController.getProgress",
+  "AiGuideController.completeLesson",
+  "AiGuideController.skipLesson",
+  "AiGuideController.feedback",
+  "AiGuideController.transcribe",
 ]);
 
 /** Route prefixes guarded by something other than tenant role permissions. */

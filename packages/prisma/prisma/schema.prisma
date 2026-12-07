@@ -50,6 +50,8 @@ enum EmailCampaignScope {
 }
 
 enum EmailCampaignStatus {
+  draft
+  scheduled
   sending
   sent
   failed
@@ -380,6 +382,12 @@ model Organization {
   wallet                OrganizationWallet?
   invoices              Invoice[]
   creditNotes           CreditNote[]
+  aiConversations       AiConversation[]
+  aiActions             AiAction[]
+  aiApprovals           AiApproval[]
+  aiAuditLogs           AiAuditLog[]
+  aiUserProgress        AiUserProgress[]
+  aiSettings            AiSettings?
 
   @@index([deletedAt])
   @@map("organizations")
@@ -559,7 +567,13 @@ model User {
   mustChangePassword Boolean    @default(false) @map("must_change_password")
   /// Bumped to revoke every access/refresh token issued before (logout-all, password change, deactivation).
   tokenVersion       Int        @default(0) @map("token_version")
+  /// Personal 4-digit passcode (bcrypt) required to refund paid orders.
+  refundPinHash           String?   @map("refund_pin_hash")
+  refundPinFailedAttempts Int       @default(0) @map("refund_pin_failed_attempts")
+  refundPinLockedUntil    DateTime? @map("refund_pin_locked_until")
   lastLoginAt        DateTime?  @map("last_login_at")
+  /// Soft delete (platform staff removal): hidden from lists, cannot sign in; audit history kept.
+  deletedAt               DateTime?     @map("deleted_at")
   createdAt          DateTime   @default(now()) @map("created_at")
   updatedAt          DateTime   @updatedAt @map("updated_at")
 
@@ -571,6 +585,8 @@ model User {
   orders       Order[]      @relation("OrderCreatedBy")
   cashierShifts CashierShift[]
   acknowledgedServiceRequests ServiceRequest[] @relation("ServiceRequestAcknowledgedBy")
+  platformEmployee        PlatformEmployee?
+  platformRoleAssignments PlatformRoleAssignment[]
 
   @@unique([organizationId, email])
   @@map("users")
@@ -769,6 +785,9 @@ model Subscription {
   pendingPlanId           String?            @map("pending_plan_id")
   pendingRazorpaySubId    String?            @map("pending_razorpay_sub_id")
   cancelledAt             DateTime?          @map("cancelled_at")
+  /// Activated by platform staff without payment; access ends at currentPeriodEnd.
+  isComplimentary       Boolean            @default(false) @map("is_complimentary")
+  compTicketId          String?            @map("comp_ticket_id")
   createdAt      DateTime           @default(now()) @map("created_at")
   updatedAt      DateTime           @updatedAt @map("updated_at")
 
@@ -785,6 +804,8 @@ model SubscriptionEntitlement {
   subscriptionId String  @map("subscription_id")
   module         String
   enabled        Boolean @default(true)
+  /// Set when a super-admin override is approved. Plan bootstrap will not turn this back on.
+  overridden     Boolean @default(false)
   limits         Json?
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
@@ -874,6 +895,8 @@ model MenuItem {
   allergens      String[] @default([])
   sortOrder      Int      @default(0) @map("sort_order")
   sku            String?
+  /// POS quick-entry code, unique per org (e.g. "101").
+  shortCode      String?  @map("short_code")
   hsnCode        String?  @map("hsn_code")
   packagingCharge Decimal @default(0) @map("packaging_charge") @db.Decimal(12, 2)
   onlineAvailable Boolean @default(true) @map("online_available")
@@ -900,6 +923,7 @@ model MenuItem {
   guestFavorites GuestFavoriteItem[]
 
   @@unique([organizationId, slug])
+  @@unique([organizationId, shortCode])
   @@index([organizationId, catalogItemId])
   @@map("menu_items")
 }
@@ -1118,12 +1142,17 @@ model TableSession {
   startedAt    DateTime           @default(now()) @map("started_at")
   endedAt      DateTime?          @map("ended_at")
   guestCount   Int?               @map("guest_count")
+  /// Bumped on guest/order activity; drives QR session expiry.
+  lastActivityAt DateTime         @default(now()) @map("last_activity_at")
+  /// Set once when an expired session still has kitchen orders and staff were alerted.
+  staleAlertedAt DateTime?        @map("stale_alerted_at")
 
   table           Table            @relation(fields: [tableId], references: [id], onDelete: Cascade)
   order           Order?
   serviceRequests ServiceRequest[]
 
   @@index([tableId, status])
+  @@index([status, lastActivityAt])
   @@map("table_sessions")
 }
 
@@ -2850,6 +2879,8 @@ model EmailCampaign {
   sentCount        Int                 @default(0) @map("sent_count")
   failedCount      Int                 @default(0) @map("failed_count")
   status           EmailCampaignStatus @default(sending)
+  scheduledAt      DateTime?           @map("scheduled_at")
+  audienceIds      String[]            @default([]) @map("audience_ids")
   createdAt        DateTime            @default(now()) @map("created_at")
 
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -2960,6 +2991,8 @@ model SmsCampaign {
   failedCount     Int                 @default(0) @map("failed_count")
   chargedPaise    Int                 @default(0) @map("charged_paise")
   status          EmailCampaignStatus @default(sending)
+  scheduledAt     DateTime?           @map("scheduled_at")
+  audienceIds     String[]            @default([]) @map("audience_ids")
   createdAt       DateTime            @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -3020,4 +3053,761 @@ model SuperAdminSqlAudit {
 
   @@index([createdAt])
   @@map("super_admin_sql_audits")
+}
+
+// ─── Platform staff organisation (Rkyves internal, never tenant-scoped) ─────
+
+enum PlatformEmploymentStatus {
+  active
+  on_leave
+  notice
+  exited
+}
+
+enum PlatformScopeType {
+  global
+  region
+  tenant_set
+}
+
+enum PlatformApprovalStatus {
+  pending
+  approved
+  rejected
+  expired
+  cancelled
+  executing
+  executed
+}
+
+enum PlatformTicketStatus {
+  open
+  in_progress
+  waiting_customer
+  resolved
+  closed
+}
+
+enum PlatformTicketPriority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum PlatformAccessLevel {
+  read_only
+  full
+}
+
+enum PlatformAccessGrantStatus {
+  pending
+  active
+  rejected
+  revoked
+  expired
+}
+
+enum PlatformReviewDecision {
+  pending
+  certified
+  revoked
+}
+
+enum PlatformJobStatus {
+  pending_approval
+  queued
+  running
+  completed
+  failed
+  cancelled
+}
+
+model PlatformDepartment {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  headUserId  String?  @map("head_user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  teams     PlatformTeam[]
+  employees PlatformEmployee[]
+
+  @@map("platform_departments")
+}
+
+model PlatformTeam {
+  id           String   @id @default(cuid())
+  departmentId String   @map("department_id")
+  parentId     String?  @map("parent_id")
+  name         String
+  code         String   @unique
+  description  String?
+  leadUserId   String?  @map("lead_user_id")
+  /// CIDR or exact IPs; empty = no restriction.
+  ipAllowlist  String[] @default([]) @map("ip_allowlist")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  department PlatformDepartment @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  parent     PlatformTeam?      @relation("PlatformTeamTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children   PlatformTeam[]     @relation("PlatformTeamTree")
+  employees  PlatformEmployee[]
+
+  @@index([departmentId])
+  @@map("platform_teams")
+}
+
+model PlatformEmployee {
+  id               String                   @id @default(cuid())
+  userId           String                   @unique @map("user_id")
+  /// Human-facing employee id stamped on every logged action, e.g. RKY-000123.
+  employeeCode     String                   @unique @map("employee_code")
+  title            String?
+  departmentId     String?                  @map("department_id")
+  teamId           String?                  @map("team_id")
+  managerId        String?                  @map("manager_id")
+  region           String?
+  location         String?
+  employmentStatus PlatformEmploymentStatus @default(active) @map("employment_status")
+  joinedAt         DateTime?                @map("joined_at")
+  exitedAt         DateTime?                @map("exited_at")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department PlatformDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  team       PlatformTeam?       @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  manager    PlatformEmployee?   @relation("PlatformReports", fields: [managerId], references: [id], onDelete: SetNull)
+  reports    PlatformEmployee[]  @relation("PlatformReports")
+
+  @@index([teamId])
+  @@index([departmentId])
+  @@index([managerId])
+  @@map("platform_employees")
+}
+
+model PlatformRoleDef {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  /// Built-in roles mirror the code catalog and cannot be edited.
+  isSystem    Boolean  @default(false) @map("is_system")
+  ipAllowlist String[] @default([]) @map("ip_allowlist")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  permissions PlatformRolePermission[]
+  assignments PlatformRoleAssignment[]
+
+  @@map("platform_role_defs")
+}
+
+model PlatformRolePermission {
+  roleId     String @map("role_id")
+  permission String
+
+  role PlatformRoleDef @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
+  @@map("platform_role_permissions")
+}
+
+model PlatformRoleAssignment {
+  id                String            @id @default(cuid())
+  userId            String            @map("user_id")
+  roleId            String            @map("role_id")
+  scopeType         PlatformScopeType @default(global) @map("scope_type")
+  /// Region names or organization ids depending on scopeType.
+  scopeValues       String[]          @default([]) @map("scope_values")
+  expiresAt         DateTime?         @map("expires_at")
+  grantedById       String?           @map("granted_by_id")
+  reason            String?
+  approvalRequestId String?           @map("approval_request_id")
+  revokedAt         DateTime?         @map("revoked_at")
+  revokedById       String?           @map("revoked_by_id")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role PlatformRoleDef @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([roleId])
+  @@map("platform_role_assignments")
+}
+
+/// Append-only, hash-chained record of every platform staff action.
+model PlatformActivityLog {
+  id                String   @id @default(cuid())
+  seq               BigInt   @unique @default(autoincrement())
+  userId            String?  @map("user_id")
+  employeeCode      String?  @map("employee_code")
+  actorEmail        String?  @map("actor_email")
+  sessionId         String?  @map("session_id")
+  action            String
+  resourceType      String?  @map("resource_type")
+  resourceId        String?  @map("resource_id")
+  method            String?
+  route             String?
+  statusCode        Int?     @map("status_code")
+  targetOrgId       String?  @map("target_org_id")
+  requestId         String?  @map("request_id")
+  ip                String?
+  userAgent         String?  @map("user_agent")
+  approvalRequestId String?  @map("approval_request_id")
+  ticketId          String?  @map("ticket_id")
+  grantId           String?  @map("grant_id")
+  diff              Json?
+  metadata          Json?
+  prevHash          String?  @map("prev_hash")
+  hash              String
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([employeeCode, createdAt])
+  @@index([userId, createdAt])
+  @@index([targetOrgId, createdAt])
+  @@index([action, createdAt])
+  @@index([grantId])
+  @@index([createdAt])
+  @@map("platform_activity_logs")
+}
+
+model PlatformApprovalPolicy {
+  id                String   @id @default(cuid())
+  actionKey         String   @unique @map("action_key")
+  name              String
+  description       String?
+  requiredApprovals Int      @default(1) @map("required_approvals")
+  /// Role keys (system or custom) whose holders may approve.
+  approverRoleKeys  String[] @default([]) @map("approver_role_keys")
+  approverTeamIds   String[] @default([]) @map("approver_team_ids")
+  blockSelfApproval Boolean  @default(true) @map("block_self_approval")
+  expiryHours       Int      @default(72) @map("expiry_hours")
+  /// e.g. { "field": "amount", "op": "gt", "value": 50000 }
+  conditions        Json?
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_approval_policies")
+}
+
+model PlatformApprovalRequest {
+  id                String                 @id @default(cuid())
+  seq               Int                    @unique @default(autoincrement())
+  actionKey         String                 @map("action_key")
+  policyId          String?                @map("policy_id")
+  status            PlatformApprovalStatus @default(pending)
+  title             String
+  /// Method, path, params, query and a body preview (secrets redacted).
+  payload           Json
+  /// Full request body, encrypted when it may contain secrets.
+  bodyEnc           String?                @map("body_enc")
+  payloadHash       String                 @map("payload_hash")
+  justification     String
+  ticketId          String?                @map("ticket_id")
+  targetOrgId       String?                @map("target_org_id")
+  requestedById     String                 @map("requested_by_id")
+  requiredApprovals Int                    @map("required_approvals")
+  approverRoleKeys  String[]               @default([]) @map("approver_role_keys")
+  approverTeamIds   String[]               @default([]) @map("approver_team_ids")
+  blockSelfApproval Boolean                @default(true) @map("block_self_approval")
+  expiresAt         DateTime               @map("expires_at")
+  decidedAt         DateTime?              @map("decided_at")
+  executedAt        DateTime?              @map("executed_at")
+  executionResult   Json?                  @map("execution_result")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  updatedAt         DateTime               @updatedAt @map("updated_at")
+
+  decisions PlatformApprovalDecision[]
+  emailTokens PlatformApprovalEmailToken[]
+
+  @@index([status, createdAt])
+  @@index([requestedById, createdAt])
+  @@index([actionKey])
+  @@map("platform_approval_requests")
+}
+
+model PlatformApprovalDecision {
+  id         String   @id @default(cuid())
+  requestId  String   @map("request_id")
+  approverId String   @map("approver_id")
+  /// approved | rejected
+  decision   String
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  request PlatformApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, approverId])
+  @@map("platform_approval_decisions")
+}
+
+/// One-time link emailed to an approver so they can approve/reject without signing in.
+model PlatformApprovalEmailToken {
+  id         String    @id @default(cuid())
+  requestId  String    @map("request_id")
+  approverId String    @map("approver_id")
+  /// SHA-256 of the raw token; the raw token only exists in the email.
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  usedAt     DateTime? @map("used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  request PlatformApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, approverId])
+  @@map("platform_approval_email_tokens")
+}
+
+model PlatformNotification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  kind      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt, createdAt])
+  @@map("platform_notifications")
+}
+
+model SupportTicket {
+  id              String                 @id @default(cuid())
+  seq             Int                    @unique @default(autoincrement())
+  organizationId  String?                @map("organization_id")
+  subject         String
+  description     String
+  category        String                 @default("general")
+  priority        PlatformTicketPriority @default(normal)
+  status          PlatformTicketStatus   @default(open)
+  requesterName   String?                @map("requester_name")
+  requesterEmail  String?                @map("requester_email")
+  requesterPhone  String?                @map("requester_phone")
+  assigneeTeamId  String?                @map("assignee_team_id")
+  assigneeUserId  String?                @map("assignee_user_id")
+  createdById     String                 @map("created_by_id")
+  slaDueAt        DateTime?              @map("sla_due_at")
+  firstResponseAt DateTime?              @map("first_response_at")
+  resolvedAt      DateTime?              @map("resolved_at")
+  tags            String[]               @default([])
+  /// portal | email | phone | internal
+  channel         String                 @default("internal")
+  /// 1-5 rating left by the requester after resolution.
+  satisfaction    Int?
+  satisfactionComment String?            @map("satisfaction_comment")
+  closedReason    String?                @map("closed_reason")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
+
+  comments     SupportTicketComment[]
+  accessGrants TenantAccessGrant[]
+
+  @@index([status, priority, createdAt])
+  @@index([assigneeUserId, status])
+  @@index([assigneeTeamId, status])
+  @@index([organizationId, createdAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketComment {
+  id          String   @id @default(cuid())
+  ticketId    String   @map("ticket_id")
+  authorId    String?  @map("author_id")
+  body        String
+  isInternal  Boolean  @default(true) @map("is_internal")
+  /// Written by the tenant requester through the support portal (not platform staff).
+  fromCustomer Boolean @default(false) @map("from_customer")
+  /// [{ name, url }]
+  attachments Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_comments")
+}
+
+/// Self-service help articles shown on the support portal.
+model KnowledgeArticle {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  summary     String?
+  body        String
+  category    String   @default("general")
+  published   Boolean  @default(false)
+  viewCount   Int      @default(0) @map("view_count")
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([published, category])
+  @@map("knowledge_articles")
+}
+
+/// Time-boxed permission for one employee to open a tenant account. A ticket is optional.
+model TenantAccessGrant {
+  id                String                    @id @default(cuid())
+  ticketId          String?                   @map("ticket_id")
+  userId            String                    @map("user_id")
+  organizationId    String                    @map("organization_id")
+  accessLevel       PlatformAccessLevel       @default(read_only) @map("access_level")
+  justification     String
+  durationMinutes   Int                       @default(60) @map("duration_minutes")
+  status            PlatformAccessGrantStatus @default(pending)
+  approvalRequestId String?                   @map("approval_request_id")
+  approvedAt        DateTime?                 @map("approved_at")
+  startsAt          DateTime?                 @map("starts_at")
+  expiresAt         DateTime?                 @map("expires_at")
+  revokedAt         DateTime?                 @map("revoked_at")
+  revokedById       String?                   @map("revoked_by_id")
+  lastUsedAt        DateTime?                 @map("last_used_at")
+  createdAt         DateTime                  @default(now()) @map("created_at")
+
+  ticket SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  loginCredential SupportLoginCredential?
+
+  @@index([userId, status])
+  @@index([organizationId, status])
+  @@map("tenant_access_grants")
+}
+
+/// Temporary password a support employee types on the tenant login page; never replaces the tenant's own password.
+model SupportLoginCredential {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  targetUserId   String    @map("target_user_id")
+  ticketId       String?   @map("ticket_id")
+  grantId        String    @unique @map("grant_id")
+  createdById    String    @map("created_by_id")
+  passwordHash   String    @map("password_hash")
+  expiresAt      DateTime  @map("expires_at")
+  revokedAt      DateTime? @map("revoked_at")
+  lastUsedAt     DateTime? @map("last_used_at")
+  useCount       Int       @default(0) @map("use_count")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  grant TenantAccessGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([targetUserId, expiresAt])
+  @@map("support_login_credentials")
+}
+
+model PlatformShift {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  teamId    String?  @map("team_id")
+  /// shift | on_call | leave
+  kind      String   @default("shift")
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, startsAt])
+  @@index([teamId, startsAt])
+  @@map("platform_shifts")
+}
+
+model PlatformOnCallRotation {
+  id            String   @id @default(cuid())
+  teamId        String   @map("team_id")
+  name          String
+  memberUserIds String[] @default([]) @map("member_user_ids")
+  rotationDays  Int      @default(7) @map("rotation_days")
+  startsAt      DateTime @map("starts_at")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([teamId])
+  @@map("platform_on_call_rotations")
+}
+
+model PlatformAccessReviewCampaign {
+  id          String    @id @default(cuid())
+  name        String
+  /// open | closed
+  status      String    @default("open")
+  dueAt       DateTime  @map("due_at")
+  createdById String    @map("created_by_id")
+  closedAt    DateTime? @map("closed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  items PlatformAccessReviewItem[]
+
+  @@map("platform_access_review_campaigns")
+}
+
+model PlatformAccessReviewItem {
+  id           String                 @id @default(cuid())
+  campaignId   String                 @map("campaign_id")
+  /// Role assignment id, or "primary:<userId>" for the primary system role.
+  assignmentId String                 @map("assignment_id")
+  userId       String                 @map("user_id")
+  roleKey      String                 @map("role_key")
+  reviewerId   String?                @map("reviewer_id")
+  decision     PlatformReviewDecision @default(pending)
+  comment      String?
+  decidedAt    DateTime?              @map("decided_at")
+  decidedById  String?                @map("decided_by_id")
+
+  campaign PlatformAccessReviewCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, decision])
+  @@index([reviewerId, decision])
+  @@map("platform_access_review_items")
+}
+
+model PlatformSavedView {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  page      String
+  name      String
+  filters   Json
+  isShared  Boolean  @default(false) @map("is_shared")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([page, userId])
+  @@map("platform_saved_views")
+}
+
+/// Exports and bulk tenant operations run in the background with progress.
+model PlatformJob {
+  id                String            @id @default(cuid())
+  /// export | bulk_action
+  kind              String
+  action            String
+  status            PlatformJobStatus @default(queued)
+  params            Json
+  total             Int               @default(0)
+  processed         Int               @default(0)
+  failed            Int               @default(0)
+  resultCsv         String?           @map("result_csv")
+  errors            Json?
+  approvalRequestId String?           @map("approval_request_id")
+  createdById       String            @map("created_by_id")
+  startedAt         DateTime?         @map("started_at")
+  finishedAt        DateTime?         @map("finished_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  @@index([createdById, createdAt])
+  @@index([status])
+  @@map("platform_jobs")
+}
+
+// ─── Cullinos AI Guide ───────────────────────────────────────────────────────
+
+enum AiConversationStatus {
+  active
+  archived
+}
+
+enum AiActionRisk {
+  read
+  low
+  medium
+  high
+  restricted
+}
+
+enum AiActionStatus {
+  proposed
+  pending_approval
+  approved
+  rejected
+  executing
+  succeeded
+  failed
+  expired
+}
+
+enum AiApprovalStatus {
+  pending
+  approved
+  rejected
+  expired
+  consumed
+}
+
+enum AiProgressStatus {
+  not_started
+  in_progress
+  completed
+  skipped
+}
+
+model AiConversation {
+  id             String                @id @default(cuid())
+  organizationId String                @map("organization_id")
+  userId         String                @map("user_id")
+  title          String?
+  channel        String                @default("admin")
+  language       String                @default("en")
+  status         AiConversationStatus  @default(active)
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  messages     AiMessage[]
+  actions      AiAction[]
+
+  @@index([organizationId, userId, createdAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String   @id @default(cuid())
+  conversationId String   @map("conversation_id")
+  role           String
+  content        String
+  structuredPayload Json? @map("structured_payload")
+  tokenUsage     Json?    @map("token_usage")
+  modelId        String?  @map("model_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model AiAction {
+  id              String         @id @default(cuid())
+  organizationId  String         @map("organization_id")
+  conversationId  String?        @map("conversation_id")
+  requestedBy     String         @map("requested_by")
+  toolName        String         @map("tool_name")
+  argumentsJson   Json           @map("arguments_json")
+  argumentsHash   String         @map("arguments_hash")
+  riskLevel       AiActionRisk   @map("risk_level")
+  status          AiActionStatus @default(proposed)
+  idempotencyKey  String         @unique @map("idempotency_key")
+  previewSummary  String?        @map("preview_summary")
+  resultJson      Json?          @map("result_json")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  executedAt      DateTime?      @map("executed_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  approvals    AiApproval[]
+  auditLogs    AiAuditLog[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([conversationId])
+  @@map("ai_actions")
+}
+
+model AiApproval {
+  id             String           @id @default(cuid())
+  actionId       String           @map("action_id")
+  organizationId String           @map("organization_id")
+  approverUserId String           @map("approver_user_id")
+  actionHash     String           @map("action_hash")
+  status         AiApprovalStatus @default(pending)
+  expiresAt      DateTime         @map("expires_at")
+  approvedAt     DateTime?        @map("approved_at")
+  rejectedAt     DateTime?        @map("rejected_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  action       AiAction     @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, expiresAt])
+  @@index([actionId])
+  @@map("ai_approvals")
+}
+
+model AiAuditLog {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  actorUserId    String?  @map("actor_user_id")
+  actionId       String?  @map("action_id")
+  eventType      String   @map("event_type")
+  beforeSummary  String?  @map("before_summary")
+  afterSummary   String?  @map("after_summary")
+  outcome        String?
+  correlationId  String   @map("correlation_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  action       AiAction?    @relation(fields: [actionId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([correlationId])
+  @@map("ai_audit_logs")
+}
+
+/// Product knowledge (not tenant-scoped). shortcut: embeddings as Json float[]; upgrade to pgvector image when needed.
+model AiKnowledgeDocument {
+  id        String   @id @default(cuid())
+  product   String   @default("cullinos")
+  module    String   @default("general")
+  title     String
+  language  String   @default("en")
+  version   String   @default("1")
+  sourceUri String?  @map("source_uri")
+  published Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  chunks AiKnowledgeChunk[]
+
+  @@index([published, product, language])
+  @@map("ai_knowledge_documents")
+}
+
+model AiKnowledgeChunk {
+  id           String   @id @default(cuid())
+  documentId   String   @map("document_id")
+  chunkText    String   @map("chunk_text")
+  metadataJson Json?    @map("metadata_json")
+  /// Float array when OPENAI_API_KEY embeddings succeed; null => ILIKE retrieval only.
+  embedding    Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  document AiKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@map("ai_knowledge_chunks")
+}
+
+model AiUserProgress {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  lessonId       String           @map("lesson_id")
+  status         AiProgressStatus @default(not_started)
+  completedAt    DateTime?        @map("completed_at")
+  evidenceJson   Json?            @map("evidence_json")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, lessonId])
+  @@index([organizationId, userId])
+  @@map("ai_user_progress")
+}
+
+model AiSettings {
+  id               String   @id @default(cuid())
+  organizationId   String   @unique @map("organization_id")
+  enabled          Boolean  @default(true)
+  allowedLanguages String[] @default(["en", "hi", "hinglish"]) @map("allowed_languages")
+  voiceEnabled     Boolean  @default(false) @map("voice_enabled")
+  modelOverride    String?  @map("model_override")
+  retentionDays    Int      @default(90) @map("retention_days")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_settings")
 }

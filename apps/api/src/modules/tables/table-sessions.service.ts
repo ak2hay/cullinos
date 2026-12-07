@@ -10,7 +10,7 @@ import { IncomingOrderItem } from "../../common/order-items.util";
 import { OrdersService } from "../orders/orders.service";
 import { toApiTableStatus } from "../../common/status.util";
 import { releaseMergedTables, repointMergedTables } from "./table-merge.util";
-import { businessTypeUsesTables } from "./business-type-tables.util";
+import { outletUsesTablesFor, TABLES_OFF_MESSAGE } from "./business-type-tables.util";
 
 const GUEST_APP_BASE =
   process.env.GUEST_APP_URL ?? "https://guest.cullinos.com";
@@ -248,12 +248,24 @@ export class TableSessionsService {
         section: { floor: { outletId, outlet: { organizationId: orgId } } },
       },
       include: {
-        section: { include: { floor: { include: { outlet: { include: { organization: true } } } } } },
+        section: {
+          include: {
+            floor: { include: { outlet: { include: { organization: true, settings: true } } } },
+          },
+        },
         mergedInto: { select: { id: true, name: true } },
       },
     });
     if (!table) throw new NotFoundException("Table not found");
     return table;
+  }
+
+  /** Guest activity restarts the idle clock and re-arms the one-time stale alert. */
+  private touchSession(sessionId: string) {
+    return this.prisma.tableSession.updateMany({
+      where: { id: sessionId, status: "active" },
+      data: { lastActivityAt: new Date(), staleAlertedAt: null },
+    });
   }
 
   private findActiveSession(tableId: string) {
@@ -284,8 +296,9 @@ export class TableSessionsService {
     guestCount?: number,
   ) {
     const table = await this.assertTable(orgId, outletId, tableId);
-    if (!businessTypeUsesTables(table.section.floor.outlet.organization?.businessType)) {
-      throw new BadRequestException("This business type does not use tables");
+    const tableOutlet = table.section.floor.outlet;
+    if (!outletUsesTablesFor(tableOutlet.organization?.businessType, tableOutlet.settings?.settings)) {
+      throw new BadRequestException("Tables are turned off for this outlet. Turn them on in Settings.");
     }
     if (table.mergedIntoTableId) {
       throw new BadRequestException(
@@ -352,7 +365,7 @@ export class TableSessionsService {
     const tableInclude = {
       section: {
         include: {
-          floor: { include: { outlet: { include: { organization: true } } } },
+          floor: { include: { outlet: { include: { organization: true, settings: true } } } },
         },
       },
     } as const;
@@ -374,7 +387,13 @@ export class TableSessionsService {
     const outlet = table.section.floor.outlet;
     const org = outlet.organization;
     if (outlet.status !== "active" || org.status === "suspended" || org.status === "cancelled") {
-      throw new BadRequestException("This restaurant is not accepting QR orders right now");
+      throw new BadRequestException({
+        code: "organization_suspended",
+        message: "This restaurant is not accepting QR orders right now",
+      });
+    }
+    if (!outletUsesTablesFor(org.businessType, outlet.settings?.settings)) {
+      throw new BadRequestException(TABLES_OFF_MESSAGE);
     }
 
     const existing = await this.prisma.tableSession.findFirst({
@@ -382,6 +401,7 @@ export class TableSessionsService {
       include: { order: true },
     });
     if (existing) {
+      await this.touchSession(existing.id);
       return {
         ...this.mapSessionResponse(existing, table, org.slug, outlet.slug),
         organizationId: org.id,
@@ -547,6 +567,7 @@ export class TableSessionsService {
     if (!items.length) {
       throw new BadRequestException("At least one item is required");
     }
+    await this.touchSession(session.id);
 
     const existingOrder = session.order;
 
@@ -592,6 +613,7 @@ export class TableSessionsService {
     if (!session.order) {
       throw new BadRequestException("No items in this session order yet");
     }
+    await this.touchSession(session.id);
 
     const order = session.order;
     if (order.status === "draft") {
@@ -629,7 +651,9 @@ export class TableSessionsService {
 
     if (!session) throw new NotFoundException("Session not found");
     if (session.status !== "active") {
-      throw new BadRequestException("This dining session has ended");
+      throw new BadRequestException(
+        "This dining session has expired. Scan the table QR code again to start a new one.",
+      );
     }
 
     return session;

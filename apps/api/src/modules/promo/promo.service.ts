@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
 import { AuditService } from "../audit/audit.service";
@@ -22,8 +22,9 @@ function marketingSiteUrl(): string {
 }
 
 @Injectable()
-export class PromoService {
+export class PromoService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PromoService.name);
+  private dueTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private prisma: PrismaService,
@@ -33,6 +34,18 @@ export class PromoService {
     private sms: Msg91Service,
     private wallet: WalletService,
   ) {}
+
+  onModuleInit() {
+    this.dueTimer = setInterval(() => {
+      void this.dispatchDue().catch((err: Error) =>
+        this.logger.error(`Scheduled campaign dispatch failed: ${err.message}`),
+      );
+    }, 60_000);
+  }
+
+  onModuleDestroy() {
+    if (this.dueTimer) clearInterval(this.dueTimer);
+  }
 
   listCustomerRecipients(organizationId: string) {
     return this.prisma.customer.findMany({
@@ -197,10 +210,12 @@ export class PromoService {
     body: string,
     ownerUserIds?: string[],
   ) {
+    if (!ownerUserIds?.length) {
+      throw new BadRequestException("Select at least one recipient");
+    }
     const recipients = await this.listOwnerRecipients();
-    const filtered = ownerUserIds?.length
-      ? recipients.filter((r) => ownerUserIds.includes(r.id))
-      : recipients;
+    const filtered = recipients.filter((r) => ownerUserIds.includes(r.id));
+    if (!filtered.length) throw new BadRequestException("Select at least one recipient");
 
     const campaign = await this.prisma.emailCampaign.create({
       data: {
@@ -209,30 +224,74 @@ export class PromoService {
         subject,
         body,
         recipientCount: filtered.length,
+        audienceIds: ownerUserIds,
         status: "sending",
       },
     });
+    return this.deliverOwnerCampaign(campaign.id, subject, body, filtered);
+  }
 
+  saveOwnerDraft(createdByUserId: string, subject: string, body: string, ownerUserIds: string[] = []) {
+    return this.prisma.emailCampaign.create({
+      data: {
+        scope: "platform_owners",
+        createdByUserId,
+        subject,
+        body,
+        recipientCount: ownerUserIds.length,
+        audienceIds: ownerUserIds,
+        status: "draft",
+      },
+    });
+  }
+
+  scheduleOwnerCampaign(
+    createdByUserId: string,
+    subject: string,
+    body: string,
+    scheduledAt: string,
+    ownerUserIds?: string[],
+  ) {
+    if (!ownerUserIds?.length) throw new BadRequestException("Select at least one recipient");
+    const when = new Date(scheduledAt);
+    if (Number.isNaN(when.getTime())) throw new BadRequestException("Invalid schedule time");
+    return this.prisma.emailCampaign.create({
+      data: {
+        scope: "platform_owners",
+        createdByUserId,
+        subject,
+        body,
+        recipientCount: ownerUserIds.length,
+        audienceIds: ownerUserIds,
+        status: "scheduled",
+        scheduledAt: when,
+      },
+    });
+  }
+
+  private async deliverOwnerCampaign(
+    campaignId: string,
+    subject: string,
+    body: string,
+    filtered: { email: string }[],
+  ) {
     let sentCount = 0;
     let failedCount = 0;
-
     for (const recipient of filtered) {
       const ok = await this.mail.sendPromoEmail(recipient.email, subject, body);
       if (ok) sentCount += 1;
       else failedCount += 1;
       await sleep(SEND_DELAY_MS);
     }
-
     const status =
       sentCount === 0 && filtered.length > 0
         ? "failed"
         : failedCount === filtered.length && filtered.length > 0
           ? "failed"
           : "sent";
-
     return this.prisma.emailCampaign.update({
-      where: { id: campaign.id },
-      data: { sentCount, failedCount, status },
+      where: { id: campaignId },
+      data: { sentCount, failedCount, status, recipientCount: filtered.length },
     });
   }
 
@@ -262,7 +321,9 @@ export class PromoService {
     createdByUserId: string,
     body: string,
     customerIds?: string[],
+    existingId?: string,
   ) {
+    if (!customerIds?.length) throw new BadRequestException("Select at least one recipient");
     const recipients = await this.prisma.customer.findMany({
       where: {
         organizationId,
@@ -284,15 +345,21 @@ export class PromoService {
     const reservedUnits = phones.length * segments;
     await this.wallet.assertCanAffordSms(organizationId, reservedUnits);
 
-    const campaign = await this.prisma.smsCampaign.create({
-      data: {
-        organizationId,
-        createdByUserId,
-        body,
-        recipientCount: phones.length,
-        status: "sending",
-      },
-    });
+    const campaign = existingId
+      ? await this.prisma.smsCampaign.update({
+          where: { id: existingId },
+          data: { status: "sending", recipientCount: phones.length, audienceIds: customerIds },
+        })
+      : await this.prisma.smsCampaign.create({
+          data: {
+            organizationId,
+            createdByUserId,
+            body,
+            recipientCount: phones.length,
+            audienceIds: customerIds,
+            status: "sending",
+          },
+        });
 
     let reservation;
     try {
@@ -355,6 +422,63 @@ export class PromoService {
       where: { id: campaign.id },
       data: { sentCount, failedCount, status, chargedPaise },
     });
+  }
+
+  saveSmsDraft(organizationId: string, createdByUserId: string, body: string, customerIds: string[] = []) {
+    return this.prisma.smsCampaign.create({
+      data: {
+        organizationId,
+        createdByUserId,
+        body,
+        recipientCount: customerIds.length,
+        audienceIds: customerIds,
+        status: "draft",
+      },
+    });
+  }
+
+  scheduleSmsCampaign(
+    organizationId: string,
+    createdByUserId: string,
+    body: string,
+    scheduledAt: string,
+    customerIds?: string[],
+  ) {
+    if (!customerIds?.length) throw new BadRequestException("Select at least one recipient");
+    const when = new Date(scheduledAt);
+    if (Number.isNaN(when.getTime())) throw new BadRequestException("Invalid schedule time");
+    return this.prisma.smsCampaign.create({
+      data: {
+        organizationId,
+        createdByUserId,
+        body,
+        recipientCount: customerIds.length,
+        audienceIds: customerIds,
+        status: "scheduled",
+        scheduledAt: when,
+      },
+    });
+  }
+
+  private async dispatchDue() {
+    const now = new Date();
+    const emails = await this.prisma.emailCampaign.findMany({
+      where: { status: "scheduled", scheduledAt: { lte: now }, scope: "platform_owners" },
+      take: 10,
+    });
+    for (const row of emails) {
+      const recipients = await this.listOwnerRecipients();
+      const filtered = recipients.filter((r) => row.audienceIds.includes(r.id));
+      await this.prisma.emailCampaign.update({ where: { id: row.id }, data: { status: "sending" } });
+      await this.deliverOwnerCampaign(row.id, row.subject, row.body, filtered);
+    }
+    const smsRows = await this.prisma.smsCampaign.findMany({
+      where: { status: "scheduled", scheduledAt: { lte: now } },
+      take: 10,
+    });
+    for (const row of smsRows) {
+      await this.sendSmsCampaign(row.organizationId, row.createdByUserId, row.body, row.audienceIds, row.id);
+    }
   }
 
   listSmsCampaigns(organizationId: string) {

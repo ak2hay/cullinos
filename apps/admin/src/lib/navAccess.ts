@@ -20,6 +20,7 @@ const JOB_ANY_OF: Record<string, string[]> = {
   '/marketplace': [PERMISSIONS.SETTINGS_UPDATE, PERMISSIONS.OUTLET_UPDATE],
   '/hospitality/guests': [PERMISSIONS.SETTINGS_READ, PERMISSIONS.CUSTOMER_READ],
   '/hospitality/rooms': [PERMISSIONS.SETTINGS_READ],
+  '/support': [PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ],
 };
 
 export function isJobNavVisible(permissions: string[], path: string): boolean {

@@ -135,7 +135,7 @@ export class PlanBootstrapService implements OnModuleInit {
           synced++;
           continue;
         }
-        if (feature.enabled && !existing.enabled) {
+        if (feature.enabled && !existing.enabled && !existing.overridden) {
           await this.prisma.subscriptionEntitlement.update({
             where: { id: existing.id },
             data: { enabled: true },

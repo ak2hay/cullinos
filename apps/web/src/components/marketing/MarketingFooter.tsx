@@ -22,6 +22,7 @@ const fallbackColumns = [
       { href: '/features', label: 'Features' },
       { href: '/pricing', label: 'Pricing' },
       { href: '/integrations', label: 'Integrations' },
+      { href: '/compare', label: 'Compare' },
       { href: '/blog', label: 'Blog' },
       { href: '/restaurant-billing-software-mumbai', label: 'Billing software Mumbai' },
       { href: '/cloud-kitchen-pos', label: 'Cloud kitchen POS' },
@@ -33,6 +34,9 @@ const fallbackColumns = [
     groupKey: 'solutions',
     links: [
       { href: '/solutions/restaurants', label: 'Restaurants' },
+      { href: '/solutions/cafes', label: 'Cafes' },
+      { href: '/solutions/food-trucks', label: 'Food trucks' },
+      { href: '/solutions/bakeries', label: 'Bakeries' },
       { href: '/solutions/chains', label: 'Chains' },
       { href: '/solutions/hospitality', label: 'Hotels' },
     ],
@@ -102,8 +106,8 @@ export function MarketingFooter() {
         <div className="grid gap-10 lg:grid-cols-[1fr_1fr_1fr_1.2fr]">
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="font-serif text-lg font-medium">{col.title}</h3>
-              <ul className="mt-4 space-y-2.5">
+              <p className="font-serif text-lg font-medium">{col.title}</p>
+              <ul className="mt-4 md:space-y-2.5">
                 {col.links.map((link) => (
                   <li key={link.href}>
                     <Link
@@ -203,10 +207,7 @@ export function MarketingFooter() {
           </div>
           <div className="text-right">
             <p className="text-sm text-text-muted">
-              © {new Date().getFullYear()} {CULLINOS_BRAND.name}. {CULLINOS_BRAND.poweredBy}
-            </p>
-            <p className="mt-1 text-xs text-text-muted">
-              {BUSINESS_NAP.legalName} · {BUSINESS_ADDRESS_LINE}
+              © {new Date().getFullYear()} {BUSINESS_NAP.brandLine}
             </p>
             <div className="mt-2 flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs text-text-muted">
               {guideLinks.map((link) => (
@@ -217,7 +218,7 @@ export function MarketingFooter() {
               <Link href="/privacy" className="transition hover:text-text-primary">
                 Privacy
               </Link>
-              <Link href="/terms" className="transition hover:text-text-primary">
+              <Link href="/terms" className="inline-flex min-h-11 items-center transition hover:text-text-primary md:min-h-0">
                 Terms
               </Link>
               <Link href="/refund-policy" className="transition hover:text-text-primary">

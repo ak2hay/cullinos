@@ -11,6 +11,7 @@ import { JwtService } from "@nestjs/jwt";
 import { hashPassword, verifyPassword } from "@cullinos/auth";
 import { DEFAULT_TRIAL_DAYS } from "@cullinos/shared";
 import { createHash, randomBytes, randomInt } from "crypto";
+import { organizationSuspendedException } from "../../common/account-status.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RedisService } from "../../common/redis/redis.service";
 import { accessTokenTtlSeconds } from "../../common/access-token.util";
@@ -45,6 +46,10 @@ import {
   phoneOtpSmsFailureMessage,
   shouldFailPhoneOtpWhenUnsent,
 } from "../customers/phone-otp-request.util";
+import {
+  EMAIL_OTP_SEND_FAILED_MESSAGE,
+  shouldFailEmailOtpWhenUnsent,
+} from "./email-otp-send.util";
 import {
   normalizePhoneE164,
   normalizeStaffPhone,
@@ -236,6 +241,13 @@ export class AuthService {
 
     const hash = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
     const passwordOk = await verifyPassword(password, hash);
+    if (user && !passwordOk && !user.isSuperAdmin) {
+      const credential = await this.matchSupportCredential(user.id, password);
+      if (credential) {
+        this.clearLoginFailures(normalizedEmail, ip);
+        return this.issueSupportPasswordSession(user, credential, normalizedEmail, ip);
+      }
+    }
     if (!user || !passwordOk) {
       this.recordLoginFailure(normalizedEmail, ip);
       await this.logAuthEvent({
@@ -263,6 +275,87 @@ export class AuthService {
 
     const challengeToken = await this.createAndSendOtp(user.id, user.email, "login_2fa");
     return { requiresOtp: true as const, challengeToken };
+  }
+
+  /** Live support login credential for this user whose password matches and whose grant is still active. */
+  private async matchSupportCredential(userId: string, password: string) {
+    const now = new Date();
+    const candidates = await this.prisma.supportLoginCredential.findMany({
+      where: {
+        targetUserId: userId,
+        revokedAt: null,
+        expiresAt: { gt: now },
+        grant: { status: "active", expiresAt: { gt: now } },
+      },
+      include: { grant: { select: { id: true, ticketId: true, accessLevel: true, expiresAt: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    });
+    for (const c of candidates) {
+      if (await verifyPassword(password, c.passwordHash)) return c;
+    }
+    return null;
+  }
+
+  private async issueSupportPasswordSession(
+    user: Parameters<AuthService["issueImpersonationSession"]>[0] & {
+      organization: { name: string; slug: string; status: string };
+    },
+    credential: NonNullable<Awaited<ReturnType<AuthService["matchSupportCredential"]>>>,
+    email: string,
+    ip?: string,
+  ) {
+    if (user.organization.status === "suspended" || user.organization.status === "cancelled") {
+      throw organizationSuspendedException(orgUnavailableMessage(user.organization.status));
+    }
+    const grantEnd = credential.grant.expiresAt ?? credential.expiresAt;
+    const endsAt = Math.min(grantEnd.getTime(), credential.expiresAt.getTime());
+    const remainingSeconds = Math.floor((endsAt - Date.now()) / 1000);
+    if (remainingSeconds < 60) {
+      throw new UnauthorizedException("This support password is about to expire; generate a new one");
+    }
+    const employee = await this.prisma.platformEmployee.findUnique({
+      where: { userId: credential.createdById },
+      select: { employeeCode: true },
+    });
+    const session = await this.issueImpersonationSession(
+      user,
+      credential.createdById,
+      Math.min(45 * 60, remainingSeconds),
+      {
+        grantId: credential.grantId,
+        ticketId: credential.ticketId ?? undefined,
+        employeeCode: employee?.employeeCode ?? null,
+        accessLevel: credential.grant.accessLevel,
+      },
+    );
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.supportLoginCredential.update({
+        where: { id: credential.id },
+        data: { useCount: { increment: 1 }, lastUsedAt: now },
+      }),
+      this.prisma.tenantAccessGrant.update({
+        where: { id: credential.grantId },
+        data: { lastUsedAt: now },
+      }),
+    ]);
+    await this.logAuthEvent({
+      organizationId: user.organizationId,
+      userId: user.id,
+      action: "auth.login_support_password",
+      email,
+      ip,
+      metadata: {
+        impersonatedBy: credential.createdById,
+        employeeCode: employee?.employeeCode ?? null,
+        grantId: credential.grantId,
+        ticketId: credential.ticketId,
+        accessLevel: credential.grant.accessLevel,
+        expiresAt: session.expiresAt,
+      },
+    });
+    return session;
   }
 
   /** Shared entry for other modules (e.g. super-admin login). */
@@ -300,13 +393,18 @@ export class AuthService {
     return { challengeToken };
   }
 
-  async verifyStepUp(userId: string, challengeToken: string, otp: string) {
+  async verifyStepUp(
+    userId: string,
+    challengeToken: string,
+    otp: string,
+    scope: "labs_sql" | "platform" = "labs_sql",
+  ) {
     const record = await this.consumeOtp(challengeToken, otp, "labs_step_up");
     if (record.userId !== userId) {
       throw new UnauthorizedException("Step-up belongs to another user");
     }
     const stepUpToken = this.jwt.sign(
-      { sub: userId, type: "step_up", scope: "labs_sql" },
+      { sub: userId, type: "step_up", scope },
       { expiresIn: STEP_UP_TTL },
     );
     return { stepUpToken, expiresInSeconds: 600 };
@@ -321,7 +419,11 @@ export class AuthService {
     }
     try {
       const payload = this.jwt.verify<{ sub?: string; type?: string; scope?: string }>(token);
-      if (payload.type === "step_up" && payload.scope === "labs_sql" && payload.sub === userId) {
+      if (
+        payload.type === "step_up" &&
+        (payload.scope === "labs_sql" || payload.scope === "platform") &&
+        payload.sub === userId
+      ) {
         return;
       }
     } catch {
@@ -361,7 +463,14 @@ export class AuthService {
       },
     });
     if (user) {
-      await this.createAndSendOtp(user.id, user.email, "password_reset");
+      try {
+        await this.createAndSendOtp(user.id, user.email, "password_reset");
+      } catch (err) {
+        // Same response as unknown email (enumeration resistance); failure is in MailService logs.
+        if (!(err instanceof ServiceUnavailableException)) throw err;
+        this.logger.error(`Password reset OTP email not sent for user ${user.id}`);
+        return { ok: true as const };
+      }
       await this.logAuthEvent({
         organizationId: user.organizationId,
         userId: user.id,
@@ -545,7 +654,13 @@ export class AuthService {
       },
     });
 
-    await this.mail.sendOtpEmail(email, code, purpose);
+    const sent = await this.mail.sendOtpEmail(email, code, purpose);
+    if (shouldFailEmailOtpWhenUnsent(sent)) {
+      await this.prisma.emailOtp
+        .deleteMany({ where: { challengeToken } })
+        .catch(() => undefined);
+      throw new ServiceUnavailableException(EMAIL_OTP_SEND_FAILED_MESSAGE);
+    }
     return challengeToken;
   }
 
@@ -625,6 +740,12 @@ export class AuthService {
     },
     impersonatedBy: string,
     expiresInSeconds = 45 * 60,
+    support?: {
+      grantId?: string;
+      ticketId?: string;
+      employeeCode?: string | null;
+      accessLevel: "read_only" | "full";
+    },
   ) {
     const permissions = await this.getUserPermissions(user.id);
     const expiresIn = expiresInSeconds;
@@ -641,6 +762,14 @@ export class AuthService {
         permissions,
         impersonation: true,
         impersonatedBy,
+        ...(support
+          ? {
+              accessLevel: support.accessLevel,
+              ...(support.grantId ? { grantId: support.grantId } : {}),
+              ...(support.ticketId ? { ticketId: support.ticketId } : {}),
+              ...(support.employeeCode ? { employeeCode: support.employeeCode } : {}),
+            }
+          : {}),
       },
       tokenVersion,
       expiresIn,
@@ -675,6 +804,7 @@ export class AuthService {
       permissions,
       impersonation: true as const,
       impersonatedBy,
+      ...(support ? { accessLevel: support.accessLevel, ticketId: support.ticketId } : {}),
     };
   }
 
@@ -708,7 +838,7 @@ export class AuthService {
       !user.isSuperAdmin &&
       (user.organization.status === "suspended" || user.organization.status === "cancelled")
     ) {
-      throw new ForbiddenException(orgUnavailableMessage(user.organization.status));
+      throw organizationSuspendedException(orgUnavailableMessage(user.organization.status));
     }
     const permissions = await this.getUserPermissions(user.id);
     const portal = currentRequestPortal() ?? sessionPortal;
@@ -897,7 +1027,7 @@ export class AuthService {
       user.organization.status === "suspended" ||
       user.organization.status === "cancelled"
     ) {
-      throw new UnauthorizedException(orgUnavailableMessage(user.organization.status));
+      throw organizationSuspendedException(orgUnavailableMessage(user.organization.status));
     }
 
     const canonical = normalizeStaffPhone(user.phone ?? phone);
@@ -1120,7 +1250,7 @@ export class AuthService {
       user.organization.status === "suspended" ||
       user.organization.status === "cancelled"
     ) {
-      throw new UnauthorizedException(orgUnavailableMessage(user.organization.status));
+      throw organizationSuspendedException(orgUnavailableMessage(user.organization.status));
     }
 
     return this.issueLoginResponse(user);
@@ -1131,6 +1261,9 @@ export class AuthService {
     ownerName: string;
     ownerEmail: string;
     ownerPhone: string;
+    city?: string;
+    address?: string;
+    gstin?: string;
     captchaToken?: string;
   }) {
     const ownerEmail = input.ownerEmail.trim().toLowerCase();
@@ -1148,7 +1281,7 @@ export class AuthService {
     }
 
     const existingUser = await this.prisma.user.findFirst({
-      where: { email: ownerEmail },
+      where: { email: ownerEmail, deletedAt: null },
     });
     if (existingUser) {
       throw new BadRequestException(
@@ -1164,6 +1297,9 @@ export class AuthService {
       adminPassword: temporaryPassword,
       adminName: ownerName,
       adminPhone: phone,
+      city: input.city,
+      address: input.address,
+      gstin: input.gstin,
       status: "trial",
       mustChangePassword: true,
       trialDays: DEFAULT_TRIAL_DAYS,
@@ -1202,8 +1338,7 @@ export class AuthService {
     if (deliveryParts.length > 0) {
       message = `Account created. Check your ${deliveryParts.join(" and ")} for login credentials. You have a ${DEFAULT_TRIAL_DAYS}-day Enterprise trial.`;
     } else {
-      message =
-        `Account created, but we could not send email or SMS credentials. Contact support or try signing in after password reset is configured. You have a ${DEFAULT_TRIAL_DAYS}-day Enterprise trial.`;
+      message = `Account created, but we could not send email or SMS credentials. Contact support or try signing in after password reset is configured. You have a ${DEFAULT_TRIAL_DAYS}-day Enterprise trial.`;
       this.logger.warn(
         `Owner credentials not delivered for org ${result.organizationId} (emailSent=false, smsSent=false)`,
       );

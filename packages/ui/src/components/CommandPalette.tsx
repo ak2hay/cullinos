@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '../utils';
 
 export interface CommandPaletteItem {
@@ -15,6 +16,8 @@ export interface CommandPaletteProps {
   onClose: () => void;
   items: CommandPaletteItem[];
   placeholder?: string;
+  /** Lets the host add remote results (e.g. records) for the current query. */
+  onQueryChange?: (query: string) => void;
 }
 
 export function CommandPalette({
@@ -22,6 +25,7 @@ export function CommandPalette({
   onClose,
   items,
   placeholder = 'Search pages…',
+  onQueryChange,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -46,7 +50,8 @@ export function CommandPalette({
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+    onQueryChange?.(query);
+  }, [query, onQueryChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -76,9 +81,9 @@ export function CommandPalette({
     return () => document.removeEventListener('keydown', onKey);
   }, [open, filtered, activeIndex, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]" role="presentation">
       <button
         type="button"
@@ -137,6 +142,7 @@ export function CommandPalette({
           ↑↓ navigate · Enter open · Esc close
         </p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

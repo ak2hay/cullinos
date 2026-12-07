@@ -1,6 +1,7 @@
 import { Hero } from '@/components/marketing/Hero';
 import { Section } from '@/components/marketing/Section';
 import { CTABanner } from '@/components/marketing/CTABanner';
+import { BreadcrumbJsonLd } from '@/components/marketing/JsonLd';
 import { CULLINOS_BRAND, CULLINOS_ELEVATOR_PITCH } from '@cullinos/shared';
 import { createMetadata } from '@/lib/metadata';
 
@@ -13,6 +14,7 @@ export const metadata = createMetadata({
 export default function AboutPage() {
   return (
     <>
+      <BreadcrumbJsonLd trail={[{ name: 'About', path: '/about' }]} />
       <Hero
         eyebrow="About"
         title={`${CULLINOS_BRAND.name} by ${CULLINOS_BRAND.parent}`}
@@ -28,7 +30,10 @@ export default function AboutPage() {
             with one unified platform.
           </p>
           <p>
-            {CULLINOS_BRAND.parent} created {CULLINOS_BRAND.name} to give operators a single source of truth —
+            <a href="https://www.rkyves.com" className="text-brand-gold hover:underline">
+              {CULLINOS_BRAND.parent}
+            </a>{' '}
+            is an Indian software company. We created {CULLINOS_BRAND.name} to give operators a single source of truth —
             from the cashier and kitchen to the back office and enterprise console. Every order, regardless of
             channel, flows through one engine.
           </p>

@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -76,6 +77,11 @@ export class MarketingSuperAdminController {
   @Post("hero-slides")
   createHeroSlide(@Body() body: Record<string, unknown>) {
     return this.marketing.createHeroSlide(body as never);
+  }
+
+  @Post("hero-slides/clone-published")
+  clonePublishedHero() {
+    return this.marketing.clonePublishedHeroToDraft();
   }
 
   @Patch("hero-slides/:id")
@@ -164,8 +170,8 @@ export class MarketingSuperAdminController {
   }
 
   @Delete("blog/:id")
-  deleteBlog(@Param("id") id: string) {
-    return this.marketing.deleteBlogPost(id);
+  deleteBlog(@Param("id") id: string, @Headers("if-match") ifMatch?: string) {
+    return this.marketing.deleteBlogPost(id, ifMatch);
   }
 
   @Post("blog/:id/publish")

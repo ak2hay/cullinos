@@ -49,6 +49,8 @@ export function parsePhoneValue(
 ): { dial: string; national: string } {
   const digits = digitsOnly(value);
   if (!digits) return { dial: defaultDial, national: '' };
+  // A bare 10-digit number is a national number even when it starts like a dial code (91…, 60…, 97…).
+  if (!value.trim().startsWith('+') && digits.length === 10) return { dial: defaultDial, national: digits };
 
   const sorted = [...DIAL_CODES].sort((a, b) => b.dial.length - a.dial.length);
   for (const opt of sorted) {
@@ -60,6 +62,15 @@ export function parsePhoneValue(
     return { dial: defaultDial, national: digits };
   }
   return { dial: defaultDial, national: digits };
+}
+
+/** Empty is allowed unless `required`. India must be a 10-digit mobile starting 6–9. */
+export function phoneFieldError(value: string, opts?: { required?: boolean }): string | null {
+  const { dial, national } = parsePhoneValue(value);
+  if (!national) return opts?.required ? 'Enter your phone number' : null;
+  if (dial === '91' && !/^[6-9]\d{9}$/.test(national)) return 'Enter a 10-digit mobile number';
+  if (dial !== '91' && (national.length < 6 || national.length > 15)) return 'Enter a valid phone number';
+  return null;
 }
 
 /** Compose E.164-style string with leading +. */
@@ -82,6 +93,8 @@ export interface PhoneFieldProps {
   className?: string;
   /** Digits-only dial code without +, default "91". */
   defaultDialCode?: string;
+  /** Short controls with a visually hidden label, for dense toolbars. */
+  compact?: boolean;
 }
 
 export function PhoneField({
@@ -95,6 +108,7 @@ export function PhoneField({
   placeholder = '9876543210',
   className,
   defaultDialCode = DEFAULT_DIAL_CODE,
+  compact = false,
 }: PhoneFieldProps) {
   const inputId = useFieldId(label, id);
   const { dial, national } = useMemo(
@@ -102,19 +116,40 @@ export function PhoneField({
     [value, defaultDialCode],
   );
 
+  // shortcut: caret jumps to the end on mid-number edits of a grouped +91 number; track selection if users complain.
+  const displayNational =
+    dial === '91' && national.length > 5 ? `${national.slice(0, 5)} ${national.slice(5)}` : national;
+
   function emit(nextDial: string, nextNational: string) {
-    onChange(composePhone(nextDial, nextNational));
+    const digits = digitsOnly(nextNational);
+    onChange(composePhone(nextDial, nextDial === '91' ? digits.slice(0, 10) : digits));
   }
 
+  const lengthError =
+    error ??
+    (national.length > 0 ? (phoneFieldError(value) ?? undefined) : undefined);
+
   return (
-    <Field label={label} htmlFor={inputId} error={error} className={className}>
-      <div className="flex w-full min-w-0 items-stretch gap-2">
-        <div className="relative w-[7.5rem] max-w-[7.5rem] flex-none shrink-0">
+    <Field
+      label={label}
+      htmlFor={inputId}
+      error={lengthError}
+      required={required}
+      className={cn(compact && 'space-y-0 [&>label]:sr-only', className)}
+    >
+      <div className={cn('flex w-full min-w-0 items-stretch', compact ? 'gap-1.5' : 'gap-2')}>
+        <div
+          className={cn(
+            'relative flex-none shrink-0',
+            compact ? 'w-[5.75rem] max-w-[5.75rem]' : 'w-[7.5rem] max-w-[7.5rem]',
+          )}
+        >
           <select
             aria-label={`${label} country code`}
             className={cn(
-              'h-11 w-full appearance-none overflow-hidden rounded-lg border border-border bg-bg-card pl-2 pr-7 text-sm text-text-primary outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20',
-              error && 'border-status-error',
+              'w-full appearance-none overflow-hidden rounded-lg border border-border bg-bg-card pl-2 pr-7 text-text-primary outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20',
+              compact ? 'h-8 text-xs' : 'h-11 text-sm',
+              lengthError && 'border-status-error',
             )}
             value={dial}
             disabled={disabled}
@@ -157,16 +192,17 @@ export function PhoneField({
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            maxLength={15}
+            maxLength={dial === '91' ? Math.max(11, displayNational.length) : 15}
             required={required}
             disabled={disabled}
             placeholder={placeholder}
             className={cn(
-              'h-11 w-full min-w-0 rounded-lg border border-border bg-bg-card pl-10 pr-3 text-sm text-text-primary outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20',
-              error && 'border-status-error',
+              'w-full min-w-0 rounded-lg border border-border bg-bg-card pl-10 pr-3 text-text-primary outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20',
+              compact ? 'h-8 text-xs' : 'h-11 text-sm',
+              lengthError && 'border-status-error',
             )}
-            value={national}
-            onChange={(e) => emit(dial, e.target.value.replace(/\D/g, ''))}
+            value={displayNational}
+            onChange={(e) => emit(dial, e.target.value)}
           />
         </div>
       </div>

@@ -12,6 +12,9 @@ export function RegisterPage() {
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
+  const [gstin, setGstin] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +51,9 @@ export function RegisterPage() {
         ownerName,
         ownerEmail,
         ownerPhone,
+        city: city.trim() || undefined,
+        address: address.trim() || undefined,
+        gstin: gstin.trim() || undefined,
         captchaToken: captchaToken || undefined,
       });
       const deliveryNote =
@@ -61,6 +67,9 @@ export function RegisterPage() {
       setOwnerName('');
       setOwnerEmail('');
       setOwnerPhone('');
+      setCity('');
+      setAddress('');
+      setGstin('');
       setCaptchaToken('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -120,6 +129,14 @@ export function RegisterPage() {
             value={ownerPhone}
             error={fieldErrors.ownerPhone}
             onChange={setOwnerPhone}
+          />
+          <Input label="City" value={city} onChange={(e) => setCity(e.target.value)} />
+          <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <Input
+            label="GSTIN"
+            value={gstin}
+            onChange={(e) => setGstin(e.target.value.toUpperCase())}
+            placeholder="27AAAAA0000A1Z5"
           />
           <div>
             <label className="flex items-start gap-2 text-sm text-text-secondary">

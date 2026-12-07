@@ -7,7 +7,7 @@ function makePlan(overrides: Record<string, unknown> = {}) {
     slug: "starter",
     name: "Starter",
     description: "Starter plan",
-    priceMonthly: 1499,
+    priceMonthly: 499,
     razorpayPlanIdMonthly: "plan_stale",
     ...overrides,
   };
@@ -219,8 +219,8 @@ describe("SaasBillingService plan visibility", () => {
             slug: "starter",
             name: "Starter",
             description: null,
-            priceMonthly: 1499,
-            priceYearly: 14999,
+            priceMonthly: 499,
+            priceYearly: 4999,
             maxOutlets: 1,
             maxTerminals: 2,
             maxUsers: 5,
@@ -238,7 +238,29 @@ describe("SaasBillingService plan visibility", () => {
     );
     expect(plans).toHaveLength(1);
     expect(plans[0].slug).toBe("starter");
-    expect(plans[0].priceMonthly).toBe(1499);
+    expect(plans[0].priceMonthly).toBe(499);
+  });
+
+  it("omits a public plan that is not in the catalog", async () => {
+    const row = (slug: string, priceMonthly: number) => ({
+      id: slug,
+      slug,
+      name: slug,
+      description: null,
+      priceMonthly,
+      priceYearly: priceMonthly * 10,
+      maxOutlets: 1,
+      maxTerminals: 1,
+      maxUsers: 1,
+    });
+    const prisma = {
+      plan: {
+        findMany: vi.fn().mockResolvedValue([row("special", 499), row("starter", 499)]),
+      },
+    };
+    const service = new SaasBillingService(prisma as never, {} as never);
+    const plans = await service.listActivePlans();
+    expect(plans.map((p) => p.slug)).toEqual(["starter"]);
   });
 
   it("activatePlan rejects private plans", async () => {
@@ -316,6 +338,26 @@ describe("SaasBillingService plan visibility", () => {
 
   it("collectPayment rejects a zero-priced plan instead of creating a Razorpay plan", async () => {
     const plan = makePlan({ slug: "enterprise", name: "Enterprise", priceMonthly: 0, razorpayPlanIdMonthly: null });
+    const prisma = {
+      organization: { findUnique: vi.fn().mockResolvedValue(makeOrg({ razorpayCustomerId: "cust_ok" })) },
+      subscription: { findFirst: vi.fn().mockResolvedValue(makeSubscription({ plan })), update: vi.fn() },
+      plan: { update: vi.fn() },
+    };
+    const razorpay = {
+      requireConfigured: vi.fn(),
+      fetchCustomer: vi.fn().mockResolvedValue({ id: "cust_ok" }),
+      createPlan: vi.fn(),
+      createSubscription: vi.fn(),
+    };
+    const service = new SaasBillingService(prisma as never, razorpay as never);
+
+    await expect(service.collectPayment("org_1")).rejects.toMatchObject({ status: 400 });
+    expect(razorpay.createPlan).not.toHaveBeenCalled();
+    expect(razorpay.createSubscription).not.toHaveBeenCalled();
+  });
+
+  it("collectPayment rejects a contact-sales plan even when its DB row has a stale price", async () => {
+    const plan = makePlan({ slug: "enterprise", name: "Enterprise", priceMonthly: 19999, razorpayPlanIdMonthly: null });
     const prisma = {
       organization: { findUnique: vi.fn().mockResolvedValue(makeOrg({ razorpayCustomerId: "cust_ok" })) },
       subscription: { findFirst: vi.fn().mockResolvedValue(makeSubscription({ plan })), update: vi.fn() },

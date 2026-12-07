@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import type { JwtPayload } from "@cullinos/auth";
 import { CurrentUser, OrgId } from "../../common/decorators";
 import { RequirePermissions } from "../../common/decorators/permissions.decorator";
@@ -43,6 +43,27 @@ export class CustomersController {
     @Body() body: Record<string, unknown>,
   ) {
     return this.service.create(orgId, body as never, user.sub);
+  }
+
+  @Post("merge-duplicates")
+  @RequirePermissions("customer:update")
+  mergeDuplicates(
+    @OrgId() orgId: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() body: { apply?: boolean },
+  ) {
+    return this.service.mergeDuplicates(orgId, body?.apply === true, user.sub);
+  }
+
+  @Post(":id/merge")
+  @RequirePermissions("customer:update")
+  mergeInto(
+    @OrgId() orgId: string,
+    @CurrentUser() user: JwtPayload,
+    @Param("id") id: string,
+    @Body() body: { mergeId?: string },
+  ) {
+    return this.service.mergeInto(orgId, id, body?.mergeId ?? "", user.sub);
   }
 
   @Patch(":id")

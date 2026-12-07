@@ -1,4 +1,11 @@
 import Link from 'next/link';
+import { createMetadata } from '@/lib/metadata';
+
+// No robots here: Next already emits noindex on not-found responses.
+export const metadata = createMetadata({
+  title: 'Page not found',
+  description: 'That link may be outdated or the page moved.',
+});
 
 export default function NotFound() {
   return (

@@ -2,6 +2,13 @@ import { createSessionRefresher, resolveViteApiBase, revokeSessionCookie } from 
 import type { ApiError } from '@cullinos/shared';
 import { useAuthStore, type SuperAdminUser } from '../stores/auth';
 import type { PlatformPermission, PlatformRole } from './permissions';
+import {
+  askJustification,
+  askStepUp,
+  cachedStepUpToken,
+  clearStepUpToken,
+  showApprovalNotice,
+} from './governance';
 
 const API_BASE = resolveViteApiBase({
   viteApiUrl: import.meta.env.VITE_API_URL,
@@ -72,6 +79,29 @@ async function parseError(response: Response): Promise<ApiRequestError> {
   }
 }
 
+/** Thrown when the API parked the request for maker-checker approval (HTTP 202). */
+export class ApprovalPendingError extends ApiRequestError {
+  constructor(
+    message: string,
+    public approval: { id: string; ref: string; status: string; title: string },
+  ) {
+    super(message, 'APPROVAL_PENDING', 202);
+    this.name = 'ApprovalPendingError';
+  }
+}
+
+type ApprovalParked = {
+  approvalRequired: true;
+  approvalRequest: { id: string; ref: string; status: string; title: string };
+  message: string;
+};
+
+function withHeader(options: RequestInit, name: string, value: string): RequestInit {
+  const headers = new Headers(options.headers);
+  headers.set(name, value);
+  return { ...options, headers };
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -82,11 +112,13 @@ export async function apiRequest<T>(
   headers.set('Content-Type', 'application/json');
   headers.set('X-Cullinos-Portal', PORTAL_ID);
 
+  const sentToken = authenticated ? useAuthStore.getState().accessToken : null;
   if (authenticated) {
-    const token = useAuthStore.getState().accessToken;
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
+    if (sentToken) {
+      headers.set('Authorization', `Bearer ${sentToken}`);
     }
+    const stepUp = cachedStepUpToken();
+    if (stepUp && !headers.has('X-Step-Up-Token')) headers.set('X-Step-Up-Token', stepUp);
   }
 
   const response = await fetch(`${API_BASE}${path}`, {
@@ -97,11 +129,30 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const err = await parseError(response);
-    if (err.status === 401 && authenticated && useAuthStore.getState().accessToken) {
-      if (!retried && (await refreshSession())) {
-        return apiRequest<T>(path, options, authenticated, true);
+    if (err.status === 401 && sentToken) {
+      const currentToken = useAuthStore.getState().accessToken;
+      if (currentToken !== sentToken) {
+        // Token changed mid-flight (new login or concurrent refresh): this 401 is stale, never log the new session out.
+        if (currentToken && !retried) return apiRequest<T>(path, options, authenticated, true);
+      } else {
+        if (!retried && (await refreshSession())) {
+          return apiRequest<T>(path, options, authenticated, true);
+        }
+        useAuthStore.getState().logout();
       }
-      useAuthStore.getState().logout();
+    }
+    if (authenticated && err.code === 'APPROVAL_JUSTIFICATION_REQUIRED') {
+      const answer = await askJustification(err.message);
+      if (!answer) throw new ApiRequestError('Cancelled — no justification given', 'CANCELLED', 400);
+      let next = withHeader(options, 'X-Approval-Justification', encodeURIComponent(answer.justification));
+      if (answer.ticketId) next = withHeader(next, 'X-Ticket-Id', answer.ticketId);
+      return apiRequest<T>(path, next, authenticated, retried);
+    }
+    if (authenticated && err.code === 'STEP_UP_REQUIRED' && !new Headers(options.headers).has('X-Step-Up-Token')) {
+      clearStepUpToken();
+      const token = await askStepUp(err.message);
+      if (!token) throw new ApiRequestError('Cancelled — identity not confirmed', 'CANCELLED', 403);
+      return apiRequest<T>(path, withHeader(options, 'X-Step-Up-Token', token), authenticated, retried);
     }
     throw err;
   }
@@ -110,7 +161,31 @@ export async function apiRequest<T>(
     return undefined as T;
   }
 
-  return response.json() as Promise<T>;
+  const data = (await response.json()) as T;
+  if (response.status === 202 && (data as Partial<ApprovalParked>)?.approvalRequired) {
+    const parked = data as unknown as ApprovalParked;
+    showApprovalNotice({ ...parked.approvalRequest, message: parked.message });
+    throw new ApprovalPendingError(parked.message, parked.approvalRequest);
+  }
+  return data;
+}
+
+/** Re-sends an approved request exactly as approved, bound by X-Approval-Id. */
+export async function executeApprovedRequest(approvalId: string) {
+  const replay = await apiRequest<{ method: string; path: string; query: Record<string, unknown>; body: unknown }>(
+    `/super-admin/approvals/${approvalId}/replay`,
+  );
+  const qs = new URLSearchParams(
+    Object.entries(replay.query ?? {}).flatMap(([k, v]) =>
+      Array.isArray(v) ? v.map((x) => [k, String(x)]) : v === undefined ? [] : [[k, String(v)]],
+    ),
+  ).toString();
+  const hasBody = replay.body !== null && replay.body !== undefined && replay.method !== 'GET';
+  return apiRequest<unknown>(`${replay.path}${qs ? `?${qs}` : ''}`, {
+    method: replay.method,
+    headers: { 'X-Approval-Id': approvalId },
+    ...(hasBody ? { body: JSON.stringify(replay.body) } : {}),
+  });
 }
 
 /** Resolve relative upload URLs (e.g. `/cms/...`) against the API host. */
@@ -190,6 +265,10 @@ export interface PlatformTeamMember {
   mustChangePassword: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+  employeeCode?: string | null;
+  title?: string | null;
+  team?: { id: string; name: string } | null;
+  department?: { id: string; name: string } | null;
 }
 
 export interface PlatformRoleInfo {
@@ -199,7 +278,7 @@ export interface PlatformRoleInfo {
 }
 
 export interface TemporaryCredentials {
-  temporaryPassword: string;
+  temporaryPassword?: string;
   emailSent: boolean;
   loginUrl: string;
 }
@@ -223,11 +302,13 @@ export interface Tenant {
   mrrContribution?: number;
   subscriptionStatus: string | null;
   trialEndsAt: string | null;
-  graceUntil?: string | null;
   currentPeriodEnd?: string | null;
+  autoRenew?: boolean;
+  graceUntil?: string | null;
   checkoutUrl: string | null;
   razorpaySubId: string | null;
   lastRazorpayPaymentId?: string | null;
+  isComplimentary?: boolean;
   outletCount: number;
   userCount: number;
   createdAt: string;
@@ -236,6 +317,20 @@ export interface Tenant {
 export interface TenantListResponse {
   data: Tenant[];
   meta: { total: number; page: number; limit: number; hasMore: boolean };
+}
+
+export interface TenantSummary {
+  total: number;
+  active: number;
+  trial: number;
+  suspended: number;
+  cancelled: number;
+  deleted: number;
+  outlets: number;
+  users: number;
+  newThisMonth: number;
+  totalAtMonthStart: number;
+  usersAtMonthStart: number;
 }
 
 export interface TenantDetail {
@@ -273,6 +368,8 @@ export interface TenantDetail {
     razorpaySubId: string | null;
     razorpayShortUrl: string | null;
     lastRazorpayPaymentId: string | null;
+    isComplimentary?: boolean;
+    compTicketId?: string | null;
     entitlements: Array<{ module: string; enabled: boolean }>;
   } | null;
   recentAudit: Array<{
@@ -382,6 +479,9 @@ export interface ImpersonationResponse {
   expiresIn?: number;
   adminUrl: string;
   handoffCode?: string;
+  accessLevel?: 'read_only' | 'full';
+  ticketId?: string;
+  grantExpiresAt?: string;
   organization: { id: string; name: string; slug: string };
   user: {
     id: string;
@@ -493,7 +593,17 @@ export const superAdminApi = {
 
   listTeamRoles: () => apiRequest<PlatformRoleInfo[]>('/super-admin/team/roles'),
 
-  inviteTeamMember: (payload: { email: string; name: string; platformRole: PlatformRole }) =>
+  inviteTeamMember: (payload: {
+    email: string;
+    name: string;
+    platformRole: PlatformRole;
+    title?: string;
+    departmentId?: string;
+    teamId?: string;
+    managerUserId?: string;
+    region?: string;
+    location?: string;
+  }) =>
     apiRequest<TemporaryCredentials & { member: PlatformTeamMember }>('/super-admin/team', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -520,6 +630,18 @@ export const superAdminApi = {
       { method: 'POST', body: JSON.stringify({}) },
     ),
 
+  resendTeamInvite: (id: string) =>
+    apiRequest<TemporaryCredentials & { userId: string; email: string }>(
+      `/super-admin/team/${id}/resend-invite`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+
+  updateTeamMember: (id: string, payload: { name?: string; email?: string; phone?: string | null }) =>
+    apiRequest<PlatformTeamMember>(`/super-admin/team/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
   analyticsOverview: (range: AnalyticsRange = '30d') =>
     apiRequest<AnalyticsOverview>(`/super-admin/analytics/overview?range=${range}`),
 
@@ -531,6 +653,8 @@ export const superAdminApi = {
     apiRequest<TenantListResponse>(
       `/super-admin/organizations?${orgQuery({ page, limit, ...filters })}`,
     ),
+
+  organizationSummary: () => apiRequest<TenantSummary>('/super-admin/organizations/summary'),
 
   getOrganization: (id: string) =>
     apiRequest<TenantDetail>(`/super-admin/organizations/${id}`),
@@ -627,7 +751,7 @@ export const superAdminApi = {
     apiRequest<{
       userId: string;
       email: string;
-      temporaryPassword: string;
+      temporaryPassword?: string;
       emailSent: boolean;
       adminUrl: string;
     }>(`/super-admin/organizations/${orgId}/users/${userId}/reset-password`, {
@@ -647,10 +771,34 @@ export const superAdminApi = {
       { method: 'PATCH' },
     ),
 
-  impersonateOrganization: (id: string, reason?: string) =>
+  /** Opens a support session backed by an active, approved access grant. */
+  impersonateOrganization: (id: string, grantId: string) =>
+    apiRequest<ImpersonationResponse>(`/super-admin/organizations/${id}/impersonate`, {
+      method: 'POST',
+      body: JSON.stringify({ grantId }),
+    }),
+
+  openAsTenant: (id: string, reason?: string) =>
     apiRequest<ImpersonationResponse>(`/super-admin/organizations/${id}/impersonate`, {
       method: 'POST',
       body: JSON.stringify(reason?.trim() ? { reason: reason.trim() } : {}),
+    }),
+
+  setEntitlement: (id: string, module: string, enabled: boolean) =>
+    apiRequest<{ module: string; enabled: boolean }>(`/super-admin/organizations/${id}/entitlements`, {
+      method: 'PATCH',
+      body: JSON.stringify({ module, enabled }),
+    }),
+
+  archiveOutlet: (orgId: string, outletId: string) =>
+    apiRequest<{ id: string; status: string }>(
+      `/super-admin/organizations/${orgId}/outlets/${outletId}/archive`,
+      { method: 'PATCH' },
+    ),
+
+  deleteOutlet: (orgId: string, outletId: string) =>
+    apiRequest<{ deleted: boolean }>(`/super-admin/organizations/${orgId}/outlets/${outletId}`, {
+      method: 'DELETE',
     }),
 
   listAuditLogs: (
@@ -715,6 +863,21 @@ export const superAdminApi = {
 
   activateOrganization: (id: string) =>
     apiRequest(`/super-admin/organizations/${id}/activate`, { method: 'PATCH' }),
+
+  setTrialEnd: (id: string, payload: { trialEndsAt: string; ticketId: string; note?: string }) =>
+    apiRequest<{ organizationId: string; trialEndsAt: string; status: 'trial' }>(
+      `/super-admin/organizations/${id}/trial`,
+      { method: 'PATCH', body: JSON.stringify(payload) },
+    ),
+
+  activateComplimentarySubscription: (
+    id: string,
+    payload: { planId: string; periodEnd: string; ticketId: string; reason: string },
+  ) =>
+    apiRequest<{ id: string; status: string; currentPeriodEnd: string | null }>(
+      `/super-admin/organizations/${id}/subscription/complimentary`,
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
 
   manageSubscription: (id: string, payload: ManageSubscriptionPayload) =>
     apiRequest(`/super-admin/organizations/${id}/subscription`, {
@@ -795,16 +958,21 @@ export const superAdminApi = {
     planSlug: string;
     ownerEmail: string;
     ownerName?: string;
+    ownerPhone: string;
+    city?: string;
+    address?: string;
+    gstin?: string;
     outletName?: string;
     businessType?: string;
     restaurantSize?: string | null;
+    trialEndsAt?: string;
   }) =>
     apiRequest<{
       organizationId: string;
       organizationSlug: string;
       ownerEmail: string;
       adminUrl: string;
-      temporaryPassword: string;
+      temporaryPassword?: string;
       emailSent: boolean;
     }>('/super-admin/organizations', {
       method: 'POST',
@@ -895,6 +1063,17 @@ export const superAdminApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  savePromoDraft: (payload: { subject: string; body: string; ownerUserIds?: string[] }) =>
+    apiRequest('/super-admin/promo/campaigns/draft', { method: 'POST', body: JSON.stringify(payload) }),
+
+  schedulePromoCampaign: (payload: {
+    subject: string;
+    body: string;
+    ownerUserIds?: string[];
+    scheduledAt: string;
+  }) =>
+    apiRequest('/super-admin/promo/campaigns/schedule', { method: 'POST', body: JSON.stringify(payload) }),
 
   listGuestBanners: () =>
     apiRequest<GuestBannerRow[]>('/super-admin/guest-marketing/banners'),
@@ -1285,6 +1464,11 @@ export const RKYVES_BRAND = {
 export const APP_OPS_URL = (
   import.meta.env.VITE_APP_OPS_URL?.trim() ||
   (import.meta.env.PROD ? 'https://app.cullinos.com' : 'http://localhost:5184')
+).replace(/\/$/, '');
+
+export const SUPPORT_PORTAL_URL = (
+  import.meta.env.VITE_SUPPORT_URL?.trim() ||
+  (import.meta.env.PROD ? 'https://support.cullinos.com' : 'http://localhost:5185')
 ).replace(/\/$/, '');
 
 export const ADMIN_APP_URL = (

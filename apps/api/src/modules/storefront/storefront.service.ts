@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { outletUsesTables } from "@cullinos/shared";
 import {
   computeOpenNow,
   normalizeOpeningHours,
@@ -6,6 +7,7 @@ import {
   type DayHours,
 } from "../../common/opening-hours.util";
 import { PrismaService } from "../../prisma/prisma.service";
+import { guestOrderModes } from "../guest/marketplace.service";
 import { MenuService } from "../menu/menu.service";
 
 const POPULAR_WINDOW_DAYS = 30;
@@ -70,9 +72,19 @@ export class StorefrontService {
 
   async resolveActiveOutlet(orgSlug: string, outletSlug: string) {
     const organization = await this.prisma.organization.findFirst({
-      where: { slug: orgSlug, status: { in: ["active", "trial"] } },
+      where: { slug: orgSlug, deletedAt: null },
+      include: { settings: { select: { settings: true } } },
     });
     if (!organization) throw new NotFoundException("Organization not found");
+    if (organization.status === "suspended" || organization.status === "cancelled") {
+      throw new BadRequestException({
+        code: "organization_suspended",
+        message: "This restaurant is not accepting orders right now",
+      });
+    }
+    if (organization.status !== "active" && organization.status !== "trial") {
+      throw new NotFoundException("Organization not found");
+    }
 
     const outlet = await this.prisma.outlet.findFirst({
       where: {
@@ -141,6 +153,11 @@ export class StorefrontService {
       !Array.isArray(outlet.settings.settings)
         ? (outlet.settings.settings as Record<string, unknown>)
         : {};
+    const rawOrgSettings = organization.settings?.settings;
+    const orgSettings =
+      rawOrgSettings && typeof rawOrgSettings === "object" && !Array.isArray(rawOrgSettings)
+        ? (rawOrgSettings as Record<string, unknown>)
+        : {};
     const timeZone =
       typeof organization.timezone === "string" && organization.timezone
         ? organization.timezone
@@ -163,7 +180,8 @@ export class StorefrontService {
       todayHours: todayHours(outletSettings.openingHours, now, timeZone),
       popularItemIds: pickPopularItemIds(ranked.map((r) => r.id), menu.items),
       bestsellerItemIds: pickBestsellerIds(ranked, menu.items),
-      orderModes: ["dine-in", "online"],
+      orderModes: guestOrderModes(organization.businessType, orgSettings, outletSettings),
+      tablesEnabled: outletUsesTables(organization.businessType, outletSettings),
       menu,
     };
   }

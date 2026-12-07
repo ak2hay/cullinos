@@ -63,8 +63,8 @@ export const MARKETING_PLANS: MarketingPlan[] = [
     key: 'STARTER',
     name: 'Starter',
     description: 'POS, Billing, KOT, Basic reports',
-    priceMonthly: 149900,
-    priceYearly: 1499900,
+    priceMonthly: 49900,
+    priceYearly: 499900,
     maxOutlets: 1,
     maxUsers: 5,
     maxTerminals: 2,
@@ -75,8 +75,8 @@ export const MARKETING_PLANS: MarketingPlan[] = [
     key: 'QSR',
     name: 'QSR / Food SMB',
     description: 'Cafes, food trucks, counter-service — POS, QR, pickup queue, loyalty',
-    priceMonthly: 249900,
-    priceYearly: 2499900,
+    priceMonthly: 99900,
+    priceYearly: 999900,
     maxOutlets: 1,
     maxUsers: 8,
     maxTerminals: 3,
@@ -87,8 +87,8 @@ export const MARKETING_PLANS: MarketingPlan[] = [
     key: 'PROFESSIONAL',
     name: 'Professional',
     description: 'Full restaurant operations',
-    priceMonthly: 499900,
-    priceYearly: 4999900,
+    priceMonthly: 149900,
+    priceYearly: 1499900,
     maxOutlets: 3,
     maxUsers: 20,
     maxTerminals: 10,
@@ -190,14 +190,14 @@ export const PRODUCT_MODULES = [
   },
   {
     title: 'Enterprise Console',
-    description: 'Multi-outlet management with consolidated analytics, franchise, and aggregators.',
+    description: 'Multi-outlet management with consolidated analytics and franchise tools.',
     icon: 'enterprise',
   },
 ] as const;
 
 export const TRUST_PILLARS = [
   { title: 'GST-ready billing', description: 'CGST, SGST, and IGST built into every bill.' },
-  { title: 'Every order channel', description: 'POS, Waiter, QR, Guest app, and aggregators — one kitchen.' },
+  { title: 'One kitchen, every channel', description: 'POS, Waiter, QR and Guest app — one kitchen. Delivery apps coming soon.' },
   { title: 'Scales with you', description: 'From one outlet to hotel chains — same platform.' },
 ] as const;
 
@@ -306,9 +306,9 @@ export const FEATURE_SECTIONS = [
         status: 'available' as const,
       },
       {
-        name: 'Delivery & Aggregators',
+        name: 'Delivery-app orders',
         description: 'Manage delivery orders plus Swiggy / Zomato connect and settlements.',
-        status: 'available' as const,
+        status: 'coming_soon' as const,
       },
       {
         name: 'Guest App Marketing',
@@ -459,7 +459,7 @@ export const CULLINOS_ELEVATOR_PITCH = {
     },
     {
       title: 'Every order channel',
-      description: 'Cashier, waiter, QR menu, Guest app, and aggregators all reach your kitchen.',
+      description: 'Cashier, waiter, QR menu and Guest app all reach your kitchen.',
       icon: 'channels',
     },
     {
@@ -486,7 +486,7 @@ export const HOW_IT_WORKS_STEPS = [
   {
     step: 3,
     title: 'Kitchen stays in sync',
-    description: 'Orders appear on KDS instantly — from floor, web, app, or aggregators.',
+    description: 'Orders appear on KDS instantly — from the floor, POS or QR table orders.',
     icon: 'kitchen',
   },
   {
@@ -548,7 +548,7 @@ export const APP_SHOWCASE_ITEMS = [
   },
   {
     title: 'Enterprise Console',
-    benefit: 'Compare outlets, aggregators, and franchises from one screen.',
+    benefit: 'Compare outlets and franchises from one screen.',
     imageKey: 'mockupEnterprise' as MarketingImageKey,
     href: '/features#enterprise',
   },

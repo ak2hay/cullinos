@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { canAccessPortalMode } from '@cullinos/shared';
+import { canAccessPortalMode, PERMISSIONS } from '@cullinos/shared';
 import { ThemeToggle } from '@cullinos/ui';
 import { resolvePublicImageSrc } from '@/components/ImageUploadField';
 import { useAuthStore } from '@/stores/auth';
@@ -59,6 +59,8 @@ export function UserMenu({ showModeSwitch = false }: { showModeSwitch?: boolean 
   const user = useAuthStore((s) => s.user);
   const impersonation = useAuthStore((s) => s.impersonation);
   const permissions = useAuthStore((s) => s.permissions);
+  const canSupport =
+    permissions.includes(PERMISSIONS.ORG_READ) || permissions.includes(PERMISSIONS.SETTINGS_READ);
   const logout = useAuthStore((s) => s.logout);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -138,6 +140,11 @@ export function UserMenu({ showModeSwitch = false }: { showModeSwitch?: boolean 
                 onClick={() => setOpen(false)}
               >
                 Change password
+              </Link>
+            ) : null}
+            {!impersonation && canSupport ? (
+              <Link role="menuitem" to="/support" className={itemClass} onClick={() => setOpen(false)}>
+                Help &amp; support
               </Link>
             ) : null}
             <button

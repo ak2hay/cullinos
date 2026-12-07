@@ -1,5 +1,5 @@
 import { resolveViteApiBase, type ApiError } from '@cullinos/shared';
-import { parsePhoneValue } from '@cullinos/ui';
+import { phoneFieldError } from '@cullinos/ui';
 
 const API_BASE = resolveViteApiBase({
   viteApiUrl: import.meta.env.VITE_API_URL,
@@ -69,6 +69,7 @@ export interface MenuVariant {
   name: string;
   /** Paise */
   price: number;
+  stockMultiplier?: number | string | null;
 }
 
 export interface MenuItem {
@@ -115,6 +116,13 @@ export interface StorefrontBootstrap {
   popularItemIds?: string[];
   /** Top sellers with real volume; only these get the "Bestseller" badge. */
   bestsellerItemIds?: string[];
+  orderModes?: {
+    dineIn: boolean;
+    takeaway: boolean;
+    delivery: boolean;
+  };
+  /** false when the outlet runs a counter with tokens instead of table QR codes */
+  tablesEnabled?: boolean;
   menu: {
     outletId: string;
     categories: MenuCategory[];
@@ -153,11 +161,7 @@ export interface AppConfig {
 }
 
 export function phoneError(value: string): string | null {
-  const { dial, national } = parsePhoneValue(value);
-  if (!national) return 'Enter your phone number';
-  if (dial === '91' && national.length !== 10) return 'Enter a 10-digit mobile number';
-  if (national.length < 6 || national.length > 15) return 'Enter a valid phone number';
-  return null;
+  return phoneFieldError(value, { required: true });
 }
 
 export const orderApi = {

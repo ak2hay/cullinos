@@ -3,6 +3,7 @@ import path from 'path';
 import matter from 'gray-matter';
 import { normalizeBlogDate } from '@/lib/blog-date';
 import { MARKETING_API_BASE } from '@/lib/marketing-content';
+import { getSeoDraft, listSeoDrafts } from '@/lib/seo-drafts';
 
 const contentDirectory = path.join(process.cwd(), 'content/blog');
 const API_FETCH_TIMEOUT_MS = 5_000;
@@ -102,13 +103,39 @@ async function fetchCmsBlogPost(slug: string): Promise<BlogPost | undefined> {
   }
 }
 
+function seoBlogPosts(): BlogPost[] {
+  return listSeoDrafts()
+    .filter((draft) => draft.url.startsWith('/blog/'))
+    .map((draft) => ({
+      slug: draft.url.slice('/blog/'.length),
+      title: draft.h1 || draft.title,
+      date: '2026-10-21',
+      excerpt: draft.description,
+      content: draft.body,
+    }));
+}
+
 export async function getBlogPosts(): Promise<BlogPost[]> {
-  const cmsPosts = await fetchCmsBlogPosts();
-  if (cmsPosts.length) return cmsPosts;
-  return getLocalBlogPosts();
+  const bySlug = new Map<string, BlogPost>();
+  for (const post of getLocalBlogPosts()) bySlug.set(post.slug, post);
+  for (const post of seoBlogPosts()) bySlug.set(post.slug, post);
+  for (const post of await fetchCmsBlogPosts()) {
+    if (!bySlug.has(post.slug)) bySlug.set(post.slug, post);
+  }
+  return [...bySlug.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function getBlogPost(slug: string): Promise<BlogPost | undefined> {
+  const draft = getSeoDraft(`/blog/${slug}`);
+  if (draft) {
+    return {
+      slug,
+      title: draft.h1 || draft.title,
+      date: '2026-10-21',
+      excerpt: draft.description,
+      content: draft.body,
+    };
+  }
   const cmsPost = await fetchCmsBlogPost(slug);
   if (cmsPost) return cmsPost;
   return getLocalBlogPosts().find((post) => post.slug === slug);

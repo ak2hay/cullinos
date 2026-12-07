@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { hashPassword } from "@cullinos/auth";
-import { resolveTrialDays, trialEndDate } from "@cullinos/shared";
 import { ensureBarStations } from "../../common/kitchen-stations.util";
 import { normalizeStaffPhone } from "../../common/phone.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OrgRolesService } from "./org-roles.service";
+import { resolveTrialEnd } from "./trial.util";
 
 export type ProvisionTenantInput = {
   companyName: string;
@@ -13,6 +13,9 @@ export type ProvisionTenantInput = {
   adminPassword: string;
   adminName?: string;
   adminPhone?: string;
+  city?: string;
+  address?: string;
+  gstin?: string;
   outletName?: string;
   rkyvesClientId?: string;
   status?: "trial" | "active";
@@ -27,6 +30,8 @@ export type ProvisionTenantInput = {
   trialDays?: number;
   /** Platform user who onboarded the tenant (audit actor); absent for self-signup. */
   actorUserId?: string;
+  /** Explicit trial end; wins over `trialDays`. */
+  trialEndsAt?: Date;
 };
 
 @Injectable()
@@ -51,8 +56,7 @@ export class TenantProvisioningService {
       throw new BadRequestException("Admin password must be 8–128 characters");
     }
     const passwordHash = await hashPassword(password);
-    const trialDays = resolveTrialDays(input.trialDays);
-    const trialEnd = trialEndDate(new Date(), trialDays);
+    const trialEnd = resolveTrialEnd(input);
     const orgStatus = input.status ?? "trial";
 
     const org = await this.prisma.organization.create({
@@ -63,6 +67,9 @@ export class TenantProvisioningService {
         status: orgStatus,
         email: input.adminEmail,
         phone: input.adminPhone?.trim() || null,
+        city: input.city?.trim() || null,
+        address: input.address?.trim() || null,
+        gstin: input.gstin?.trim() || null,
         ...(input.businessType
           ? { businessType: input.businessType as never }
           : {}),
@@ -92,6 +99,10 @@ export class TenantProvisioningService {
         name: input.outletName ?? "Main Outlet",
         slug: "main-outlet",
         isDefault: true,
+        phone: input.adminPhone?.trim() || null,
+        city: input.city?.trim() || null,
+        address: input.address?.trim() || null,
+        gstin: input.gstin?.trim() || null,
         settings: { create: { settings: {} } },
       },
     });

@@ -1,8 +1,9 @@
 import { Hero } from '@/components/marketing/Hero';
 import { Section } from '@/components/marketing/Section';
 import { CTABanner } from '@/components/marketing/CTABanner';
+import { BreadcrumbJsonLd } from '@/components/marketing/JsonLd';
 import { PricingTable } from '@/components/marketing/PricingTable';
-import { formatInr, MARKETING_PLANS } from '@cullinos/shared';
+import { formatInr, MARKETING_PLANS, TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { createMetadata } from '@/lib/metadata';
 
 export const metadata = createMetadata({
@@ -14,11 +15,12 @@ export const metadata = createMetadata({
 export default function PricingPage() {
   return (
     <>
+      <BreadcrumbJsonLd trail={[{ name: 'Pricing', path: '/pricing' }]} />
       <Hero
         eyebrow="Pricing"
         title="Restaurant POS pricing, plus GST"
         subtitle="Starter does not include inventory. Talk to us for Enterprise and Hospitality. Every price below is + GST."
-        primaryCta={{ label: 'Start 30-day free trial', href: 'https://admin.cullinos.com/register' }}
+        primaryCta={{ label: TRIAL_CTA_LABEL, href: 'https://admin.cullinos.com/register' }}
         secondaryCta={{ label: 'Contact sales', href: '/contact' }}
       />
       <Section
@@ -32,7 +34,7 @@ export default function PricingPage() {
         description="Enterprise and Hospitality plans include dedicated onboarding, multi-outlet setup, and integration support."
         primaryLabel="Contact sales"
         primaryHref="/contact"
-        secondaryLabel="Start 30-day free trial"
+        secondaryLabel={TRIAL_CTA_LABEL}
         secondaryHref="https://admin.cullinos.com/register"
       />
     </>

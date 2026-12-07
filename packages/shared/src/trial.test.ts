@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TRIAL_DAYS, resolveTrialDays, trialEndDate } from './trial';
+import { DEFAULT_TRIAL_DAYS } from './business-rules';
+import { resolveTrialDays, trialEndDate } from './trial';
 
 describe('trial length', () => {
   it('defaults new tenants to 30 days', () => {

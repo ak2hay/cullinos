@@ -73,7 +73,7 @@ export function RecipesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Recipes"
-        description="Connect each menu item to the inventory it uses. When the item is sold, those ingredients are deducted from the selling outlet's stock."
+        description="Connect each menu item to the inventory it uses. Quantities are for the whole yield. One sale deducts quantity ÷ yield from the selling outlet's stock."
         actions={
           canCreate ? (
             <Button

@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   ALL_COMPARISON_FEATURES,
+  DEFAULT_TRIAL_DAYS,
+  TRIAL_CTA_LABEL,
   FEATURE_LABELS,
   formatInr,
   isContactPricing,
   MARKETING_PLANS,
-  TRIAL_CTA_LABEL,
   yearlySavings,
   type MarketingPlan,
 } from '@cullinos/shared';
@@ -49,10 +50,15 @@ export function PricingTable() {
   }, [cms.pricingCards]);
 
   const [yearly, setYearly] = useState(false);
+  const monthsSaved = Math.min(
+    ...plans
+      .filter((p) => !isContactPricing(p))
+      .map((p) => Math.round(yearlySavings(p) / p.priceMonthly)),
+  );
 
   return (
     <div>
-      <div className="mb-8 flex items-center justify-center gap-3">
+      <div className="mb-3 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => setYearly(false)}
@@ -70,8 +76,16 @@ export function PricingTable() {
           }`}
         >
           Yearly
+          {Number.isFinite(monthsSaved) && monthsSaved > 0 ? (
+            <span className="ml-2 rounded-full bg-status-success/15 px-2 py-0.5 text-xs text-status-success">
+              {monthsSaved} months free
+            </span>
+          ) : null}
         </button>
       </div>
+      <p className="mb-8 text-center text-xs text-text-muted">
+        {DEFAULT_TRIAL_DAYS}-day free trial on self-serve plans. Prices in INR + GST.
+      </p>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-6">
         {plans.map((plan, index) => {
@@ -160,7 +174,7 @@ function PricingCard({
 
   return (
     <article
-      className={`rounded-2xl border p-6 shadow-card ${
+      className={`flex h-full flex-col rounded-2xl border p-6 shadow-card ${
         plan.highlighted
           ? 'border-brand-gold bg-bg-card ring-1 ring-brand-gold/30'
           : 'border-border-light bg-bg-card'

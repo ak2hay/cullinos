@@ -25,6 +25,7 @@ function setup() {
     },
     user: {
       findFirst: vi.fn(async () => targetUser),
+      findMany: vi.fn(async () => [{ id: "user_1" }]),
     },
     impersonationHandoff: { create: handoffCreate },
     auditLog: { create: auditCreate },
@@ -43,6 +44,9 @@ function setup() {
     {} as never,
     auth as never,
     {} as never,
+    { revokeAllForUser: vi.fn(async () => undefined) } as never,
+    { invalidateOrganization: vi.fn() } as never,
+    { disconnectOrganization: vi.fn() } as never,
   );
   return { service, prisma, auth, handoffCreate, auditCreate, orgUpdate };
 }
@@ -51,17 +55,17 @@ describe("SuperAdminService action ticket", () => {
   it("rejects impersonation without a support reason for support staff", async () => {
     const { service, auth } = setup();
     await expect(
-      service.impersonateOrganization("org_1", "staff_1", "short", "support"),
+      service.impersonateOrganization("org_1", "staff_1", undefined, "short", "support"),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      service.impersonateOrganization("org_1", "staff_1", undefined, "support"),
+      service.impersonateOrganization("org_1", "staff_1", undefined, undefined, "support"),
     ).rejects.toThrow(/support reason/);
     expect(auth.issueImpersonationSession).not.toHaveBeenCalled();
   });
 
   it("lets a platform owner impersonate with no ticket and still writes the audit log", async () => {
     const { service, handoffCreate, auditCreate } = setup();
-    const result = await service.impersonateOrganization("org_1", "owner_1", undefined, "owner");
+    const result = await service.impersonateOrganization("org_1", "owner_1", undefined, undefined, "owner");
     expect(result.adminUrl).toContain("impersonationCode=");
     expect(result.user.email).toBe("owner@cafe.test");
     expect(handoffCreate).toHaveBeenCalledWith(
@@ -82,7 +86,7 @@ describe("SuperAdminService action ticket", () => {
 
   it("keeps a provided owner reason on the audit log", async () => {
     const { service, auditCreate } = setup();
-    await service.impersonateOrganization("org_1", "owner_1", "checking a menu bug", "owner");
+    await service.impersonateOrganization("org_1", "owner_1", undefined, "checking a menu bug", "owner");
     expect(auditCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

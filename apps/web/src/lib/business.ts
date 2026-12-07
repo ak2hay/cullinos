@@ -5,6 +5,7 @@ export const BUSINESS_NAP = {
   email: 'cullinos@rkyves.com',
   addressLocality: 'Mumbai',
   addressRegion: 'Maharashtra',
+  brandLine: 'Cullinos, by Rkyves',
   addressCountry: 'IN',
   addressCountryName: 'India',
   /** Keep in sync with Google Business Profile when published. */
@@ -13,6 +14,8 @@ export const BUSINESS_NAP = {
   telephone: '+91 7499249403',
   /** WhatsApp number (chat only). */
   whatsapp: '+91 7666071619',
+  linkedin: 'https://www.linkedin.com/company/145224209/',
+  instagram: 'https://www.instagram.com/rkyves_com/',
 } as const;
 
 const digitsOnly = (value: string) => value.replace(/\D/g, '');
@@ -47,3 +50,4 @@ export function resolvePublicEmail(candidate?: string | null): string {
   if (!value || RETIRED_PUBLIC_EMAILS.has(value.toLowerCase())) return BUSINESS_NAP.email;
   return value;
 }
+export const BUSINESS_SERVICE_AREA = 'Built in India, for restaurants across India';

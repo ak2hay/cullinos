@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ItemOptionsDialog,
   PhoneField,
+  phoneFieldError,
   type ItemOptionsItem,
   type ItemOptionsSelection,
   type PosGridItem,
@@ -34,7 +35,17 @@ import {
 } from '@/lib/api';
 import { formatMoney, formatMoneyExact, generateIdempotencyKey } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
-import { getPosOrderTypes, isBusinessType } from '@cullinos/shared';
+import {
+  findItemByShortCode,
+  getPosOrderTypes,
+  isBusinessType,
+  isPosHoldKey,
+  isPosTypeToSearchKey,
+  matchesPosSearch,
+  posQuickKeyLabel,
+  posQuickKeySlot,
+} from '@cullinos/shared';
+import { AggregatorOrdersPanel } from './AggregatorOrdersPanel';
 import { CartSidebar, type PosCustomer, type PosOrderType } from './CartSidebar';
 import { CategoryTabs } from './CategoryTabs';
 import { HeldOrdersPanel } from './HeldOrdersPanel';
@@ -152,6 +163,9 @@ export function PortalPosPage() {
     modifierIds?: string[];
   } | null>(null);
   const [mobileView, setMobileView] = useState<'menu' | 'cart'>('menu');
+  const handleAddItemRef = useRef<(item: { id: string; name: string; price: number }) => void>(
+    () => {},
+  );
   const redeemAppliedOrderId = useRef<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
   const prevLineCount = useRef(lines.length);
@@ -309,10 +323,19 @@ export function PortalPosPage() {
     const query = search.trim().toLowerCase();
     return items.filter((item) => {
       const matchesCategory = !selectedCategoryId || item.categoryId === selectedCategoryId;
-      const matchesSearch = !query || item.name.toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesPosSearch(item, query);
     });
   }, [menuQuery.data?.items, selectedCategoryId, search]);
+
+  const quickKeyItems = useMemo(() => {
+    const items = menuQuery.data?.items ?? [];
+    return (selectedOutlet?.posQuickKeys ?? [])
+      .map((k) => ({ slot: k.slot, item: items.find((i) => i.id === k.menuItemId) }))
+      .filter(
+        (k): k is { slot: number; item: NonNullable<typeof k.item> } =>
+          Boolean(k.item) && k.item!.isAvailable !== false,
+      );
+  }, [menuQuery.data?.items, selectedOutlet?.posQuickKeys]);
 
   const recentItems = useMemo(() => {
     const items = menuQuery.data?.items ?? [];
@@ -688,11 +711,11 @@ export function PortalPosPage() {
   const lookupMutation = useMutation({
     mutationFn: async () => {
       const q = customerPhone.trim();
-      if (!q) throw new Error('Enter a phone number');
-      const matches = await customersApi.list(q);
-      const exact =
-        matches.find((c) => c.phone?.replace(/\D/g, '').endsWith(q.replace(/\D/g, ''))) ??
-        matches[0];
+      const invalid = phoneFieldError(q, { required: true });
+      if (invalid) throw new Error(invalid);
+      const local = q.replace(/\D/g, '').slice(-10);
+      const matches = await customersApi.list(local);
+      const exact = matches.find((c) => c.phone?.replace(/\D/g, '').slice(-10) === local);
       if (exact) {
         return {
           id: exact.id,
@@ -701,7 +724,7 @@ export function PortalPosPage() {
           loyaltyPoints: exact.loyaltyPoints,
         };
       }
-      const name = customerName.trim() || `Guest ${q.slice(-4)}`;
+      const name = customerName.trim() || `Guest ${local.slice(-4)}`;
       const created = await customersApi.create({ name, phone: q });
       return {
         id: created.id,
@@ -818,8 +841,16 @@ export function PortalPosPage() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing) return;
       const target = e.target as HTMLElement;
-      const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
+      const isInput =
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable;
+      const isSearch = target === searchRef.current;
+      const modalOpen =
+        Boolean(optionsItem) || Boolean(document.querySelector('[role="dialog"], [aria-modal="true"]'));
 
       if (e.key === '/' && !isInput) {
         e.preventDefault();
@@ -827,14 +858,49 @@ export function PortalPosPage() {
         return;
       }
 
+      const slot = posQuickKeySlot(e);
+      if (slot != null && !optionsItem) {
+        const bound = quickKeyItems.find((k) => k.slot === slot);
+        if (bound) {
+          e.preventDefault();
+          handleAddItemRef.current(bound.item);
+        }
+        return;
+      }
+
+      if (isPosHoldKey(e) && !modalOpen) {
+        e.preventDefault();
+        handleHold();
+        return;
+      }
+
+      if (!isInput && !modalOpen && isPosTypeToSearchKey(e)) {
+        e.preventDefault();
+        setSearch((prev) => prev + e.key);
+        searchRef.current?.focus();
+        return;
+      }
+
+      if (!isInput && !modalOpen && e.key === 'Backspace' && searchRef.current?.value) {
+        e.preventDefault();
+        setSearch((prev) => prev.slice(0, -1));
+        searchRef.current.focus();
+        return;
+      }
+
+      if (isSearch && e.key === 'Escape') {
+        e.preventDefault();
+        if (searchRef.current?.value) setSearch('');
+        else searchRef.current?.blur();
+        return;
+      }
+
       if (isInput && e.key !== 'Escape') return;
+      if (modalOpen) return;
 
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         handleCash();
-      } else if (e.key.toLowerCase() === 'h') {
-        e.preventDefault();
-        handleHold();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         clearCart();
@@ -844,7 +910,7 @@ export function PortalPosPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleCash, handleHold, clearCart]);
+  }, [handleCash, handleHold, clearCart, quickKeyItems, optionsItem]);
 
   useEffect(() => {
     if (!statusMessage) return;
@@ -886,6 +952,19 @@ export function PortalPosPage() {
             .map((m) => ({ id: m.id, name: m.name, price: m.price })),
         })),
     };
+  }
+  handleAddItemRef.current = handleAddItem;
+
+  function handleSearchSubmit(value: string) {
+    const items = (menuQuery.data?.items ?? []).filter((i) => i.isAvailable !== false);
+    const match =
+      findItemByShortCode(items, value) ?? (filteredItems.length === 1 ? filteredItems[0] : undefined);
+    if (!match) {
+      if (value.trim()) setStatusMessage(`No item with code “${value.trim()}”`);
+      return;
+    }
+    handleAddItem(match);
+    setSearch('');
   }
 
   function rememberAndAdd(
@@ -950,9 +1029,14 @@ export function PortalPosPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[radial-gradient(ellipse_at_top,_var(--color-bg-secondary)_0%,_var(--color-bg-primary)_55%)]">
-      <div className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1">
-          <SearchBar ref={searchRef} value={search} onChange={setSearch} />
+          <SearchBar
+            ref={searchRef}
+            value={search}
+            onChange={setSearch}
+            onSubmit={handleSearchSubmit}
+          />
         </div>
         <button
           type="button"
@@ -973,6 +1057,9 @@ export function PortalPosPage() {
         <div className="hidden lg:block">
           <KeyboardHints />
         </div>
+        <div className="shrink-0">
+          <AggregatorOrdersPanel outletId={outletId} onStatus={setStatusMessage} />
+        </div>
         <div className="relative shrink-0">
           <HeldOrdersPanel
             orders={heldOrders}
@@ -984,61 +1071,12 @@ export function PortalPosPage() {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-bg-elevated/60 px-3 py-1.5 text-xs sm:gap-3 sm:px-4 sm:py-2 sm:text-sm">
-        {hasOpenShift ? (
-          <>
-            <p className="min-w-0 truncate text-text-secondary">
-              Shift open
-              {openShift?.openedAt
-                ? ` · since ${new Date(openShift.openedAt).toLocaleTimeString()}`
-                : ''}
-            </p>
-            <button
-              type="button"
-              disabled={closeShiftMutation.isPending}
-              onClick={() => closeShiftMutation.mutate()}
-              className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold transition hover:border-status-error/40"
-            >
-              {closeShiftMutation.isPending ? 'Closing…' : 'Close shift'}
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="min-w-0 truncate text-status-warning">No open shift — cash tender blocked</p>
-            <label className="flex items-center gap-1 text-xs text-text-muted">
-              Cash in drawer ₹
-              <input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                value={openingFloat}
-                onChange={(e) => setOpeningFloat(e.target.value)}
-                placeholder="0"
-                className="w-20 rounded-lg border border-line bg-bg-primary px-2 py-1 text-right font-mono text-sm outline-none focus:border-brand-primary"
-              />
-            </label>
-            <button
-              type="button"
-              disabled={openShiftMutation.isPending}
-              onClick={() => openShiftMutation.mutate()}
-              className="rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-on-brand"
-            >
-              {openShiftMutation.isPending ? 'Opening…' : 'Open shift'}
-            </button>
-          </>
-        )}
-      </div>
-
-      {statusMessage ? (
-        <div className="animate-[fadeIn_0.2s_ease] bg-brand-primary/15 px-4 py-2 text-center text-sm font-medium text-brand-primary">
-          {statusMessage}
-        </div>
-      ) : null}
-
-      <div className="flex shrink-0 flex-wrap items-end gap-2 border-b border-line-subtle bg-bg-card/80 px-3 py-2 sm:gap-3 sm:px-4">
-        <div className="min-w-[12rem] flex-1 sm:max-w-xs">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-subtle bg-bg-elevated/60 px-2 py-1 text-xs sm:px-3">
+        <div className="w-full min-w-[13rem] sm:w-64">
           <PhoneField
+            compact
             label="Customer mobile (loyalty)"
+            placeholder="Customer mobile (loyalty)"
             value={customerPhone}
             onChange={setCustomerPhone}
           />
@@ -1047,18 +1085,16 @@ export function PortalPosPage() {
           type="button"
           disabled={lookupMutation.isPending || !customerPhone.trim()}
           onClick={() => lookupMutation.mutate()}
-          className="rounded-xl border border-line bg-bg-elevated px-4 py-2.5 text-sm font-medium disabled:opacity-40"
+          className="h-8 rounded-lg border border-line bg-bg-elevated px-3 text-xs font-medium disabled:opacity-40"
         >
           {lookupMutation.isPending ? '…' : 'Find'}
         </button>
         {linkedCustomer ? (
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-brand-primary/30 bg-brand-primary/10 px-3 py-2 text-sm sm:max-w-sm">
-            <div className="min-w-0">
-              <p className="truncate font-medium">{linkedCustomer.name}</p>
-              <p className="text-xs text-brand-primary">
-                {linkedCustomer.loyaltyPoints} pts · no OTP required
-              </p>
-            </div>
+          <div className="flex h-8 min-w-0 items-center gap-2 rounded-lg border border-brand-primary/30 bg-brand-primary/10 px-2">
+            <p className="min-w-0 truncate">
+              <span className="font-medium">{linkedCustomer.name}</span>
+              <span className="ml-1.5 text-brand-primary">{linkedCustomer.loyaltyPoints} pts</span>
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -1066,19 +1102,70 @@ export function PortalPosPage() {
                 setCustomerPhone('');
                 setRedeemPoints(0);
               }}
-              className="shrink-0 text-xs text-text-muted hover:text-text-primary"
+              className="shrink-0 text-text-muted hover:text-text-primary"
             >
               Clear
             </button>
           </div>
         ) : null}
+
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {hasOpenShift ? (
+            <>
+              <p className="min-w-0 truncate text-text-secondary">
+                Shift open
+                {openShift?.openedAt
+                  ? ` · since ${new Date(openShift.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : ''}
+              </p>
+              <button
+                type="button"
+                disabled={closeShiftMutation.isPending}
+                onClick={() => closeShiftMutation.mutate()}
+                className="h-7 rounded-md border border-line px-2.5 font-semibold transition hover:border-status-error/40"
+              >
+                {closeShiftMutation.isPending ? 'Closing…' : 'Close shift'}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="min-w-0 truncate text-status-warning">No open shift — cash blocked</p>
+              <label className="flex items-center gap-1 text-text-muted">
+                Cash in drawer ₹
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={openingFloat}
+                  onChange={(e) => setOpeningFloat(e.target.value)}
+                  placeholder="0"
+                  className="h-7 w-20 rounded-md border border-line bg-bg-primary px-2 text-right font-mono outline-none focus:border-brand-primary"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={openShiftMutation.isPending}
+                onClick={() => openShiftMutation.mutate()}
+                className="h-7 rounded-md bg-brand-primary px-2.5 font-semibold text-on-brand"
+              >
+                {openShiftMutation.isPending ? 'Opening…' : 'Open shift'}
+              </button>
+            </>
+          )}
+        </div>
       </div>
+
+      {statusMessage ? (
+        <div className="animate-[fadeIn_0.2s_ease] bg-brand-primary/15 px-4 py-1 text-center text-xs font-medium text-brand-primary">
+          {statusMessage}
+        </div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main
           className={`${
             mobileView === 'cart' ? 'hidden lg:flex' : 'flex'
-          } min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:gap-4 sm:p-4`}
+          } min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2`}
         >
           {menuQuery.isLoading ? (
             <div className="flex flex-1 items-center justify-center text-text-muted">
@@ -1097,18 +1184,40 @@ export function PortalPosPage() {
                 selectedId={selectedCategoryId}
                 onSelect={setSelectedCategoryId}
               />
-              {recentItems.length > 0 && !search && !selectedCategoryId ? (
+              {quickKeyItems.length > 0 ? (
                 <section className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Recent
+                    Quick keys
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-1">
+                    {quickKeyItems.map(({ slot, item }) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => handleAddItem(item)}
+                        className="flex shrink-0 items-center gap-2 rounded-xl border border-brand-primary/30 bg-brand-primary/10 px-3 py-2 text-sm font-medium transition hover:border-brand-primary/60 active:scale-95"
+                      >
+                        <kbd className="rounded border border-line bg-bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                          {posQuickKeyLabel(slot)}
+                        </kbd>
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              {recentItems.length > 0 && !search && !selectedCategoryId ? (
+                <section className="flex shrink-0 items-center gap-2">
+                  <p className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                    Recent
+                  </p>
+                  <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-0.5">
                     {recentItems.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => handleAddItem(item)}
-                        className="shrink-0 rounded-full border border-line bg-bg-card px-4 py-2 text-sm font-medium transition hover:border-brand-primary/40 active:scale-95"
+                        className="shrink-0 rounded-full border border-line bg-bg-card px-3 py-1 text-xs font-medium transition hover:border-brand-primary/40 active:scale-95"
                       >
                         {item.name}
                       </button>
@@ -1164,7 +1273,7 @@ export function PortalPosPage() {
         <div
           className={`${
             mobileView === 'menu' ? 'hidden lg:flex' : 'flex'
-          } min-h-0 w-full flex-1 flex-col lg:h-full lg:w-[26rem] lg:flex-none`}
+          } min-h-0 w-full flex-1 flex-col lg:h-full lg:w-[22rem] lg:flex-none`}
         >
         <CartSidebar
           onBack={() => setMobileView('menu')}

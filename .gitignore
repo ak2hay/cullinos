@@ -28,6 +28,7 @@ __pycache__/
 *.pyc
 
 dist-exports/
+dist-frontends/
 
 
 # Android release signing - never commit

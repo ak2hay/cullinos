@@ -11,6 +11,7 @@ import {
 } from '@cullinos/shared';
 import { organizationsApi } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { useSelectedOutletTables } from '@/lib/outlet-tables';
 
 function parseBusinessType(value: string | null | undefined): BusinessType | null {
   if (!value) return null;
@@ -33,8 +34,9 @@ export function BusinessTypeRoute({ children }: { children: React.ReactNode }) {
     queryKey: ['organizations', 'current'],
     queryFn: organizationsApi.current,
   });
+  const outletTables = useSelectedOutletTables();
 
-  if (isLoading) return null;
+  if (isLoading || outletTables.isLoading) return null;
 
   const businessType = parseBusinessType(org?.businessType);
   const restaurantSize = parseRestaurantSize(org?.restaurantSize);
@@ -58,7 +60,11 @@ export function BusinessTypeRoute({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (!isAdminNavPathVisible(businessType, normalized, restaurantSize, org?.enabledModules)) {
+  if (
+    !isAdminNavPathVisible(businessType, normalized, restaurantSize, org?.enabledModules, {
+      tablesEnabled: outletTables.tablesEnabled,
+    })
+  ) {
     return <Navigate to="/" replace />;
   }
 

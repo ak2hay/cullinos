@@ -24,6 +24,7 @@ COPY apps/management/package.json apps/management/package.json
 COPY apps/pos/package.json apps/pos/package.json
 COPY apps/pos-desktop/package.json apps/pos-desktop/package.json
 COPY apps/super-admin/package.json apps/super-admin/package.json
+COPY apps/support/package.json apps/support/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/ai-contracts/package.json packages/ai-contracts/package.json
 COPY packages/auth/package.json packages/auth/package.json

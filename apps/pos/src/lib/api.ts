@@ -2,6 +2,8 @@ import {
   CULLINOS_BRAND,
   createSessionRefresher,
   mapStaffLoginResponse,
+  noteOrganizationSuspended,
+  ORGANIZATION_SUSPENDED_CODE,
   resolveViteApiBase,
   revokeSessionCookie,
   type ApiStaffLoginResponse,
@@ -81,11 +83,9 @@ export async function apiRequest<T>(
     headers.set('X-Cullinos-Client', 'pos-desktop');
   }
 
-  if (authenticated) {
-    const token = useAuthStore.getState().accessToken;
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
+  const sentToken = authenticated ? useAuthStore.getState().accessToken : null;
+  if (sentToken) {
+    headers.set('Authorization', `Bearer ${sentToken}`);
   }
 
   const response = await fetch(`${API_BASE}${path}`, {
@@ -96,11 +96,21 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const err = await parseError(response);
-    if (err.status === 401 && authenticated && useAuthStore.getState().accessToken) {
-      if (!retried && (await refreshSession())) {
-        return apiRequest<T>(path, options, authenticated, true);
-      }
+    if (err.code === ORGANIZATION_SUSPENDED_CODE) {
+      noteOrganizationSuspended();
       useAuthStore.getState().logout();
+    }
+    if (err.status === 401 && sentToken) {
+      const currentToken = useAuthStore.getState().accessToken;
+      if (currentToken !== sentToken) {
+        // Token changed mid-flight (new login or concurrent refresh): this 401 is stale, never log the new session out.
+        if (currentToken && !retried) return apiRequest<T>(path, options, authenticated, true);
+      } else {
+        if (!retried && (await refreshSession())) {
+          return apiRequest<T>(path, options, authenticated, true);
+        }
+        useAuthStore.getState().logout();
+      }
     }
     if (err.status === 503 && err.code === 'PORTAL_DISABLED') {
       usePortalStore.getState().setDisabled(err.message);
@@ -113,11 +123,17 @@ export async function apiRequest<T>(
     throw err;
   }
 
-  if (response.status === 204) {
+  // Nest void handlers often return 200 with an empty body (not only 204).
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
     return undefined as T;
   }
 
-  return response.json() as Promise<T>;
+  const text = await response.text();
+  if (!text) {
+    return undefined as T;
+  }
+
+  return JSON.parse(text) as T;
 }
 
 export interface LoginPayload {
@@ -160,6 +176,7 @@ export interface Outlet {
   city: string | null;
   operatingMode?: string;
   isActive: boolean;
+  posQuickKeys?: Array<{ slot: number; menuItemId: string }>;
 }
 
 export interface MenuCategory {
@@ -181,7 +198,14 @@ export interface OutletMenuItem {
   isVeg?: boolean | null;
   taxInclusive?: boolean;
   taxRates?: Array<{ name: string; rate: number; type: string }>;
-  variants?: Array<{ id: string; name: string; price: number; isDefault?: boolean }>;
+  shortCode?: string | null;
+  variants?: Array<{
+    id: string;
+    name: string;
+    price: number;
+    isDefault?: boolean;
+    stockMultiplier?: number | string | null;
+  }>;
   modifierGroups?: Array<{
     id: string;
     name: string;
