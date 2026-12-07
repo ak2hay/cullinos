@@ -230,7 +230,7 @@ export function StaffPage() {
             <p className="mt-1 text-xs text-text-muted">{phoneLoginHint(roleSlug)}</p>
           </div>
           <Input
-            label="Email (secondary login)"
+            label="Email (sign-in and password resets)"
             type="email"
             required
             value={email}

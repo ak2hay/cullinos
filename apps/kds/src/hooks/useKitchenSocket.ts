@@ -46,9 +46,19 @@ export function useKitchenSocket(outletId: string | null): KitchenSocketStatus {
       invalidate();
     });
 
+    // Set when the server said its failure was transient (e.g. restarting during a deploy).
+    let retryable = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
     socket.on('disconnect', (reason) => {
-      // Server forced disconnect after failed JWT usually means expired/invalid session.
+      // socket.io does not auto-reconnect after a server-side disconnect.
       if (reason === 'io server disconnect') {
+        if (retryable) {
+          retryable = false;
+          setStatus('disconnected');
+          retryTimer = setTimeout(() => socket.connect(), 3000);
+          return;
+        }
         setStatus('auth_failed');
         return;
       }
@@ -64,7 +74,11 @@ export function useKitchenSocket(outletId: string | null): KitchenSocketStatus {
       setStatus('error');
     });
 
-    socket.on('error', (payload: { message?: string } | string) => {
+    socket.on('error', (payload: { message?: string; retry?: boolean } | string) => {
+      if (typeof payload === 'object' && payload?.retry) {
+        retryable = true;
+        return;
+      }
       const message =
         typeof payload === 'string' ? payload : (payload?.message ?? '');
       if (/missing authentication|unauthorized|invalid token|jwt/i.test(message)) {
@@ -82,6 +96,7 @@ export function useKitchenSocket(outletId: string | null): KitchenSocketStatus {
     socket.on('order.updated', invalidate);
 
     return () => {
+      clearTimeout(retryTimer);
       socket.emit('leave_outlet', outletId);
       socket.disconnect();
       socketRef.current = null;

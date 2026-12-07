@@ -14,6 +14,7 @@ export {
   defaultPortalMode,
   ERP_NAV_PERMISSION_MAP,
   isErpNavPathAllowed,
+  defaultLandingPath,
 } from './portal';
 export type { PortalMode } from './portal';
 export * from './marketing-cms';

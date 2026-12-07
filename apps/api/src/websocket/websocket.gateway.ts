@@ -86,8 +86,10 @@ export class WebsocketGateway implements OnGatewayConnection, OnGatewayInit {
       };
       (client.data as { user?: SocketUser }).user = user;
     } catch (err) {
-      this.logger.debug(`WebSocket auth failed: ${String(err)}`);
-      client.emit("error", { message: "Unauthorized" });
+      // Token problems return above; a throw here is the server itself (DB/Redis not ready
+      // during a deploy). Say so, so clients retry instead of asking staff to sign in again.
+      this.logger.warn(`WebSocket handshake failed: ${String(err)}`);
+      client.emit("error", { message: "Temporarily unavailable", retry: true });
       client.disconnect(true);
     }
   }

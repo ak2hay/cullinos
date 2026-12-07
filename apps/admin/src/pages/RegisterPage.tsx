@@ -13,6 +13,7 @@ export function RegisterPage() {
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState('');
@@ -33,6 +34,7 @@ export function RegisterPage() {
       nextErrors.ownerEmail = 'Enter a valid email. We send the login there.';
     }
     if (!isValidMobile(ownerPhone)) nextErrors.ownerPhone = 'Enter a 10-digit mobile number.';
+    if (!agreed) nextErrors.terms = 'Please accept the Terms and Privacy Policy.';
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     if (turnstileOn && !captchaToken) {
@@ -119,6 +121,33 @@ export function RegisterPage() {
             error={fieldErrors.ownerPhone}
             onChange={setOwnerPhone}
           />
+          <div>
+            <label className="flex items-start gap-2 text-sm text-text-secondary">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-4 w-4"
+                aria-invalid={Boolean(fieldErrors.terms)}
+              />
+              <span>
+                I agree to the{' '}
+                <a href="https://cullinos.com/terms" target="_blank" rel="noreferrer" className="text-brand-primary hover:underline">
+                  Terms of Service
+                </a>{' '}
+                and{' '}
+                <a href="https://cullinos.com/privacy" target="_blank" rel="noreferrer" className="text-brand-primary hover:underline">
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+            {fieldErrors.terms ? (
+              <p role="alert" className="mt-1 text-xs text-status-error">
+                {fieldErrors.terms}
+              </p>
+            ) : null}
+          </div>
           {turnstileOn ? (
             <Turnstile
               siteKey={TURNSTILE_SITE_KEY}

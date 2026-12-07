@@ -423,9 +423,20 @@ export function DisplaysPage() {
             onChange={(e) => setSlideForm((f) => ({ ...f, durationSeconds: e.target.value }))}
           />
           <div className="md:col-span-2">
-            <Button type="submit" loading={createSlide.isPending} disabled={!promoOutletId}>
+            <Button
+              type="submit"
+              loading={createSlide.isPending}
+              disabled={!promoOutletId || (!slideForm.title.trim() && !slideForm.imageUrl.trim())}
+            >
               Add slide
             </Button>
+            {createSlide.error ? (
+              <p role="alert" className="mt-2 text-sm text-status-error">
+                {createSlide.error.message}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-text-muted">A slide needs a title or an image.</p>
+            )}
           </div>
         </form>
 

@@ -62,7 +62,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       code = exception.code;
       if (exception.code === 'P2002') {
         status = HttpStatus.CONFLICT;
-        message = 'A record with this value already exists';
+        code = 'DUPLICATE';
+        message = 'This name or value is already in use';
       } else if (exception.code === 'P2003') {
         status = HttpStatus.BAD_REQUEST;
         message = 'Related record not found';

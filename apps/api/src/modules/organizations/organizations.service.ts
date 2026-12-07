@@ -5,6 +5,27 @@ import { stockDeductionTrigger } from "../../common/stock-deduction.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PlatformConfigService } from "../platform-config/platform-config.service";
 
+function categorySlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** Trusted shape only: up to 12 unique, non-empty names of at most 60 characters. */
+export function sampleCategoryNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const v of raw) {
+    if (typeof v !== "string") continue;
+    const name = v.trim().slice(0, 60);
+    const slug = categorySlug(name);
+    if (!name || !slug || seen.has(slug)) continue;
+    seen.add(slug);
+    names.push(name);
+    if (names.length === 12) break;
+  }
+  return names;
+}
+
 @Injectable()
 export class OrganizationsService {
   constructor(
@@ -117,7 +138,22 @@ export class OrganizationsService {
     if (settings.servesAlcohol === true) {
       await ensureBarStationsIfServingAlcohol(this.prisma, orgId);
     }
+    if (incoming.setupCompleted === true) {
+      await this.seedSampleCategories(orgId, incoming.sampleCategories);
+    }
     return saved;
+  }
+
+  /** Onboarding promises its sample categories; create them only for an empty menu. */
+  private async seedSampleCategories(orgId: string, raw: unknown) {
+    const names = sampleCategoryNames(raw);
+    if (!names.length) return;
+    const existing = await this.prisma.menuCategory.count({ where: { organizationId: orgId } });
+    if (existing > 0) return;
+    await this.prisma.menuCategory.createMany({
+      data: names.map((name, i) => ({ organizationId: orgId, name, slug: categorySlug(name), sortOrder: i + 1 })),
+      skipDuplicates: true,
+    });
   }
 
   async update(orgId: string, data: Record<string, unknown>) {

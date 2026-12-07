@@ -40,7 +40,11 @@ export function ErpAccessRoute({ children }: { children: React.ReactNode }) {
       ? (org.businessType as BusinessType)
       : null;
 
-  if (isQsrPortalOrg(businessType) && !canAccessPortalMode(permissions, 'erp')) {
+  if (
+    isQsrPortalOrg(businessType) &&
+    !canAccessPortalMode(permissions, 'erp') &&
+    canAccessPortalMode(permissions, 'pos')
+  ) {
     return <Navigate to="/pos" replace />;
   }
 

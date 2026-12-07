@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickPopularItemIds, todayHours } from "./storefront.service";
+import { pickBestsellerIds, pickPopularItemIds, todayHours } from "./storefront.service";
 
 describe("pickPopularItemIds", () => {
   const menu = [
@@ -31,5 +31,21 @@ describe("todayHours", () => {
 
   it("returns null when hours are not configured", () => {
     expect(todayHours(null)).toBeNull();
+  });
+});
+
+describe("pickBestsellerIds", () => {
+  it("badges only items with real volume that are still on the menu", () => {
+    const menu = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    expect(
+      pickBestsellerIds(
+        [
+          { id: "gone", qty: 40 },
+          { id: "a", qty: 12 },
+          { id: "b", qty: 1 },
+        ],
+        menu,
+      ),
+    ).toEqual(["a"]);
   });
 });

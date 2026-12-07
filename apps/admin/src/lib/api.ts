@@ -1081,6 +1081,9 @@ export const menuApi = {
           happyHour?: { name: string; endTime: string } | null;
           packagingCharge?: number;
           isAvailable: boolean;
+          /** Item's resolved tax group (own or org default); empty when untaxed. */
+          taxInclusive?: boolean;
+          taxRates?: Array<{ name: string; rate: number; type: string }>;
         }
       >;
     }>(

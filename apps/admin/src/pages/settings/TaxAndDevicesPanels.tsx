@@ -167,7 +167,7 @@ export function TaxGroupsSettingsPanel() {
               className="block h-11 w-full rounded-lg border border-line bg-bg-elevated px-3 text-sm outline-none focus:border-brand-primary"
             >
               <option value="">
-                {groups.length === 1 ? `Use ${groups[0].name} (only group)` : 'None ? untaxed'}
+                {groups.length === 1 ? `Use ${groups[0].name} (only group)` : 'None (dishes without their own group are not taxed)'}
               </option>
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -197,7 +197,7 @@ export function TaxGroupsSettingsPanel() {
               <p className="text-xs text-text-muted">
                 {(group.rates ?? [])
                   .map((r) => `${r.name} ${Number(r.rate)}% (${r.type})`)
-                  .join(' ? ') || 'No rates'}
+                  .join(' + ') || 'No rates'}
               </p>
             </div>
             <Button

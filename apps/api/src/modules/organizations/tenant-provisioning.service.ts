@@ -24,6 +24,8 @@ export type ProvisionTenantInput = {
    * Default is 30. Existing subscriptions are never updated from this default.
    */
   trialDays?: number;
+  /** Platform user who onboarded the tenant (audit actor); absent for self-signup. */
+  actorUserId?: string;
 };
 
 @Injectable()
@@ -137,6 +139,7 @@ export class TenantProvisioningService {
     await this.prisma.auditLog.create({
       data: {
         organizationId: org.id,
+        userId: input.actorUserId ?? null,
         action: "tenant.provisioned",
         entityType: "organization",
         entityId: org.id,

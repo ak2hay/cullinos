@@ -5,7 +5,7 @@ import { PermissionRoute } from '@/components/auth/PermissionRoute';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PortalGate } from '@/components/PortalGate';
 import { AppShell } from '@/components/layout/AppShell';
-import { BusinessTypeRoute } from '@/components/layout/BusinessTypeRoute';
+import { BusinessTypeRoute, RoleHome } from '@/components/layout/BusinessTypeRoute';
 import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { PortalPosPage } from '@/features/pos/PortalPosPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
@@ -116,9 +116,11 @@ export default function App() {
         <Route
           index
           element={
-            <ErpPage>
-              <DashboardPage />
-            </ErpPage>
+            <RoleHome>
+              <ErpPage>
+                <DashboardPage />
+              </ErpPage>
+            </RoleHome>
           }
         />
         <Route
@@ -185,9 +187,11 @@ export default function App() {
           path="sms-campaigns"
           element={
             <ErpPage>
-              <PermissionRoute allOf={[PERMISSIONS.SETTINGS_UPDATE]}>
-                <SmsCampaignsPage />
-              </PermissionRoute>
+              <BusinessTypeRoute>
+                <PermissionRoute allOf={[PERMISSIONS.SETTINGS_UPDATE]}>
+                  <SmsCampaignsPage />
+                </PermissionRoute>
+              </BusinessTypeRoute>
             </ErpPage>
           }
         />

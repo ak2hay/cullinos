@@ -15,6 +15,7 @@ export default defineConfig(({ command }) => {
         "@": path.resolve(__dirname, "src"),
         "@cullinos/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
         "@cullinos/ui": path.resolve(__dirname, "../../packages/ui/src"),
+        "@cullinos/tax-engine": path.resolve(__dirname, "../../packages/tax-engine/src/index.ts"),
       },
     },
     server: { port: 5181 },

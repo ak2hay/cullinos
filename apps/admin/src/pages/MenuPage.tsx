@@ -187,6 +187,7 @@ export function MenuPage() {
       queryClient.invalidateQueries({ queryKey: ['menu', 'categories'] });
       setCategoryForm({ name: '', description: '', kitchenStationCode: '' });
     },
+    onError: (err: Error) => showNotice('error', err.message || 'Failed to add category.'),
   });
 
   const updateCategory = useMutation({
@@ -196,6 +197,7 @@ export function MenuPage() {
       queryClient.invalidateQueries({ queryKey: ['menu', 'categories'] });
       setEditingCategory(null);
     },
+    onError: (err: Error) => showNotice('error', err.message || 'Failed to save category.'),
   });
 
   const deleteCategory = useMutation({

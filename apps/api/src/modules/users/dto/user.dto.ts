@@ -94,3 +94,37 @@ export class ListUsersQueryDto {
   @Type(() => Number)
   limit?: number = 20;
 }
+
+/** Owner/manager creating a staff login (POST /users). Length rules live in the service
+ *  because sandbox tenants may relax them. */
+export class CreateStaffUserDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  name!: string;
+
+  @IsString()
+  @MinLength(1)
+  roleSlug!: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  outletIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  defaultOutletId?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+}

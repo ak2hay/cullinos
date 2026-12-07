@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MarketingUploadService } from "../marketing/marketing-upload.service";
 import { StorefrontService } from "../storefront/storefront.service";
@@ -12,6 +12,13 @@ export type SlideInput = {
   durationSeconds?: number;
   isActive?: boolean;
 };
+
+/** A slide with neither shows customers a blank "(Untitled)" screen. */
+export function assertSlideHasContent(title: string | null | undefined, imageUrl: string | null | undefined) {
+  if (!title?.trim() && !imageUrl?.trim()) {
+    throw new BadRequestException("Add a title or an image to the slide");
+  }
+}
 
 @Injectable()
 export class PromoDisplayService {
@@ -38,6 +45,7 @@ export class PromoDisplayService {
       where: { id: outletId, organizationId: orgId },
     });
     if (!outlet) throw new NotFoundException("Outlet not found");
+    assertSlideHasContent(body.title, body.imageUrl);
     return this.prisma.promoDisplaySlide.create({
       data: {
         organizationId: orgId,
@@ -58,6 +66,10 @@ export class PromoDisplayService {
       where: { id, organizationId: orgId },
     });
     if (!slide) throw new NotFoundException("Slide not found");
+    assertSlideHasContent(
+      body.title !== undefined ? body.title : slide.title,
+      body.imageUrl !== undefined ? body.imageUrl : slide.imageUrl,
+    );
     if (
       body.imageUrl !== undefined &&
       body.imageUrl?.trim() !== (slide.imageUrl ?? "")

@@ -112,7 +112,7 @@ export function MenuPage() {
     () => categories.filter((c) => availableItems.some((i) => i.categoryId === c.id)),
     [categories, availableItems],
   );
-  const popularIds = useMemo(() => new Set(data?.popularItemIds ?? []), [data?.popularItemIds]);
+  const bestsellerIds = useMemo(() => new Set(data?.bestsellerItemIds ?? []), [data?.bestsellerItemIds]);
   const popularItems = useMemo(
     () =>
       (data?.popularItemIds ?? [])
@@ -655,7 +655,7 @@ export function MenuPage() {
         key={item.id}
         item={item}
         quantity={qtyByItem.get(item.id) ?? 0}
-        bestseller={popularIds.has(item.id)}
+        bestseller={bestsellerIds.has(item.id)}
         onAdd={() => handleItemTap(item)}
         onRemove={() => removeOne(item)}
       />

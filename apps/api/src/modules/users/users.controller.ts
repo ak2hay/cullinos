@@ -1,5 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
-import { OrgId } from "../../common/decorators";
+import { CurrentUser, OrgId } from "../../common/decorators";
+import type { JwtPayload } from "@cullinos/auth";
+import { CreateStaffUserDto } from "./dto/user.dto";
 import { RequirePermissions } from "../../common/decorators/permissions.decorator";
 import { UsersService, type UpdateStaffUserInput } from "./users.service";
 
@@ -18,18 +20,10 @@ export class UsersController {
   @RequirePermissions("staff:manage", "org:manage_users")
   create(
     @OrgId() orgId: string,
-    @Body()
-    body: {
-      email: string;
-      password: string;
-      name: string;
-      roleSlug: string;
-      outletIds?: string[];
-      defaultOutletId?: string;
-      phone?: string;
-    },
+    @Body() body: CreateStaffUserDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.service.createStaffUser(orgId, body);
+    return this.service.createStaffUser(orgId, body, user.sub);
   }
 
   /** Edit name, phone (waiter OTP login) or role of a staff member. */

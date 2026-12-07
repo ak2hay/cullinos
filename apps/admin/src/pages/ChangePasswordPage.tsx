@@ -11,6 +11,7 @@ export function ChangePasswordPage() {
   const setMustChangePassword = useAuthStore((s) => s.setMustChangePassword);
   const permissions = useAuthStore((s) => s.permissions);
   const impersonation = useAuthStore((s) => s.impersonation);
+  const logout = useAuthStore((s) => s.logout);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -73,6 +74,9 @@ export function ChangePasswordPage() {
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
+        <p className="-mt-2 text-xs text-text-muted">
+          At least 8 characters, different from your temporary password.
+        </p>
         <PasswordInput
           label="Confirm new password"
           autoComplete="new-password"
@@ -84,6 +88,16 @@ export function ChangePasswordPage() {
         <Button type="submit" className="w-full" loading={loading}>
           Save new password
         </Button>
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            navigate('/login');
+          }}
+          className="w-full text-center text-sm text-text-secondary hover:underline"
+        >
+          Sign out
+        </button>
       </form>
     </AuthLayout>
   );

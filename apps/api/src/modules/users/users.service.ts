@@ -75,7 +75,7 @@ export class UsersService {
     }));
   }
 
-  async createStaffUser(orgId: string, input: CreateStaffUserInput) {
+  async createStaffUser(orgId: string, input: CreateStaffUserInput, actorUserId?: string) {
     const roleSlug = input.roleSlug.toLowerCase();
     if (!STAFF_CREATABLE_ROLES.includes(roleSlug as SystemRoleSlug)) {
       throw new BadRequestException(
@@ -141,6 +141,7 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: {
         organizationId: orgId,
+        userId: actorUserId ?? null,
         action: "staff.created",
         entityType: "user",
         entityId: user.id,

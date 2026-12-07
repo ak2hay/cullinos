@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { usePresence } from '../use-presence';
 import { cn } from '../utils';
 
@@ -57,7 +58,9 @@ export function Drawer({
         ? 'animate-[ui-slide-out-left_220ms_ease-in_both]'
         : 'animate-slide-in-left';
 
-  return (
+  // Portal: a transformed ancestor (page animations) would otherwise clip "fixed" to itself.
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <div className={cn('fixed inset-0 z-50', closing && 'pointer-events-none')} role="presentation">
       <button
         type="button"
@@ -103,6 +106,7 @@ export function Drawer({
           <div className="flex flex-wrap justify-end gap-2 border-t border-line-subtle px-5 py-4">{footer}</div>
         ) : null}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }

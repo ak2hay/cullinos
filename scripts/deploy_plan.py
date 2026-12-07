@@ -216,6 +216,9 @@ def plan_release(
         for app in SPA_APPS:
             if _any(changed, f"apps/{app}/"):
                 plan.spas.append(app)
+        # Admin POS bundles the tax engine (vite alias) to preview GST in the cart.
+        if _any(changed, "packages/tax-engine/") and "admin" not in plan.spas:
+            plan.spas.append("admin")
 
     if _any(changed, GUEST_LANDING_PREFIX) and "guest-web" not in plan.spas:
         plan.spas.append("guest-web")

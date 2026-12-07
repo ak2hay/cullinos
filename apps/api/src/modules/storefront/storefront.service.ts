@@ -10,6 +10,9 @@ import { MenuService } from "../menu/menu.service";
 
 const POPULAR_WINDOW_DAYS = 30;
 const POPULAR_LIMIT = 6;
+/** A "Bestseller" badge needs real volume, not one early order. */
+const BESTSELLER_MIN_QTY = 5;
+const BESTSELLER_LIMIT = 3;
 
 /** Today's opening window in the org timezone (null when hours are not configured). */
 export function todayHours(
@@ -47,6 +50,17 @@ export function pickPopularItemIds(
   return out;
 }
 
+export function pickBestsellerIds(
+  ranked: Array<{ id: string; qty: number }>,
+  menuItems: Array<{ id: string }>,
+): string[] {
+  const onMenu = new Set(menuItems.map((i) => i.id));
+  return ranked
+    .filter((r) => r.qty >= BESTSELLER_MIN_QTY && onMenu.has(r.id))
+    .slice(0, BESTSELLER_LIMIT)
+    .map((r) => r.id);
+}
+
 @Injectable()
 export class StorefrontService {
   constructor(
@@ -80,7 +94,7 @@ export class StorefrontService {
     return { organization, outlet };
   }
 
-  private async rankedItemIds(orgId: string, outletId: string): Promise<string[]> {
+  private async rankedItems(orgId: string, outletId: string): Promise<Array<{ id: string; qty: number }>> {
     const since = new Date(Date.now() - POPULAR_WINDOW_DAYS * 24 * 60 * 60 * 1000);
     const rows = await this.prisma.orderItem.groupBy({
       by: ["menuItemId"],
@@ -97,14 +111,16 @@ export class StorefrontService {
       orderBy: { _sum: { quantity: "desc" } },
       take: POPULAR_LIMIT * 3,
     });
-    return rows.map((r) => r.menuItemId).filter((id): id is string => Boolean(id));
+    return rows
+      .filter((r): r is typeof r & { menuItemId: string } => Boolean(r.menuItemId))
+      .map((r) => ({ id: r.menuItemId, qty: r._sum.quantity ?? 0 }));
   }
 
   async bootstrap(orgSlug: string, outletSlug: string) {
     const { organization, outlet } = await this.resolveActiveOutlet(orgSlug, outletSlug);
     const [menu, ranked] = await Promise.all([
       this.menuService.getOutletMenu(organization.id, outlet.id),
-      this.rankedItemIds(organization.id, outlet.id).catch(() => [] as string[]),
+      this.rankedItems(organization.id, outlet.id).catch(() => [] as Array<{ id: string; qty: number }>),
     ]);
 
     const brandSettings =
@@ -145,7 +161,8 @@ export class StorefrontService {
       accentColor,
       openNow: computeOpenNow(outletSettings.openingHours, now, timeZone),
       todayHours: todayHours(outletSettings.openingHours, now, timeZone),
-      popularItemIds: pickPopularItemIds(ranked, menu.items),
+      popularItemIds: pickPopularItemIds(ranked.map((r) => r.id), menu.items),
+      bestsellerItemIds: pickBestsellerIds(ranked, menu.items),
       orderModes: ["dine-in", "online"],
       menu,
     };

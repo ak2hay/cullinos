@@ -61,6 +61,8 @@ interface CartSidebarProps {
   deliveryPincode?: string;
   onDeliveryPincodeChange?: (value: string) => void;
   tipAmount?: number;
+  /** Cart total incl. GST, from cartTax(). Paise. */
+  bill?: { totalPaise: number; addedTaxPaise: number; includedTaxPaise: number };
   onTipChange?: (tip: number) => void;
   rewards?: Array<{ id: string; name: string; pointsCost: number; affordable: boolean }>;
   onRedeemReward?: (rewardId: string) => void;
@@ -112,6 +114,7 @@ export function CartSidebar({
   deliveryPincode = '',
   onDeliveryPincodeChange,
   tipAmount = 0,
+  bill,
   onTipChange,
   rewards = [],
   onRedeemReward,
@@ -135,13 +138,16 @@ export function CartSidebar({
   const subtotal = useCartStore((s) => s.subtotal());
   const itemCount = useCartStore((s) => s.itemCount());
   const [tenderOpen, setTenderOpen] = useState(false);
+  const [cashGiven, setCashGiven] = useState('');
   const canCharge = lines.length > 0 && !checkoutLoading;
   const tipPaise = tipAmount ? tipAmount * 100 : 0;
   const discountPaise =
     redeemPoints > 0 && loyaltySettings
       ? Math.round(redeemPoints * loyaltySettings.redemptionValue * 100)
       : 0;
-  const duePaise = Math.max(0, subtotal + tipPaise - discountPaise);
+  const duePaise = Math.max(0, (bill?.totalPaise ?? subtotal) + tipPaise - discountPaise);
+  const owedPaise = unpaidBalance ? Math.round(unpaidBalance.remaining * 100) : duePaise;
+  const givenPaise = Math.round((Number(cashGiven) || 0) * 100);
 
   return (
     <aside className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden border-t border-line-subtle bg-bg-secondary lg:w-[26rem] lg:flex-none lg:border-l lg:border-t-0">
@@ -480,9 +486,21 @@ export function CartSidebar({
             <span className="font-mono">−{formatMoney(discountPaise)}</span>
           </div>
         ) : null}
+        {!unpaidBalance && bill && bill.addedTaxPaise > 0 ? (
+          <>
+            <div className="flex items-center justify-between text-sm text-text-muted">
+              <span>{t('pos.subtotal')}</span>
+              <span className="font-mono">{formatMoney(subtotal)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-text-muted">
+              <span>{t('pos.gst')}</span>
+              <span className="font-mono">{formatMoney(bill.addedTaxPaise)}</span>
+            </div>
+          </>
+        ) : null}
         <div className="flex items-center justify-between text-lg">
           <span className="text-text-secondary">
-            {unpaidBalance ? t('pos.remaining') : t('pos.subtotal')}
+            {unpaidBalance ? t('pos.remaining') : t('pos.total')}
           </span>
           <span className="font-mono font-semibold text-brand-primary">
             {unpaidBalance
@@ -506,6 +524,39 @@ export function CartSidebar({
                 : t('pos.payFull')}
         </button>
 
+        {!unpaidBalance && bill && bill.includedTaxPaise > 0 ? (
+          <p className="-mt-2 text-right text-xs text-text-muted">
+            {t('pos.gstIncluded', { amount: formatMoney(bill.includedTaxPaise) })}
+          </p>
+        ) : null}
+
+        {tenderOpen && (canCharge || unpaidOrder) && !cashDisabled ? (
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm">
+              <span className="shrink-0 text-text-muted">{t('pos.cashReceived')}</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                value={cashGiven}
+                onChange={(e) => setCashGiven(e.target.value)}
+                className="w-full rounded-xl border border-line bg-bg-primary px-3 py-2 text-right font-mono outline-none focus:border-brand-primary"
+              />
+            </label>
+            {givenPaise > 0 && !partialCashAmount ? (
+              <div
+                className={`flex items-center justify-between text-sm font-semibold ${
+                  givenPaise >= owedPaise ? 'text-status-success' : 'text-status-error'
+                }`}
+                aria-live="polite"
+              >
+                <span>{givenPaise >= owedPaise ? t('pos.change') : t('pos.cashShort')}</span>
+                <span className="font-mono">{formatMoney(Math.abs(givenPaise - owedPaise))}</span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         {tenderOpen && (canCharge || unpaidOrder) ? (
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -513,6 +564,7 @@ export function CartSidebar({
               disabled={checkoutLoading || cashDisabled}
               onClick={() => {
                 setTenderOpen(false);
+                setCashGiven('');
                 onCash();
               }}
               className="h-12 rounded-xl bg-brand-primary/20 font-medium text-brand-primary disabled:opacity-40"

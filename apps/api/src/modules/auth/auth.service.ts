@@ -488,6 +488,12 @@ export class AuthService {
       where: { id: userId },
       data: { passwordHash, mustChangePassword: false },
     });
+    await this.logAuthEvent({
+      organizationId: user.organizationId,
+      userId,
+      action: "auth.password_changed",
+      email: user.email,
+    });
     // Sign out other devices, then hand this device a fresh session.
     await this.sessions.revokeAllForUser(userId);
     const fresh = await this.prisma.user.findUniqueOrThrow({

@@ -58,6 +58,12 @@ function buildDaySeries(days: number, start: Date): string[] {
   return keys;
 }
 
+/** Rkyves' own org (holds platform staff): not a tenant, so never in SaaS metrics. */
+const PLATFORM_ORG_SLUG = "rkyves-platform";
+const TENANT_ORG_WHERE = { deletedAt: null, slug: { not: PLATFORM_ORG_SLUG } };
+/** Trials have not paid, so they are not recurring revenue. */
+const PAYING_SUB_STATUSES: string[] = ["active", "past_due"];
+
 @Injectable()
 export class SuperAdminService implements OnModuleDestroy {
   private labsClient: PrismaClient | null = null;
@@ -88,8 +94,10 @@ export class SuperAdminService implements OnModuleDestroy {
       where: { email, status: "active", isSuperAdmin: true },
     });
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      if (user) await this.auditPlatformLogin(user, "platform.login_failed");
       throw new UnauthorizedException("Invalid credentials");
     }
+    await this.auditPlatformLogin(user, "platform.login_password_ok");
 
     const result = await this.auth.startLoginOtp(user.id, user.email);
     if ("requiresOtp" in result) {
@@ -101,7 +109,31 @@ export class SuperAdminService implements OnModuleDestroy {
 
   async verifyOtp(challengeToken: string, otp: string) {
     const result = await this.auth.verifyLoginOtp(challengeToken, otp);
-    return this.toPlatformSession(result);
+    const session = this.toPlatformSession(result);
+    await this.auditPlatformLogin(
+      { id: result.user.id, organizationId: null, email: result.user.email },
+      "platform.login_success",
+    );
+    return session;
+  }
+
+  /** Platform logins are audited on the staff user's own org row (Rkyves platform org). */
+  private async auditPlatformLogin(
+    user: { id: string; organizationId: string | null; email: string },
+    action: string,
+  ) {
+    try {
+      const organizationId =
+        user.organizationId ??
+        (await this.prisma.user.findUnique({ where: { id: user.id }, select: { organizationId: true } }))
+          ?.organizationId;
+      if (!organizationId) return;
+      await this.prisma.auditLog.create({
+        data: { organizationId, userId: user.id, action, entityType: "auth", entityId: user.id, metadata: {} },
+      });
+    } catch {
+      // Audit must never block sign-in.
+    }
   }
 
   private toPlatformSession(result: {
@@ -750,9 +782,15 @@ export class SuperAdminService implements OnModuleDestroy {
   }
 
   async reactivateTenant(id: string, actorUserId?: string) {
+    // Back to trial if the subscription still is one; "active" would lose the trial state.
+    const sub = await this.prisma.subscription.findFirst({
+      where: { organizationId: id },
+      orderBy: { createdAt: "desc" },
+      select: { status: true },
+    });
     const org = await this.prisma.organization.update({
       where: { id },
-      data: { status: "active" },
+      data: { status: sub?.status === "trial" ? "trial" : "active" },
     });
     await this.prisma.auditLog.create({
       data: {
@@ -900,7 +938,7 @@ export class SuperAdminService implements OnModuleDestroy {
     outletName?: string;
     businessType?: string;
     restaurantSize?: string | null;
-  }) {
+  }, actorUserId?: string) {
     const ownerEmail = input.ownerEmail.trim().toLowerCase();
     const existingUser = await this.prisma.user.findFirst({
       where: { email: ownerEmail },
@@ -928,6 +966,7 @@ export class SuperAdminService implements OnModuleDestroy {
       outletName: input.outletName,
       status: "trial",
       mustChangePassword: true,
+      actorUserId,
       businessType: input.businessType,
       restaurantSize:
         input.businessType === "restaurant" ? (input.restaurantSize ?? null) : null,
@@ -1153,6 +1192,7 @@ export class SuperAdminService implements OnModuleDestroy {
       trialsEnding,
     ] = await Promise.all([
       this.prisma.organization.findMany({
+        where: { deletedAt: null, slug: { not: PLATFORM_ORG_SLUG } },
         include: {
           subscriptions: {
             include: { plan: true },
@@ -1209,9 +1249,8 @@ export class SuperAdminService implements OnModuleDestroy {
       if (!sub?.plan) continue;
       if (sub.status === "trial") trialCount += 1;
       const price = Number(sub.plan.priceMonthly);
-      if (["active", "trial", "past_due"].includes(sub.status) && org.status !== "suspended") {
-        mrr += price;
-      }
+      const paying = PAYING_SUB_STATUSES.includes(sub.status) && org.status !== "suspended";
+      if (paying) mrr += price;
       const key = sub.plan.slug;
       const entry = planMixMap.get(key) ?? {
         planSlug: sub.plan.slug,
@@ -1220,9 +1259,7 @@ export class SuperAdminService implements OnModuleDestroy {
         mrr: 0,
       };
       entry.count += 1;
-      if (["active", "trial", "past_due"].includes(sub.status) && org.status !== "suspended") {
-        entry.mrr += price;
-      }
+      if (paying) entry.mrr += price;
       planMixMap.set(key, entry);
     }
 
@@ -1289,7 +1326,7 @@ export class SuperAdminService implements OnModuleDestroy {
           ? [
               {
                 severity: "info" as const,
-                message: `${trialsEnding.length} trial(s) ending within 7 days`,
+                message: `${trialsEnding.length} ${trialsEnding.length === 1 ? "trial ends" : "trials end"} within 7 days`,
               },
             ]
           : []),
@@ -1307,11 +1344,17 @@ export class SuperAdminService implements OnModuleDestroy {
       failedSyncEvents,
       unreadNotifications,
     ] = await Promise.all([
-      this.prisma.organization.count({ where: { deletedAt: null } }),
+      this.prisma.organization.count({ where: TENANT_ORG_WHERE }),
       this.prisma.organization.count({
-        where: { deletedAt: null, status: { in: ["active", "trial"] } },
+        where: { ...TENANT_ORG_WHERE, status: { in: ["active", "trial"] } },
       }),
-      this.prisma.organization.count({ where: { deletedAt: null, status: "trial" } }),
+      // Same definition as the dashboard: the latest subscription is a trial.
+      this.prisma.organization
+        .findMany({
+          where: TENANT_ORG_WHERE,
+          select: { subscriptions: { select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 } },
+        })
+        .then((orgs) => orgs.filter((o) => o.subscriptions[0]?.status === "trial").length),
       this.prisma.order.count({
         where: {
           createdAt: {
@@ -1349,6 +1392,7 @@ export class SuperAdminService implements OnModuleDestroy {
       sandboxSkipSmsOtp?: boolean;
       sandboxRelaxPassword?: boolean;
     },
+    actorUserId?: string,
   ) {
     const org = await this.prisma.organization.findUnique({ where: { id } });
     if (!org) throw new NotFoundException("Organization not found");
@@ -1380,6 +1424,30 @@ export class SuperAdminService implements OnModuleDestroy {
     const updated = await this.prisma.organization.update({
       where: { id },
       data,
+    });
+    // Sandbox flags can switch off login OTP, so every change is audited.
+    await this.prisma.auditLog.create({
+      data: {
+        organizationId: id,
+        userId: actorUserId ?? null,
+        action: "tenant.environment_changed",
+        entityType: "organization",
+        entityId: id,
+        metadata: {
+          from: {
+            environmentClass: org.environmentClass,
+            sandboxSkipEmailOtp: org.sandboxSkipEmailOtp,
+            sandboxSkipSmsOtp: org.sandboxSkipSmsOtp,
+            sandboxRelaxPassword: org.sandboxRelaxPassword,
+          },
+          to: {
+            environmentClass: updated.environmentClass,
+            sandboxSkipEmailOtp: updated.sandboxSkipEmailOtp,
+            sandboxSkipSmsOtp: updated.sandboxSkipSmsOtp,
+            sandboxRelaxPassword: updated.sandboxRelaxPassword,
+          },
+        },
+      },
     });
 
     return {

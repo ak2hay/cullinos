@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { usePresence } from '../use-presence';
 import { cn } from '../utils';
 
@@ -47,7 +48,9 @@ export function Dialog({
   if (!mounted) return null;
   const closing = state === 'closing';
 
-  return (
+  // Portal: a transformed ancestor (page animations) would otherwise clip "fixed" to itself.
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <div
       className={cn(
         'fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center',
@@ -94,6 +97,7 @@ export function Dialog({
           <div className="flex flex-wrap justify-end gap-2 border-t border-line-subtle px-5 py-4">{footer}</div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

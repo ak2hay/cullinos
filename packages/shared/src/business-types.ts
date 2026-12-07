@@ -356,13 +356,25 @@ export const ADMIN_NAV_PLAN_MODULE_MAP: Record<string, string> = {
   '/loyalty': 'loyalty',
   '/coupons': 'loyalty',
   '/central-kitchen': 'management',
+  '/sms-campaigns': 'sms',
+  '/hospitality': 'hotel',
 };
 
 /**
  * Plan modules that, when the subscription includes them, show their pages
  * even if the business-type profile would hide them (a paid entitlement wins).
  */
-const PLAN_MODULES_OVERRIDING_BUSINESS_TYPE: ReadonlySet<string> = new Set(['inventory']);
+const PLAN_MODULES_OVERRIDING_BUSINESS_TYPE: ReadonlySet<string> = new Set([
+  'inventory',
+  'events',
+  'production',
+]);
+
+/** Plan module a page needs that this subscription lacks, or null. */
+export function missingPlanModule(path: string, enabledModules?: readonly string[] | null): string | null {
+  const planModule = ADMIN_NAV_PLAN_MODULE_MAP[path];
+  return planModule && enabledModules && !enabledModules.includes(planModule) ? planModule : null;
+}
 
 export interface ProfileFeatures {
   features: FeatureKey[];

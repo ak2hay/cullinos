@@ -113,6 +113,8 @@ export interface StorefrontBootstrap {
   openNow?: boolean | null;
   todayHours?: DayHours | null;
   popularItemIds?: string[];
+  /** Top sellers with real volume; only these get the "Bestseller" badge. */
+  bestsellerItemIds?: string[];
   menu: {
     outletId: string;
     categories: MenuCategory[];

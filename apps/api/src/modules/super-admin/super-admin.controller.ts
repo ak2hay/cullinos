@@ -298,8 +298,8 @@ export class SuperAdminController {
 
   @Post("organizations")
   @RequirePlatformPermission("tenants.write")
-  onboardRestaurant(@Body() body: OnboardRestaurantDto) {
-    return this.service.onboardRestaurant(body);
+  onboardRestaurant(@Body() body: OnboardRestaurantDto, @CurrentUser() user: JwtPayload) {
+    return this.service.onboardRestaurant(body, user.sub);
   }
 
   @Get("organizations")
@@ -329,8 +329,9 @@ export class SuperAdminController {
   updateOrganizationEnvironment(
     @Param("id") id: string,
     @Body() body: UpdateOrgEnvironmentDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.service.updateOrganizationEnvironment(id, body);
+    return this.service.updateOrganizationEnvironment(id, body, user.sub);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

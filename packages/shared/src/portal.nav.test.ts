@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROLE_PERMISSIONS, isErpNavPathAllowed } from './index';
+import { DEFAULT_ROLE_PERMISSIONS, defaultLandingPath, isErpNavPathAllowed } from './index';
 
 describe('isErpNavPathAllowed', () => {
   it('lets the owner open menu, reports, and billing', () => {
@@ -31,5 +31,19 @@ describe('isErpNavPathAllowed', () => {
     expect(isErpNavPathAllowed(manager, '/staff')).toBe(true);
     expect(isErpNavPathAllowed(manager, '/reports')).toBe(true);
     expect(isErpNavPathAllowed(manager, '/settings')).toBe(true);
+  });
+});
+
+describe('defaultLandingPath', () => {
+  it('sends owners and managers to the dashboard', () => {
+    expect(defaultLandingPath(DEFAULT_ROLE_PERMISSIONS.OWNER)).toBe('/');
+    expect(defaultLandingPath(DEFAULT_ROLE_PERMISSIONS.MANAGER)).toBe('/');
+  });
+  it('sends floor and kitchen staff to their work, skipping hidden pages', () => {
+    expect(defaultLandingPath(['pos:access', 'order:read'])).toBe('/pos');
+    expect(defaultLandingPath(['table:read', 'order:read'])).toBe('/tables');
+    expect(defaultLandingPath(['table:read', 'order:read'], (p) => p !== '/tables')).toBe('/orders');
+    expect(defaultLandingPath(['kitchen:read', 'order:read'])).toBe('/orders');
+    expect(defaultLandingPath([])).toBe('/profile');
   });
 });

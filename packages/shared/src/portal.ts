@@ -55,7 +55,27 @@ export const ERP_NAV_PERMISSION_MAP: Record<string, string> = {
   '/sms-campaigns': PERMISSIONS.SETTINGS_UPDATE,
   '/coupons': PERMISSIONS.SETTINGS_UPDATE,
   '/guest-banners': PERMISSIONS.SETTINGS_UPDATE,
+  '/tables': PERMISSIONS.TABLE_READ,
+  '/displays': PERMISSIONS.SETTINGS_READ,
 };
+
+/** Where a role starts: the dashboard needs reports; floor and kitchen staff go to their work. */
+export function defaultLandingPath(
+  permissions: string[],
+  /** Whether the org's business type/plan shows this page at all. */
+  isVisible: (path: string) => boolean = () => true,
+): string {
+  if (permissions.includes(PERMISSIONS.ORG_MANAGE_USERS) || permissions.includes(PERMISSIONS.REPORTS_READ)) {
+    return '/';
+  }
+  const candidates: Array<[string, string]> = [
+    ['/pos', PERMISSIONS.POS_ACCESS],
+    ['/tables', PERMISSIONS.TABLE_READ],
+    ['/orders', PERMISSIONS.ORDER_READ],
+  ];
+  const hit = candidates.find(([path, perm]) => permissions.includes(perm) && isVisible(path));
+  return hit ? hit[0] : '/profile';
+}
 
 export function isErpNavPathAllowed(permissions: string[], path: string): boolean {
   const required = ERP_NAV_PERMISSION_MAP[path];

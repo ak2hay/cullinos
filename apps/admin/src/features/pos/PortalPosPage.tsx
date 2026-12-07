@@ -41,6 +41,7 @@ import { HeldOrdersPanel } from './HeldOrdersPanel';
 import { ItemGrid } from './ItemGrid';
 import { KeyboardHints } from './KeyboardHints';
 import { SearchBar } from './SearchBar';
+import { cartTax } from './cartTax';
 import { toOrderItems, useCartStore } from './cartStore';
 import { useHeldOrdersStore, type HeldOrder } from './heldOrdersStore';
 import { openRazorpayCheckout } from './razorpayCheckout';
@@ -220,6 +221,8 @@ export function PortalPosPage() {
     enabled: Boolean(unpaidOrder?.id),
   });
 
+  const cartBill = useMemo(() => cartTax(lines, menuQuery.data?.items ?? []), [lines, menuQuery.data]);
+
   const settingsQuery = useQuery({
     queryKey: ['settings'],
     queryFn: settingsApi.get,
@@ -246,9 +249,12 @@ export function PortalPosPage() {
     }
   }, [orderTypeOptions, orderType]);
 
+  const [openingFloat, setOpeningFloat] = useState('');
   const openShiftMutation = useMutation({
-    mutationFn: () => posApi.openShift(outletId!, 0),
+    // Opening float lets the cash count at close show real variance.
+    mutationFn: () => posApi.openShift(outletId!, Math.max(0, Number(openingFloat) || 0)),
     onSuccess: () => {
+      setOpeningFloat('');
       queryClient.invalidateQueries({ queryKey: ['pos', 'shift', outletId] });
       setStatusMessage('Shift opened');
     },
@@ -999,6 +1005,18 @@ export function PortalPosPage() {
         ) : (
           <>
             <p className="min-w-0 truncate text-status-warning">No open shift — cash tender blocked</p>
+            <label className="flex items-center gap-1 text-xs text-text-muted">
+              Cash in drawer ₹
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                value={openingFloat}
+                onChange={(e) => setOpeningFloat(e.target.value)}
+                placeholder="0"
+                className="w-20 rounded-lg border border-line bg-bg-primary px-2 py-1 text-right font-mono text-sm outline-none focus:border-brand-primary"
+              />
+            </label>
             <button
               type="button"
               disabled={openShiftMutation.isPending}
@@ -1135,7 +1153,7 @@ export function PortalPosPage() {
                 {cartItemCount === 1 ? 'item' : 'items'}
               </span>
               <span className="flex items-center gap-2 text-sm font-bold">
-                {unpaidOrder && cartItemCount === 0 ? 'Pending payment' : formatMoney(subtotal())}
+                {unpaidOrder && cartItemCount === 0 ? 'Pending payment' : formatMoney(cartBill.totalPaise)}
                 <span aria-hidden="true">→</span>
                 <span>View cart</span>
               </span>
@@ -1214,6 +1232,7 @@ export function PortalPosPage() {
           deliveryPincode={deliveryPincode}
           onDeliveryPincodeChange={setDeliveryPincode}
           tipAmount={tipAmount}
+          bill={cartBill}
           onTipChange={setTipAmount}
           couponCode={couponCode}
           onCouponCodeChange={setCouponCode}

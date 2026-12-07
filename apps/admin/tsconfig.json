@@ -17,6 +17,9 @@
     "paths": {
       "@/*": [
         "src/*"
+      ],
+      "@cullinos/tax-engine": [
+        "../../packages/tax-engine/src/index.ts"
       ]
     }
   },
