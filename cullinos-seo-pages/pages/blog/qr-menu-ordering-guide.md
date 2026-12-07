@@ -109,7 +109,7 @@ open_questions:
           "name": "Can QR orders go straight to the kitchen display?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, if your QR ordering is connected to your kitchen system. In Cullinos, QR orders reach the kitchen as KOT with station routing, just like orders entered by staff. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial. Start your free trial · Compare plans"
+            "text": "Yes, if your QR ordering is connected to your kitchen system. In Cullinos, QR orders reach the kitchen as KOT with station routing, just like orders entered by staff. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial. Start your free trial · Compare plans"
           }
         }
       ]
@@ -240,7 +240,7 @@ Cullinos, the restaurant operating system by Rkyves, includes QR ordering as par
 - **Multi-language** support for your menu and team
 - **Online ordering** in the same kitchen queue, with Zomato/Swiggy integration (coming soon)
 - **Inventory and reports** that include every channel
-- **Offline mode**, **multi-outlet**, and **APIs** as you grow
+- **Multi-outlet** support and **APIs** as you grow
 - Works on **web, Windows, and Android**
 
 See the full module list on the [features](/features) page, or the dine-in overview under [solutions for restaurants](/solutions/restaurants). Plans are ₹499 per month for Starter, ₹999 for QSR, and ₹1,499 for Professional — see [pricing](/pricing) for what each includes.
@@ -269,5 +269,5 @@ Yes, if your QR ordering is connected to your kitchen system. In Cullinos, QR or
 
 ---
 
-**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial.
+**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial.
 **[Start your free trial](https://admin.cullinos.com/register)** · [Compare plans](/pricing)

@@ -112,7 +112,7 @@ open_questions:
           "name": "Can KOTs be printed automatically?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. A restaurant POS like Cullinos creates a KOT automatically when an order is saved and sends it to a printer or kitchen display. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial. Start your free trial · Compare plans"
+            "text": "Yes. A restaurant POS like Cullinos creates a KOT automatically when an order is saved and sends it to a printer or kitchen display. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial. Start your free trial · Compare plans"
           }
         }
       ]
@@ -253,5 +253,5 @@ Yes. A restaurant POS like Cullinos creates a KOT automatically when an order is
 
 ---
 
-**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial.
+**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial.
 **[Start your free trial](https://admin.cullinos.com/register)** · [Compare plans](/pricing)

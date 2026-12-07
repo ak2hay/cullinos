@@ -28,7 +28,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
         heading: 'What POS billing does',
         paragraphs: [
           'A point of sale is where every order becomes a bill. In Cullinos the cashier picks items from your menu on a touch screen, adds modifiers and notes, applies a discount if you allow it, and settles the bill. The menu, prices and tax groups come from your admin dashboard, so the counter never runs on an old price list that someone forgot to update.',
-          'The POS runs in a modern browser on a PC, laptop or tablet, so you do not need special hardware to start. Thermal receipt printers and cash drawers connect through the Cullinos Local Gateway, which also keeps billing running when your internet connection drops and syncs once you are back online.',
+          'The POS runs in a modern browser on a PC, laptop or tablet, so you do not need special hardware to start. Thermal receipt printers and cash drawers connect through the Cullinos Local Gateway.',
           'Tax is set up once, not calculated by hand. You create tax groups such as CGST + SGST, assign them to menu items, and every bill shows the breakdown. Your accountant still confirms the rates and handles filings; Cullinos does not file returns for you.',
         ],
       },
@@ -61,8 +61,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
         a: 'A PC, laptop or tablet with a modern browser. Receipt printers and cash drawers connect through the Local Gateway.',
       },
       {
-        q: 'Does the POS work when the internet is down?',
-        a: 'Yes. The Local Gateway keeps POS and kitchen display running offline and syncs when the connection returns.',
+        q: 'Does the POS need an internet connection?',
+        a: 'Yes. Cullinos is cloud-based, so the POS and kitchen display run on any device with a modern browser and an internet connection.',
       },
       {
         q: 'How is GST shown on bills?',
@@ -97,7 +97,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
         paragraphs: [
           'When an order is sent from the Cullinos POS, or placed by a guest through QR table ordering, it appears on the kitchen display straight away. Each ticket shows the table or order number, the items, modifiers and notes, and how long ago it came in.',
           'Cooks mark items as they are prepared and mark the order ready when it is done. The floor and counter can see that status, so servers pick up food when it is ready instead of guessing. Because every channel lands in the same queue, the kitchen works from one list rather than a printer for each source.',
-          'The display runs in a modern browser on a tablet, a TV with a small PC, or any screen you already have. Through the Local Gateway it keeps working during internet drops and syncs once you are back online, so a flaky connection does not stop service.',
+          'The display runs in a modern browser on a tablet, a TV with a small PC, or any screen you already have. It connects over the internet and updates in real time as orders are placed, so a steady Wi-Fi connection in the kitchen is all you need.',
         ],
       },
       {
@@ -130,8 +130,8 @@ export const FEATURE_PAGES: FeaturePage[] = [
         a: 'Yes. You assign menu items to stations in the admin dashboard, and each station screen shows only its items.',
       },
       {
-        q: 'Does KDS keep working offline?',
-        a: 'Yes. Through the Local Gateway it keeps running during internet drops and syncs once the connection is back.',
+        q: 'Does KDS need an internet connection?',
+        a: 'Yes. Cullinos is cloud-based, so the kitchen display needs internet to receive orders in real time.',
       },
     ],
     related: 'qr-ordering',

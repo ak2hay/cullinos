@@ -165,7 +165,7 @@ At month-end, outlet-wise reports show how each part of F&B performed: the resta
 
 ## Which plan fits
 
-Hotels with several F&B outlets usually need Professional (₹1,499/month, excl. GST). See [pricing](/pricing).
+Hotels with several F&B outlets usually need Professional (₹1,499/month + GST). See [pricing](/pricing).
 
 ## FAQ
 
@@ -187,6 +187,6 @@ Cullinos offers APIs and customisation on demand. Talk to the team about your se
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

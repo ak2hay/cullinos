@@ -55,7 +55,7 @@ Review these monthly, and adjust menu prices on each app based on what each dish
 
 ## Which plan fits
 
-Start on the QSR plan (₹999/month, excl. GST) for a single kitchen. Multi-brand or multi-location operators usually need Professional (₹1,499/month). See [pricing](/pricing).
+Start on the QSR plan (₹999/month + GST) for a single kitchen. Multi-brand or multi-location operators usually need Professional (₹1,499/month). See [pricing](/pricing).
 
 ## Guides for cloud kitchens
 
@@ -99,7 +99,7 @@ A bakery or sweet shop sells dozens of products, many with a shelf life of a day
 
 ## How Cullinos runs a bakery
 
-**Quick counter billing.** The [POS](/features/restaurant-pos) groups products into categories with search, so the counter moves fast. Cash, card and UPI are recorded on every bill, and offline mode keeps billing running when the internet drops.
+**Quick counter billing.** The [POS](/features/restaurant-pos) groups products into categories with search, so the counter moves fast. Cash, card and UPI are recorded on every bill.
 
 **Correct GST per item.** Set the tax for each product or category once through [GST billing](/features/gst-billing). Your CA decides the rates; Cullinos applies them consistently on every bill.
 
@@ -137,7 +137,7 @@ After the festival, check wastage and leftover stock, and note what you'd change
 
 ## Which plan fits
 
-Single-outlet bakeries usually start on Starter (₹499/month, excl. GST). Bakeries with several outlets or a central kitchen supplying branches should look at Professional (₹1,499/month). Compare on [pricing](/pricing).
+Single-outlet bakeries usually start on Starter (₹499/month + GST). Bakeries with several outlets or a central kitchen supplying branches should look at Professional (₹1,499/month). Compare on [pricing](/pricing).
 
 ## Guides for bakeries
 

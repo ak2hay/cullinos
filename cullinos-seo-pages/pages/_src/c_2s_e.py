@@ -54,7 +54,7 @@ At month-end, outlet-wise reports show how each part of F&B performed: the resta
 
 ## Which plan fits
 
-Hotels with several F&B outlets usually need Professional (₹1,499/month, excl. GST). See [pricing](/pricing).
+Hotels with several F&B outlets usually need Professional (₹1,499/month + GST). See [pricing](/pricing).
 
 ## FAQ
 
@@ -135,7 +135,7 @@ After the first month, compare the new outlet's food cost and stock variance wit
 
 ## Which plan fits
 
-Plans are ₹1,499, ₹999 and ₹1,499 per month (excl. GST). Chains usually need Professional for multi-outlet features. See [pricing](/pricing), or [talk to the team](/contact) about larger rollouts.
+Plans are ₹1,499, ₹999 and ₹1,499 per month + GST. Chains usually need Professional for multi-outlet features. See [pricing](/pricing), or [talk to the team](/contact) about larger rollouts.
 
 ## FAQ
 
@@ -156,16 +156,16 @@ Yes. Each outlet has its own inventory with automatic deduction on every sale.
 Yes. Staff and partner access can be limited to specific outlets.
 """),
 dict(type="solution",pri="P2",new="live, refresh",url="/solutions/food-trucks",crumbs=[S,("Food Trucks","/solutions/food-trucks")],
-title="Food Truck POS with Offline Billing | Cullinos",
-meta="Bill offline at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial.",
-h1="Food truck POS that works offline",
-pk="food truck POS",sk=["offline POS for food truck","pop-up billing","event billing software India"],
+title="Food Truck POS with UPI Billing | Cullinos",
+meta="Bill fast at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial.",
+h1="Food truck POS built for events and pop-ups",
+pk="food truck POS",sk=["mobile POS for food truck","pop-up billing","event billing software India"],
 body="""
-A food truck or pop-up stall works in the toughest billing conditions there are: patchy mobile signal, a long queue, a tiny counter, and no time to fix anything. Cullinos POS runs on an Android tablet, keeps billing in offline mode when the network drops, and syncs everything back when you're online again.
+A food truck or pop-up stall works in the toughest billing conditions there are: patchy mobile signal, a long queue, a tiny counter, and no time to fix anything. Cullinos POS runs on an Android tablet over mobile data or a hotspot, and every sale syncs to the cloud as you bill.
 
 ## What food trucks and pop-ups need
 
-- **Billing that never stops,** even at a crowded event where mobile data barely works.
+- **Fast billing** that keeps a crowded event queue moving.
 - **UPI, card and cash** with no confusion at day-end.
 - **A small, fast menu** that's easy to change between locations or events.
 - **Stock that's under control,** because you can't pop out for more buns mid-event.
@@ -173,7 +173,7 @@ A food truck or pop-up stall works in the toughest billing conditions there are:
 
 ## How Cullinos runs a food truck
 
-**Offline billing.** The [POS](/features/restaurant-pos) keeps taking orders and printing bills when the internet drops. When you're back online, sales sync to the cloud so reports and stock are complete.
+**Cloud billing.** The [POS](/features/restaurant-pos) takes orders and prints bills from a tablet on mobile data or a hotspot. Every sale syncs to the cloud as you go, so reports and stock are complete.
 
 **Every payment mode.** Cash, card and UPI are recorded against each bill, so collections match your day-end report.
 
@@ -195,7 +195,7 @@ A food truck or pop-up stall works in the toughest billing conditions there are:
 
 ## Planning for an event
 
-Before a big event, shorten the menu to your fastest-selling items, check stock levels, charge the devices, and make sure the menu is synced before you leave. Offline mode takes care of the rest.
+Before a big event, shorten the menu to your fastest-selling items, check stock levels, charge the devices, and check that your mobile data or backup hotspot works at the venue.
 
 ## Running more than one truck or stall
 
@@ -207,13 +207,13 @@ Collect guests' phone numbers at the counter too. With [CRM and SMS](/features/c
 
 ## Which plan fits
 
-Most food trucks start on Starter (₹499/month, excl. GST). See [pricing](/pricing).
+Most food trucks start on Starter (₹499/month + GST). See [pricing](/pricing).
 
 ## FAQ
 
-### Can I bill without internet at an event?
+### What do I need to bill at an event?
 
-Yes. Cullinos offline mode keeps billing and printing running, and syncs sales once you're online.
+A tablet or phone with mobile data or a hotspot. Cullinos is cloud-based, so it needs internet to bill; sales, stock and reports stay in sync as you go.
 
 ### What hardware do I need for a food truck?
 

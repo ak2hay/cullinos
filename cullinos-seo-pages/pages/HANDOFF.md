@@ -229,8 +229,8 @@ Other open questions, which have no inline tag:
 #### `/features/restaurant-pos`
 - **File:** `features/restaurant-pos.md` · 911 words · live URL, replace content
 - **Title:** Restaurant POS Billing Software for India | Cullinos
-- **Meta:** Fast POS billing linked to your kitchen display, QR orders and live stock. Works offline, takes UPI, multi-language. 30-day free trial.
-- **H1:** Restaurant POS billing that keeps working, even offline
+- **Meta:** Fast POS billing linked to your kitchen display, QR orders and live stock. Cloud-based, takes UPI, multi-language. 30-day free trial.
+- **H1:** Restaurant POS billing that keeps the counter moving
 - **Schema:** WebPage, BreadcrumbList, FAQPage (+ root #org/#website/#app)
 - **Internal links not live yet (must ship with or before this page):** `/features/coupons`, `/features/gst-billing`, `/features/online-ordering`, `/solutions`, `/solutions/qsr`
 - **Other links (already live):** `/compare/best-restaurant-pos-software-india`, `/compare/petpooja-alternative`, `/contact`, `/features`, `/features/inventory-management`, `/features/kitchen-display-system`, `/features/qr-ordering`, `/pricing`, `/solutions/cafes`, `/solutions/food-trucks`, `/solutions/restaurants`
@@ -249,7 +249,7 @@ Other open questions, which have no inline tag:
 #### `/solutions/cafes`
 - **File:** `solutions/cafes.md` · 710 words · live URL, replace content
 - **Title:** Cafe POS & Billing Software for India | Cullinos
-- **Meta:** Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Works offline, takes UPI. From ₹499/month + GST.
+- **Meta:** Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Cloud-based, takes UPI. From ₹499/month + GST.
 - **H1:** Cafe POS and billing software
 - **Schema:** WebPage, BreadcrumbList, FAQPage (+ root #org/#website/#app)
 - **Internal links not live yet (must ship with or before this page):** `/blog/food-cost-percentage`, `/blog/qr-menu-ordering-guide`, `/features/coupons`, `/features/crm`, `/features/gst-billing`
@@ -301,7 +301,7 @@ Other open questions, which have no inline tag:
 #### `/blog/qsr-billing-rush-hour`
 - **File:** `blog/qsr-billing-rush-hour.md` · 1180 words · NEW URL
 - **Title:** How to Speed Up QSR Billing During the Rush | Cullinos
-- **Meta:** Practical ways to cut queue time at a QSR counter: menu layout, combos, multi-counter billing, KDS, delivery orders in one queue, and offline billing.
+- **Meta:** Practical ways to cut queue time at a QSR counter: menu layout, combos, multi-counter billing, KDS, delivery orders in one queue, and a reliable connection.
 - **H1:** How to speed up billing at a QSR counter during the rush
 - **Schema:** BlogPosting, BreadcrumbList, FAQPage (+ root #org/#website/#app)
 - **Internal links not live yet (must ship with or before this page):** `/blog/what-is-kot-restaurant`, `/features/online-ordering`, `/solutions/qsr`
@@ -472,9 +472,9 @@ Other open questions, which have no inline tag:
 
 #### `/solutions/food-trucks`
 - **File:** `solutions/food-trucks.md` · 647 words · live URL, replace content
-- **Title:** Food Truck POS with Offline Billing | Cullinos
-- **Meta:** Bill offline at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial.
-- **H1:** Food truck POS that works offline
+- **Title:** Food Truck POS with UPI Billing | Cullinos
+- **Meta:** Bill fast at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial.
+- **H1:** Food truck POS built for events and pop-ups
 - **Schema:** WebPage, BreadcrumbList, FAQPage (+ root #org/#website/#app)
 - **Internal links not live yet (must ship with or before this page):** `/features/crm`, `/features/gst-billing`
 - **Other links (already live):** `/contact`, `/features/inventory-management`, `/features/qr-ordering`, `/features/restaurant-pos`, `/pricing`

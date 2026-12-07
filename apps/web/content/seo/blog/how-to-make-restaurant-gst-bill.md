@@ -110,7 +110,7 @@ open_questions:
           "name": "What is the SAC code for restaurant service?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Restaurant services fall under SAC 9963. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial. Start your free trial · Compare plans"
+            "text": "Restaurant services fall under SAC 9963. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial. Start your free trial · Compare plans"
           }
         }
       ]
@@ -265,5 +265,5 @@ Restaurant services fall under SAC 9963.
 
 ---
 
-**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial.
+**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial.
 **[Start your free trial](https://admin.cullinos.com/register)** · [Compare plans](/pricing)

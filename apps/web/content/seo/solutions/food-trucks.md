@@ -1,12 +1,12 @@
 ---
 url: /solutions/food-trucks
 status: draft (not published)
-title_tag: "Food Truck POS with Offline Billing | Cullinos"  # 46 chars
-meta_description: "Bill offline at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial."  # 131 chars
-h1: "Food truck POS that works offline"
+title_tag: "Food Truck POS with UPI Billing | Cullinos"  # 46 chars
+meta_description: "Bill fast at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial."  # 131 chars
+h1: "Food truck POS built for events and pop-ups"
 primary_keyword: "food truck POS"
 secondary_keywords:
-  - offline POS for food truck
+  - mobile POS for food truck
   - pop-up billing
   - event billing software India
 schema_types: [WebPage, BreadcrumbList, FAQPage]  # Organization/WebSite/#app come from the root layout (plan 5.4)
@@ -31,8 +31,8 @@ word_count: 647
       "@type": "WebPage",
       "@id": "https://cullinos.com/solutions/food-trucks#webpage",
       "url": "https://cullinos.com/solutions/food-trucks",
-      "name": "Food Truck POS with Offline Billing | Cullinos",
-      "description": "Bill offline at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial.",
+      "name": "Food Truck POS with UPI Billing | Cullinos",
+      "description": "Bill fast at events, take UPI and keep your menu and stock in sync. Cullinos POS for food trucks and pop-ups. 30-day free trial.",
       "inLanguage": "en-IN",
       "isPartOf": {
         "@id": "https://cullinos.com/#website"
@@ -74,10 +74,10 @@ word_count: 647
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Can I bill without internet at an event?",
+          "name": "What do I need to bill at an event?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Cullinos offline mode keeps billing and printing running, and syncs sales once you're online."
+            "text": "A tablet or phone with mobile data or a hotspot. Cullinos is cloud-based, so it needs internet to bill; sales, stock and reports stay in sync as you go."
           }
         },
         {
@@ -112,13 +112,13 @@ word_count: 647
 
 Home › Solutions › Food Trucks
 
-# Food truck POS that works offline
+# Food truck POS built for events and pop-ups
 
-A food truck or pop-up stall works in the toughest billing conditions there are: patchy mobile signal, a long queue, a tiny counter, and no time to fix anything. Cullinos POS runs on an Android tablet, keeps billing in offline mode when the network drops, and syncs everything back when you're online again.
+A food truck or pop-up stall works in the toughest billing conditions there are: patchy mobile signal, a long queue, a tiny counter, and no time to fix anything. Cullinos POS runs on an Android tablet over mobile data or a hotspot, and every sale syncs to the cloud as you bill.
 
 ## What food trucks and pop-ups need
 
-- **Billing that never stops,** even at a crowded event where mobile data barely works.
+- **Fast billing** that keeps a crowded event queue moving.
 - **UPI, card and cash** with no confusion at day-end.
 - **A small, fast menu** that's easy to change between locations or events.
 - **Stock that's under control,** because you can't pop out for more buns mid-event.
@@ -126,7 +126,7 @@ A food truck or pop-up stall works in the toughest billing conditions there are:
 
 ## How Cullinos runs a food truck
 
-**Offline billing.** The [POS](/features/restaurant-pos) keeps taking orders and printing bills when the internet drops. When you're back online, sales sync to the cloud so reports and stock are complete.
+**Cloud billing.** The [POS](/features/restaurant-pos) takes orders and prints bills from a tablet on mobile data or a hotspot. Every sale syncs to the cloud as you go, so reports and stock are complete.
 
 **Every payment mode.** Cash, card and UPI are recorded against each bill, so collections match your day-end report.
 
@@ -148,7 +148,7 @@ A food truck or pop-up stall works in the toughest billing conditions there are:
 
 ## Planning for an event
 
-Before a big event, shorten the menu to your fastest-selling items, check stock levels, charge the devices, and make sure the menu is synced before you leave. Offline mode takes care of the rest.
+Before a big event, shorten the menu to your fastest-selling items, check stock levels, charge the devices, and check that your mobile data or backup hotspot works at the venue.
 
 ## Running more than one truck or stall
 
@@ -160,13 +160,13 @@ Collect guests' phone numbers at the counter too. With [CRM and SMS](/features/c
 
 ## Which plan fits
 
-Most food trucks start on Starter (₹499/month, excl. GST). See [pricing](/pricing).
+Most food trucks start on Starter (₹499/month + GST). See [pricing](/pricing).
 
 ## FAQ
 
-### Can I bill without internet at an event?
+### What do I need to bill at an event?
 
-Yes. Cullinos offline mode keeps billing and printing running, and syncs sales once you're online.
+A tablet or phone with mobile data or a hotspot. Cullinos is cloud-based, so it needs internet to bill; sales, stock and reports stay in sync as you go.
 
 ### What hardware do I need for a food truck?
 
@@ -182,6 +182,6 @@ Yes. Every sale deducts ingredients from stock, with low-stock alerts.
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

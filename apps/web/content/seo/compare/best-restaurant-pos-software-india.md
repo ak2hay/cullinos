@@ -98,15 +98,15 @@ open_questions:
           "name": "What should a restaurant POS cost per month in India?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Prices vary widely by vendor and plan, so compare the full monthly cost including GST and add-ons. Cullinos plans are ₹499, ₹999 and ₹1,499 per month, excluding GST."
+            "text": "Prices vary widely by vendor and plan, so compare the full monthly cost including GST and add-ons. Cullinos plans are ₹499, ₹999 and ₹1,499 per month + GST."
           }
         },
         {
           "@type": "Question",
-          "name": "Is offline billing important for a restaurant POS?",
+          "name": "Does a cloud restaurant POS need internet?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, for most Indian outlets. Internet outages still happen, and a POS that keeps billing offline protects your sales during them."
+            "text": "Yes. A cloud POS like Cullinos needs an internet connection, so set up a stable broadband line with a mobile hotspot as backup at every outlet."
           }
         },
         {
@@ -151,7 +151,7 @@ Your answers decide which features are must-haves and which are nice-to-haves.
 
 ## The features that matter most in India
 
-**Offline billing.** Internet outages still happen in malls, basements, markets and smaller towns. A POS that stops billing when the connection drops can cost you a whole evening. Ask every vendor to show you offline mode live.
+**Internet and devices.** A cloud POS needs an internet connection. In malls, basements, markets and smaller towns, plan a stable line with a mobile hotspot as backup, and ask every vendor which devices and connection their system needs.
 
 **GST that's set up once.** Tax should be configured per item or category and applied automatically. Ask to see the day-end tax summary your accountant will get. If you serve liquor, ask how VAT is handled.
 
@@ -179,7 +179,7 @@ Your answers decide which features are must-haves and which are nice-to-haves.
 
 Cullinos, by Rkyves, is a restaurant operating system built in India, for restaurants across India. The idea is simple: **run your restaurant from one place.**
 
-- **[POS billing](/features/restaurant-pos)** for dine-in, takeaway and delivery, with an offline mode that keeps billing when the internet drops.
+- **[POS billing](/features/restaurant-pos)** for dine-in, takeaway and delivery, on any device with a browser and internet.
 - **[GST billing](/features/gst-billing)** with tax set up once and applied to every bill, plus **bar liquor VAT** for outlets that serve alcohol.
 - **[Kitchen display and KOT](/features/kitchen-display-system)**, routed by station.
 - **[QR ordering](/features/qr-ordering)**: guests order in the phone browser with no install, or through the Cullinos app.
@@ -190,7 +190,7 @@ Cullinos, by Rkyves, is a restaurant operating system built in India, for restau
 - Runs on web, Windows and Android.
 - Support by email, WhatsApp and phone through the [contact page](/contact), with customisation on demand.
 
-**Pricing:** Starter ₹499, QSR ₹999 and Professional ₹1,499 per month, excluding GST. Every plan starts with a **30-day free trial**. There is no free-forever plan. See [pricing](/pricing).
+**Pricing:** Starter ₹499, QSR ₹999 and Professional ₹1,499 per month + GST. Every plan starts with a **30-day free trial**. There is no free-forever plan. See [pricing](/pricing).
 
 ## A buyer's checklist for any restaurant POS
 
@@ -214,7 +214,7 @@ Use this list with every vendor you speak to, including us. Ask for a live demo 
 - Can I see food cost per dish, low-stock alerts and wastage?
 
 **Reliability**
-- What happens when the internet drops? Can I keep billing?
+- What devices and internet connection does it need?
 - Which devices does it run on? Do I need to buy special hardware?
 
 **Growth**
@@ -243,11 +243,11 @@ It depends on your outlet type, order channels, kitchen setup and budget. Use th
 
 ### What should a restaurant POS cost per month in India?
 
-Prices vary widely by vendor and plan, so compare the full monthly cost including GST and add-ons. Cullinos plans are ₹499, ₹999 and ₹1,499 per month, excluding GST.
+Prices vary widely by vendor and plan, so compare the full monthly cost including GST and add-ons. Cullinos plans are ₹499, ₹999 and ₹1,499 per month + GST.
 
-### Is offline billing important for a restaurant POS?
+### Does a cloud restaurant POS need internet?
 
-Yes, for most Indian outlets. Internet outages still happen, and a POS that keeps billing offline protects your sales during them.
+Yes. A cloud POS like Cullinos needs an internet connection, so set up a stable broadband line with a mobile hotspot as backup at every outlet.
 
 ### Do I need a POS with Zomato and Swiggy integration?
 
@@ -262,6 +262,6 @@ Yes. Every plan starts with a 30-day free trial.
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

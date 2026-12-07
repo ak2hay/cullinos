@@ -108,7 +108,7 @@ open_questions:
           "name": "Is there a free trial?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Cullinos offers a 30-day free trial. There is no free-forever plan; paid plans start at ₹499 per month. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial. Start your free trial · Compare plans"
+            "text": "Yes. Cullinos offers a 30-day free trial. There is no free-forever plan; paid plans start at ₹499 per month. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial. Start your free trial · Compare plans"
           }
         }
       ]
@@ -222,7 +222,7 @@ If you are evaluating restaurant inventory software in India, ask these question
 - **Does it include every sales channel?** Dine-in, takeaway, QR and online orders should all count.
 - **Can you see it across outlets?** If you run more than one location, you need stock for each outlet and a combined view.
 - **Are the reports simple?** You want to see purchases, stock and sales in a few screens, not after an export.
-- **Does it keep working when the internet drops?** A kitchen cannot stop recording orders because the network is down.
+- **Is it cloud-based?** Orders, stock and reports should stay in sync across counter, kitchen and office without manual entry.
 - **Is the trial real?** Test it with your own items and a real week of service before you commit.
 
 ## How Cullinos fits
@@ -234,7 +234,7 @@ Cullinos, the restaurant operating system by Rkyves, keeps inventory in the same
 - **Kitchen display and KOT**, so orders reach the kitchen through the system instead of verbally
 - **QR ordering** and online ordering in the same flow, with Zomato/Swiggy integration (coming soon)
 - **Reports** on sales and operations across all of it
-- **Offline mode**, **multi-outlet** and **multi-language** support, plus **APIs** if you want to connect other tools
+- **Multi-outlet** and **multi-language** support, plus **APIs** if you want to connect other tools
 - Works on **web, Windows and Android**
 
 If you have not set up billing yet, our earlier guide to [restaurant POS with GST in India](PREVIOUS_POST_URL) covers what owners actually need from a POS.
@@ -265,5 +265,5 @@ Yes. Cullinos offers a 30-day free trial. There is no free-forever plan; paid pl
 
 ---
 
-**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial.
+**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial.
 **[Start your free trial](https://admin.cullinos.com/register)** · [Compare plans](/pricing)

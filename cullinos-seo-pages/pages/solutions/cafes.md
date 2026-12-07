@@ -2,7 +2,7 @@
 url: /solutions/cafes
 status: draft (not published)
 title_tag: "Cafe POS & Billing Software for India | Cullinos"  # 48 chars
-meta_description: "Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Works offline, takes UPI. From ₹499/month + GST."  # 124 chars
+meta_description: "Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Cloud-based, takes UPI. From ₹499/month + GST."  # 124 chars
 h1: "Cafe POS and billing software"
 primary_keyword: "cafe POS software"
 secondary_keywords:
@@ -37,7 +37,7 @@ word_count: 710
       "@id": "https://cullinos.com/solutions/cafes#webpage",
       "url": "https://cullinos.com/solutions/cafes",
       "name": "Cafe POS & Billing Software for India | Cullinos",
-      "description": "Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Works offline, takes UPI. From ₹499/month + GST.",
+      "description": "Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Cloud-based, takes UPI. From ₹499/month + GST.",
       "inLanguage": "en-IN",
       "isPartOf": {
         "@id": "https://cullinos.com/#website"
@@ -131,7 +131,7 @@ A cafe runs on small tickets and repeat guests. A cappuccino here, a sandwich th
 
 ## How Cullinos fits a cafe
 
-**Fast counter billing.** The [POS](/features/restaurant-pos) groups your menu into clear categories with search. Variants (small/medium/large) and add-ons (extra shot, whipped cream) sit on the item, so a full order takes a few taps. Cash, card and UPI are recorded against every bill, and offline mode keeps the counter running if the Wi-Fi drops.
+**Fast counter billing.** The [POS](/features/restaurant-pos) groups your menu into clear categories with search. Variants (small/medium/large) and add-ons (extra shot, whipped cream) sit on the item, so a full order takes a few taps. Cash, card and UPI are recorded against every bill.
 
 **Orders from the table.** With [QR ordering](/features/qr-ordering), guests scan the code on the table and order a second round in their phone browser with no install, or through the Cullinos app. Orders go straight to the barista and the kitchen.
 
@@ -158,7 +158,7 @@ Many cafes also sell cakes, cookies or packaged coffee. Cullinos handles a mixed
 
 ## Which plan fits
 
-Most single-outlet cafes start on Starter (₹499/month, excl. GST) and move up as they add QR ordering, more devices or a second outlet. Compare on [pricing](/pricing). Every plan starts with a 30-day free trial.
+Most single-outlet cafes start on Starter (₹499/month + GST) and move up as they add QR ordering, more devices or a second outlet. Compare on [pricing](/pricing). Every plan starts with a 30-day free trial.
 
 ## Guides for cafe owners
 
@@ -185,6 +185,6 @@ Yes. Create coupon codes with your own rules, and send SMS offers to guests in y
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

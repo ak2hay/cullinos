@@ -2,7 +2,7 @@ S=("Solutions","/solutions")
 PAGES=[
 dict(type="solution",pri="P0",new="live, expand",url="/solutions/cafes",crumbs=[S,("Cafes","/solutions/cafes")],
 title="Cafe POS & Billing Software for India | Cullinos",
-meta="Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Works offline, takes UPI. From ₹499/month + GST.",
+meta="Quick counter billing, QR ordering, coupons and repeat-guest SMS for cafes. Cloud-based, takes UPI. From ₹499/month + GST.",
 h1="Cafe POS and billing software",
 pk="cafe POS software",sk=["cafe billing software India","coffee shop POS","cafe ke liye billing software"],
 body="""
@@ -18,7 +18,7 @@ A cafe runs on small tickets and repeat guests. A cappuccino here, a sandwich th
 
 ## How Cullinos fits a cafe
 
-**Fast counter billing.** The [POS](/features/restaurant-pos) groups your menu into clear categories with search. Variants (small/medium/large) and add-ons (extra shot, whipped cream) sit on the item, so a full order takes a few taps. Cash, card and UPI are recorded against every bill, and offline mode keeps the counter running if the Wi-Fi drops.
+**Fast counter billing.** The [POS](/features/restaurant-pos) groups your menu into clear categories with search. Variants (small/medium/large) and add-ons (extra shot, whipped cream) sit on the item, so a full order takes a few taps. Cash, card and UPI are recorded against every bill.
 
 **Orders from the table.** With [QR ordering](/features/qr-ordering), guests scan the code on the table and order a second round in their phone browser with no install, or through the Cullinos app. Orders go straight to the barista and the kitchen.
 
@@ -45,7 +45,7 @@ Many cafes also sell cakes, cookies or packaged coffee. Cullinos handles a mixed
 
 ## Which plan fits
 
-Most single-outlet cafes start on Starter (₹499/month, excl. GST) and move up as they add QR ordering, more devices or a second outlet. Compare on [pricing](/pricing). Every plan starts with a 30-day free trial.
+Most single-outlet cafes start on Starter (₹499/month + GST) and move up as they add QR ordering, more devices or a second outlet. Compare on [pricing](/pricing). Every plan starts with a 30-day free trial.
 
 ## Guides for cafe owners
 
@@ -88,7 +88,7 @@ In a quick service restaurant, the lunch rush decides the day. Fifty orders in a
 
 ## How Cullinos runs a QSR
 
-**Billing in seconds.** The [POS](/features/restaurant-pos) puts your best-sellers and combos up front. Order type (dine-in, takeaway, delivery) is one tap, and payments by cash, card or UPI close the bill. Offline mode keeps the counter moving if the internet drops. For more tips, read [how to speed up QSR billing during the rush](/blog/qsr-billing-rush-hour).
+**Billing in seconds.** The [POS](/features/restaurant-pos) puts your best-sellers and combos up front. Order type (dine-in, takeaway, delivery) is one tap, and payments by cash, card or UPI close the bill. For more tips, read [how to speed up QSR billing during the rush](/blog/qsr-billing-rush-hour).
 
 **GST done right.** Tax is set up once and applied to every bill through [GST billing](/features/gst-billing), with a day-end tax summary ready for your accountant.
 
@@ -128,11 +128,11 @@ When the queue is long, open a second counter. Cullinos supports multi-counter b
 
 ## Which plan fits
 
-The QSR plan (₹999/month, excl. GST) is built for this format. Larger operations with more outlets or advanced needs can move to Professional (₹1,499/month). Compare on [pricing](/pricing).
+The QSR plan (₹999/month + GST) is built for this format. Larger operations with more outlets or advanced needs can move to Professional (₹1,499/month). Compare on [pricing](/pricing).
 
 ## How to compare QSR POS vendors
 
-Before you choose, run a live test during a busy hour, check offline billing, and ask how delivery-app orders reach the kitchen. Our guide on [choosing the best restaurant POS in India](/compare/best-restaurant-pos-software-india) has a full checklist.
+Before you choose, run a live test during a busy hour, check billing speed, and ask how delivery-app orders reach the kitchen. Our guide on [choosing the best restaurant POS in India](/compare/best-restaurant-pos-software-india) has a full checklist.
 
 ## FAQ
 

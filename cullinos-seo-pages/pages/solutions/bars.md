@@ -164,7 +164,7 @@ Done every night, this routine is what keeps a bar's margin where it should be. 
 
 ## Which plan fits
 
-Bars usually need the full set of front-of-house and back-office tools in Professional (₹1,499/month, excl. GST). Compare plans on [pricing](/pricing).
+Bars usually need the full set of front-of-house and back-office tools in Professional (₹1,499/month + GST). Compare plans on [pricing](/pricing).
 
 ## FAQ
 
@@ -186,6 +186,6 @@ Yes. Liquor is tracked in inventory and deducted with every sale through recipes
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

@@ -97,10 +97,10 @@ open_questions:
         },
         {
           "@type": "Question",
-          "name": "What happens to a KDS when the internet goes down?",
+          "name": "Does a KDS need internet?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It depends on the system. Ask your vendor before you buy. Cullinos includes an offline mode so the outlet can keep taking and sending orders when the connection drops."
+            "text": "It depends on the system. Ask your vendor before you buy. Cullinos is cloud-based, so the POS and kitchen display need an internet connection; a mobile hotspot as backup keeps orders flowing."
           }
         },
         {
@@ -108,7 +108,7 @@ open_questions:
           "name": "Can I use both KDS screens and KOT printers?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Many restaurants keep a printer at the pass or for delivery orders while using screens at stations. You can move from paper to screens gradually. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial. Start your free trial · Compare plans"
+            "text": "Yes. Many restaurants keep a printer at the pass or for delivery orders while using screens at stations. You can move from paper to screens gradually. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial. Start your free trial · Compare plans"
           }
         }
       ]
@@ -191,7 +191,7 @@ When a cook marks an item ready, the counter or captain knows it is time to pick
 
 **“My cooks are not comfortable with screens.”** A good KDS shows big, simple tickets and needs one tap to mark ready. Most kitchen teams adapt within a few shifts, especially if the screen is clean and readable from a distance.
 
-**“What if the internet goes down?”** Ask your vendor directly. A kitchen cannot stop because the Wi-Fi did. Look for a system with an offline mode so orders keep flowing in the outlet.
+**“What does it need to run?”** Ask your vendor directly. A cloud KDS like Cullinos needs an internet connection, so plan a stable line with a mobile hotspot as backup.
 
 **“Screens in a hot, oily kitchen?”** Place them away from direct heat and splash, use a simple stand or wall mount, and keep a cloth nearby. Many owners use budget Android tablets for this reason.
 
@@ -215,7 +215,7 @@ Use this before you talk to any vendor.
 
 **Reliability**
 
-- [ ] The system keeps working in offline mode when the internet drops
+- [ ] You have a stable internet connection, with a mobile hotspot as backup
 - [ ] You know what happens to tickets if a screen restarts
 - [ ] A printer is still available as a backup at the pass
 
@@ -238,7 +238,7 @@ Cullinos, the restaurant operating system by Rkyves, treats the kitchen as part 
 - **Kitchen display and KOT with station routing**, so each item reaches the right station
 - **POS with GST billing**, so the bill and the kitchen ticket come from the same order
 - **QR ordering** and online ordering in the same kitchen queue, with Zomato/Swiggy integration (coming soon)
-- **Offline mode**, so service does not stop when the internet does
+- **Cloud-based**, so orders and reports stay in sync on any device with internet
 - **Inventory and reports** to see what was sold and what was used
 - **Multi-outlet** and **multi-language** support as you grow
 - Works on **web, Windows, and Android**, so you can use affordable Android tablets as kitchen screens
@@ -259,9 +259,9 @@ Not always. If you have one cook, one station, and a small menu, paper KOT can b
 
 Yes, if it supports station routing. Each menu item is mapped to a station such as tandoor or Chinese, and that item appears only on the right screen. Cullinos supports KOT with station routing.
 
-### What happens to a KDS when the internet goes down?
+### Does a KDS need internet?
 
-It depends on the system. Ask your vendor before you buy. Cullinos includes an offline mode so the outlet can keep taking and sending orders when the connection drops.
+It depends on the system. Ask your vendor before you buy. Cullinos is cloud-based, so the POS and kitchen display need an internet connection; a mobile hotspot as backup keeps orders flowing.
 
 ### Can I use both KDS screens and KOT printers?
 
@@ -269,5 +269,5 @@ Yes. Many restaurants keep a printer at the pass or for delivery orders while us
 
 ---
 
-**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial.
+**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial.
 **[Start your free trial](https://admin.cullinos.com/register)** · [Compare plans](/pricing)

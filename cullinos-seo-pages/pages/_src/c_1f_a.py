@@ -2,11 +2,11 @@ F=("Features","/features")
 PAGES=[
 dict(type="feature",pri="P0",new="live, rewrite",url="/features/restaurant-pos",crumbs=[F,("Restaurant POS","/features/restaurant-pos")],
 title="Restaurant POS Billing Software for India | Cullinos",
-meta="Fast POS billing linked to your kitchen display, QR orders and live stock. Works offline, takes UPI, multi-language. 30-day free trial.",
-h1="Restaurant POS billing that keeps working, even offline",
-pk="restaurant POS software",sk=["restaurant POS system India","offline restaurant POS","POS with UPI","restaurant POS in regional languages"],
+meta="Fast POS billing linked to your kitchen display, QR orders and live stock. Cloud-based, takes UPI, multi-language. 30-day free trial.",
+h1="Restaurant POS billing that keeps the counter moving",
+pk="restaurant POS software",sk=["restaurant POS system India","cloud restaurant POS","POS with UPI","restaurant POS in regional languages"],
 body="""
-Friday, 8:30 pm. Every table is full, two delivery riders are waiting at the counter and the internet has just dropped. This is the moment a restaurant POS earns its money. Cullinos is a restaurant POS built for exactly this: quick order entry, a KOT that reaches the kitchen without anyone running, and billing that carries on even when the Wi-Fi doesn't.
+Friday, 8:30 pm. Every table is full and two delivery riders are waiting at the counter. This is the moment a restaurant POS earns its money. Cullinos is a restaurant POS built for exactly this: quick order entry, a KOT that reaches the kitchen without anyone running, and billing that keeps up with the rush.
 
 ## The problem with "just a billing machine"
 
@@ -23,9 +23,9 @@ A modern restaurant POS connects all of it. The order you punch in at the counte
 - **Every payment mode.** Cash, card and UPI payments are recorded against the bill, so your cash drawer and your UPI settlements match the day-end report.
 - **Discounts with control.** Apply [coupons and discounts](/features/coupons) only where staff have permission, so the owner always knows who gave what.
 
-## Offline mode: keep billing when the internet drops
+## Cloud-based: your data stays in sync
 
-Cullinos has an offline mode. If your connection goes down, the counter keeps taking orders and printing bills. When the internet returns, the data syncs back to the cloud, so your reports and stock are complete. For outlets with patchy connections, such as food trucks, events, malls with weak signal or basements, this is often the deciding feature.
+Cullinos is cloud-based and works on any device with internet. Every order and bill is saved to the cloud as you work, so your reports and stock are always up to date and you can check them from anywhere. For outlets with patchy signal, such as food trucks, events, malls or basements, plan a stable connection with a mobile hotspot as backup.
 
 ## Runs on the devices you already have
 
@@ -61,9 +61,9 @@ If you're switching from another system, read our guide to choosing a [Petpooja 
 
 ## FAQ
 
-### Does Cullinos POS work without internet?
+### Does Cullinos POS need an internet connection?
 
-Yes. Cullinos has an offline mode, so you can keep taking orders and printing bills when the connection drops. Data syncs back once you're online again.
+Yes. Cullinos is cloud-based, so it works on any device with a browser and an internet connection. Orders, bills and reports are saved to the cloud as you work.
 
 ### Which devices can I run Cullinos POS on?
 
@@ -79,7 +79,7 @@ Yes. Cash, card and UPI payments are recorded against each bill, so your day-end
 
 ### How much does Cullinos POS cost?
 
-Plans are ₹1,499, ₹999 and ₹1,499 per month (excl. GST) for Starter, QSR and Professional. Every plan starts with a 30-day free trial. See [pricing](/pricing) for what each plan includes.
+Plans are ₹1,499, ₹999 and ₹1,499 per month + GST for Starter, QSR and Professional. Every plan starts with a 30-day free trial. See [pricing](/pricing) for what each plan includes.
 """),
 dict(type="feature",pri="P0",new="new",url="/features/gst-billing",crumbs=[F,("GST Billing","/features/gst-billing")],
 title="GST Billing Software for Restaurants in India | Cullinos",
@@ -90,7 +90,7 @@ open=["Confirm whether e-invoicing/IRN is supported (tag kept)."],
 body="""
 Getting GST right on every bill shouldn't depend on which cashier is on shift. With Cullinos, you set up your GSTIN and tax rates once, and every bill that leaves your counter carries the right tax, worked out the same way every time. At day-end, you get a clean GST summary instead of a stack of carbon copies to add up.
 
-This page is about the **tax invoice**. For order-taking, speed and offline billing at the counter, see the [restaurant POS](/features/restaurant-pos) page.
+This page is about the **tax invoice**. For order-taking and speed at the counter, see the [restaurant POS](/features/restaurant-pos) page.
 
 ## Why restaurants get GST billing wrong
 
@@ -167,6 +167,6 @@ Yes. The day-end and period reports show taxable value and tax collected, along 
 
 ### Is GST included in the Cullinos subscription price?
 
-No. Plans are ₹1,499, ₹999 and ₹1,499 per month, excluding GST. See [pricing](/pricing).
+No. Plans are ₹1,499, ₹999 and ₹1,499 per month + GST. See [pricing](/pricing).
 """),
 ]

@@ -166,7 +166,7 @@ Every sale deducts stock automatically through [inventory management](/features/
 
 ## Which plan fits
 
-Multi-counter setups usually need Professional (₹1,499/month, excl. GST). Talk to the team for larger sites. See [pricing](/pricing).
+Multi-counter setups usually need Professional (₹1,499/month + GST). Talk to the team for larger sites. See [pricing](/pricing).
 
 ## FAQ
 
@@ -188,6 +188,6 @@ Yes. Reports break down sales and tax by counter.
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

@@ -130,7 +130,7 @@ In a quick service restaurant, the lunch rush decides the day. Fifty orders in a
 
 ## How Cullinos runs a QSR
 
-**Billing in seconds.** The [POS](/features/restaurant-pos) puts your best-sellers and combos up front. Order type (dine-in, takeaway, delivery) is one tap, and payments by cash, card or UPI close the bill. Offline mode keeps the counter moving if the internet drops. For more tips, read [how to speed up QSR billing during the rush](/blog/qsr-billing-rush-hour).
+**Billing in seconds.** The [POS](/features/restaurant-pos) puts your best-sellers and combos up front. Order type (dine-in, takeaway, delivery) is one tap, and payments by cash, card or UPI close the bill. For more tips, read [how to speed up QSR billing during the rush](/blog/qsr-billing-rush-hour).
 
 **GST done right.** Tax is set up once and applied to every bill through [GST billing](/features/gst-billing), with a day-end tax summary ready for your accountant.
 
@@ -170,11 +170,11 @@ When the queue is long, open a second counter. Cullinos supports multi-counter b
 
 ## Which plan fits
 
-The QSR plan (₹999/month, excl. GST) is built for this format. Larger operations with more outlets or advanced needs can move to Professional (₹1,499/month). Compare on [pricing](/pricing).
+The QSR plan (₹999/month + GST) is built for this format. Larger operations with more outlets or advanced needs can move to Professional (₹1,499/month). Compare on [pricing](/pricing).
 
 ## How to compare QSR POS vendors
 
-Before you choose, run a live test during a busy hour, check offline billing, and ask how delivery-app orders reach the kitchen. Our guide on [choosing the best restaurant POS in India](/compare/best-restaurant-pos-software-india) has a full checklist.
+Before you choose, run a live test during a busy hour, check billing speed, and ask how delivery-app orders reach the kitchen. Our guide on [choosing the best restaurant POS in India](/compare/best-restaurant-pos-software-india) has a full checklist.
 
 ## FAQ
 
@@ -196,6 +196,6 @@ Yes. Add packaging items to inventory and link them to recipes, and they are ded
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

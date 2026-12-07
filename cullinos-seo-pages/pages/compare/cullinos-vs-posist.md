@@ -114,7 +114,7 @@ open_questions:
           "name": "How much does Cullinos cost?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Starter ₹499, QSR ₹999 and Professional ₹1,499 per month, excluding GST, with a 30-day free trial."
+            "text": "Starter ₹499, QSR ₹999 and Professional ₹1,499 per month + GST, with a 30-day free trial."
           }
         },
         {
@@ -153,13 +153,13 @@ When you put any two restaurant systems side by side, compare these areas on you
 
 ## Where Cullinos may suit you
 
-Cullinos is built for Indian restaurants of all sizes, from a single cafe to a multi-outlet chain. Plans start at ₹499 per month (excl. GST) with a 30-day free trial, it runs on devices you likely already own (web, Windows, Android), and the team offers customisation on demand. For chains, see [multi-outlet restaurant software](/solutions/chains).
+Cullinos is built for Indian restaurants of all sizes, from a single cafe to a multi-outlet chain. Plans start at ₹499 per month + GST with a 30-day free trial, it runs on devices you likely already own (web, Windows, Android), and the team offers customisation on demand. For chains, see [multi-outlet restaurant software](/solutions/chains).
 
 ## What Cullinos offers
 
 Cullinos, by Rkyves, is a restaurant operating system built in India, for restaurants across India. The idea is simple: **run your restaurant from one place.**
 
-- **[POS billing](/features/restaurant-pos)** for dine-in, takeaway and delivery, with an offline mode that keeps billing when the internet drops.
+- **[POS billing](/features/restaurant-pos)** for dine-in, takeaway and delivery, on any device with a browser and internet.
 - **[GST billing](/features/gst-billing)** with tax set up once and applied to every bill, plus **bar liquor VAT** for outlets that serve alcohol.
 - **[Kitchen display and KOT](/features/kitchen-display-system)**, routed by station.
 - **[QR ordering](/features/qr-ordering)**: guests order in the phone browser with no install, or through the Cullinos app.
@@ -170,7 +170,7 @@ Cullinos, by Rkyves, is a restaurant operating system built in India, for restau
 - Runs on web, Windows and Android.
 - Support by email, WhatsApp and phone through the [contact page](/contact), with customisation on demand.
 
-**Pricing:** Starter ₹499, QSR ₹999 and Professional ₹1,499 per month, excluding GST. Every plan starts with a **30-day free trial**. There is no free-forever plan. See [pricing](/pricing).
+**Pricing:** Starter ₹499, QSR ₹999 and Professional ₹1,499 per month + GST. Every plan starts with a **30-day free trial**. There is no free-forever plan. See [pricing](/pricing).
 
 ## A buyer's checklist for any restaurant POS
 
@@ -194,7 +194,7 @@ Use this list with every vendor you speak to, including us. Ask for a live demo 
 - Can I see food cost per dish, low-stock alerts and wastage?
 
 **Reliability**
-- What happens when the internet drops? Can I keep billing?
+- What devices and internet connection does it need?
 - Which devices does it run on? Do I need to buy special hardware?
 
 **Growth**
@@ -231,7 +231,7 @@ Yes. Cullinos supports multiple outlets and counters, with shared menus, outlet-
 
 ### How much does Cullinos cost?
 
-Starter ₹499, QSR ₹999 and Professional ₹1,499 per month, excluding GST, with a 30-day free trial.
+Starter ₹499, QSR ₹999 and Professional ₹1,499 per month + GST, with a 30-day free trial.
 
 ### Can I try Cullinos alongside my current system?
 
@@ -242,6 +242,6 @@ Yes. Use the 30-day free trial to set Cullinos up in parallel and test it before
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

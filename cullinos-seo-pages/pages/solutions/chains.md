@@ -171,7 +171,7 @@ After the first month, compare the new outlet's food cost and stock variance wit
 
 ## Which plan fits
 
-Plans are ₹499, ₹999 and ₹1,499 per month (excl. GST). Chains usually need Professional for multi-outlet features. See [pricing](/pricing), or [talk to the team](/contact) about larger rollouts.
+Plans are ₹499, ₹999 and ₹1,499 per month + GST. Chains usually need Professional for multi-outlet features. See [pricing](/pricing), or [talk to the team](/contact) about larger rollouts.
 
 ## FAQ
 
@@ -193,6 +193,6 @@ Yes. Staff and partner access can be limited to specific outlets.
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

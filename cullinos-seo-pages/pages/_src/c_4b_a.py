@@ -79,7 +79,7 @@ Many owners imagine a POS as an expensive terminal. Modern restaurant POS softwa
 
 ## Cost: is a POS much more expensive?
 
-Not necessarily. Cloud POS software is usually a monthly subscription. Cullinos plans are ₹1,499, ₹999 and ₹1,499 per month (excluding GST), depending on the features and scale you need, with a 30-day free trial. Compare that with the cost of one wrong order a day, a few kilos of wasted stock a week, or one unrecorded discount, and the maths is usually clear. See [plans and pricing](/pricing).
+Not necessarily. Cloud POS software is usually a monthly subscription. Cullinos plans are ₹1,499, ₹999 and ₹1,499 per month + GST, depending on the features and scale you need, with a 30-day free trial. Compare that with the cost of one wrong order a day, a few kilos of wasted stock a week, or one unrecorded discount, and the maths is usually clear. See [plans and pricing](/pricing).
 
 ## How to decide
 
@@ -95,7 +95,7 @@ If you'd like a structured way to compare options, read [how to choose the best 
 If you're moving from billing software to a POS, ask any vendor these questions, and test the answers on your own menu:
 
 1. **Will my current menu and tax setup move across easily?** Ask who does the setup and how long it takes.
-2. **What happens when the internet drops?** Ask to see offline billing live, not just hear about it.
+2. **What does it need to run?** Ask which devices and internet connection it needs, and see it live, not just hear about it.
 3. **How do KOTs reach the kitchen?** Printer, screen, or both, and can items be routed by station?
 4. **How are delivery-app orders handled?** If you're on Zomato or Swiggy, check that orders land in the same queue as counter orders.
 5. **How does stock work?** Is it deducted automatically when you sell, based on recipes, or do you enter it by hand?

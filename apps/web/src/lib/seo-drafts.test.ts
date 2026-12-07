@@ -52,4 +52,12 @@ describe('SEO drafts', () => {
       }
     }
   });
+
+  // Cullinos is cloud-based and needs internet; drafts must not promise offline billing.
+  it('does not promise offline operation or show prices as excl. GST', () => {
+    for (const draft of drafts) {
+      const text = `${draft.title} ${draft.description} ${draft.body} ${JSON.stringify(draft.jsonLd)}`;
+      expect(text, draft.url).not.toMatch(/offline|without internet|internet (drops|goes down|is down)|excl\. GST|excluding GST/i);
+    }
+  });
 });

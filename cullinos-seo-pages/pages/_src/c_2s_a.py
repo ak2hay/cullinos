@@ -19,13 +19,13 @@ A 20-seat cafe and a 150-cover bar both need billing, but the similarity ends th
 - **[Food courts](/solutions/food-courts).** Multi-counter billing, with each counter's sales and kitchen kept separate.
 - **[Hotels and resorts](/solutions/hospitality).** Restaurant, bar and room-service ordering linked to the kitchen and stock.
 - **[Restaurant chains and franchises](/solutions/chains).** Multi-outlet control: shared menus, outlet-wise stock and reports in one dashboard.
-- **[Food trucks and pop-ups](/solutions/food-trucks).** Offline billing and UPI at events and on the move.
+- **[Food trucks and pop-ups](/solutions/food-trucks).** Fast UPI billing at events and on the move.
 
 ## What every outlet gets
 
 Whatever you run, every plan includes the core you need to run your restaurant from one place:
 
-- [POS billing](/features/restaurant-pos) that keeps working in offline mode
+- Cloud-based [POS billing](/features/restaurant-pos) that works on any device with internet
 - [GST billing](/features/gst-billing) with tax set up once
 - [Kitchen display and KOT](/features/kitchen-display-system)
 - [QR table ordering](/features/qr-ordering), in the phone browser or the Cullinos app
@@ -50,7 +50,7 @@ Yes. Cullinos supports multiple outlets and counters, with each one's sales, sto
 
 ### Which plan should I start with?
 
-Plans are ₹499 (Starter), ₹999 (QSR) and ₹1,499 (Professional) per month, excluding GST. Start the 30-day free trial and the team will help you pick.
+Plans are ₹499 (Starter), ₹999 (QSR) and ₹1,499 (Professional) per month + GST. Start the 30-day free trial and the team will help you pick.
 """),
 dict(type="solution",pri="P1",new="live, retarget to fine dine + expand",url="/solutions/restaurants",crumbs=[S,("Fine Dine & Restaurants","/solutions/restaurants")],
 title="Fine-Dine & Full-Service Restaurant POS India | Cullinos",
@@ -108,7 +108,7 @@ If the restaurant serves liquor, Cullinos bills it under VAT and food under GST 
 
 ## Which plan fits
 
-Most full-service restaurants start on the Professional plan (₹1,499/month, excl. GST) for the full set of front-of-house and back-office features. Smaller dine-in outlets can start lower. Compare on [pricing](/pricing).
+Most full-service restaurants start on the Professional plan (₹1,499/month + GST) for the full set of front-of-house and back-office features. Smaller dine-in outlets can start lower. Compare on [pricing](/pricing).
 
 ## Guides for dine-in restaurants
 

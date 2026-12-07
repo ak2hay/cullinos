@@ -105,3 +105,6 @@ export function seoDraftSlugs(prefix: string): string[] {
     .map((draft) => draft.url.slice(base.length))
     .filter((slug) => slug.length > 0 && !slug.includes('/'));
 }
+
+/** Solutions that keep main's hand-built pages instead of the SEO draft route. */
+export const STATIC_SOLUTION_SLUGS = new Set(['cafes', 'restaurants', 'food-trucks']);

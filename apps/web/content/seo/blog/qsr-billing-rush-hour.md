@@ -2,7 +2,7 @@
 url: /blog/qsr-billing-rush-hour
 status: draft (not published)
 title_tag: "How to Speed Up QSR Billing During the Rush | Cullinos"  # 54 chars
-meta_description: "Practical ways to cut queue time at a QSR counter: menu layout, combos, multi-counter billing, KDS, delivery orders in one queue, and offline billing."  # 150 chars
+meta_description: "Practical ways to cut queue time at a QSR counter: menu layout, combos, multi-counter billing, KDS, delivery orders in one queue, and a reliable connection."  # 150 chars
 h1: "How to speed up billing at a QSR counter during the rush"
 primary_keyword: "QSR billing software"
 secondary_keywords:
@@ -101,10 +101,10 @@ open_questions:
         },
         {
           "@type": "Question",
-          "name": "What happens if the internet goes down during the rush?",
+          "name": "Does a cloud POS need internet during the rush?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Cullinos has an offline mode, so you can keep billing; data syncs when the connection returns. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial. Start your free trial · Compare plans"
+            "text": "Yes. Cullinos is cloud-based, so keep a stable broadband line with a mobile hotspot as backup to keep the counter billing. --- Run your restaurant from one place. Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial. Start your free trial · Compare plans"
           }
         }
       ]
@@ -174,9 +174,9 @@ If you have seating, [QR ordering](/features/qr-ordering) takes repeat orders of
 - Record the payment mode in one tap on the POS, so day-end matches.
 - Keep change ready for cash before the rush starts.
 
-## 9. Keep billing when the internet drops
+## 9. Keep a reliable internet connection
 
-An outage at 1:15 pm can stop a cloud-only POS. Cullinos has an **offline mode**: the counter keeps billing and printing, and data syncs back when the connection returns.
+Cullinos is a **cloud-based POS**, so billing needs internet. A stable broadband line, with a mobile hotspot as backup, keeps the counter billing through the lunch rush.
 
 ## 10. Prepare before the rush
 
@@ -228,11 +228,11 @@ Yes. It shows every order on the right station's screen instantly, in sequence, 
 
 Yes. With multi-counter billing in Cullinos, both counters feed the same kitchen and reports.
 
-### What happens if the internet goes down during the rush?
+### Does a cloud POS need internet during the rush?
 
-Cullinos has an offline mode, so you can keep billing; data syncs when the connection returns.
+Yes. Cullinos is cloud-based, so keep a stable broadband line with a mobile hotspot as backup to keep the counter billing.
 
 ---
 
-**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month (excl. GST), 30-day free trial.
+**Run your restaurant from one place.** Cullinos puts POS billing, GST invoices, KOT/kitchen display, QR ordering, stock and reports in one login. Plans from ₹499/month + GST, 30-day free trial.
 **[Start your free trial](https://admin.cullinos.com/register)** · [Compare plans](/pricing)

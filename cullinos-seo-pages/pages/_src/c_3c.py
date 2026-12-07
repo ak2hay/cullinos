@@ -22,7 +22,7 @@ Use this list with every vendor you speak to, including us. Ask for a live demo 
 - Can I see food cost per dish, low-stock alerts and wastage?
 
 **Reliability**
-- What happens when the internet drops? Can I keep billing?
+- What devices and internet connection does it need?
 - Which devices does it run on? Do I need to buy special hardware?
 
 **Growth**
@@ -40,7 +40,7 @@ CUL="""## What Cullinos offers
 
 Cullinos, by Rkyves, is a restaurant operating system built in India, for restaurants across India. The idea is simple: **run your restaurant from one place.**
 
-- **[POS billing](/features/restaurant-pos)** for dine-in, takeaway and delivery, with an offline mode that keeps billing when the internet drops.
+- **[POS billing](/features/restaurant-pos)** for dine-in, takeaway and delivery, on any device with a browser and internet.
 - **[GST billing](/features/gst-billing)** with tax set up once and applied to every bill, plus **bar liquor VAT** for outlets that serve alcohol.
 - **[Kitchen display and KOT](/features/kitchen-display-system)**, routed by station.
 - **[QR ordering](/features/qr-ordering)**: guests order in the phone browser with no install, or through the Cullinos app.
@@ -51,7 +51,7 @@ Cullinos, by Rkyves, is a restaurant operating system built in India, for restau
 - Runs on web, Windows and Android.
 - Support by email, WhatsApp and phone through the [contact page](/contact), with customisation on demand.
 
-**Pricing:** Starter ₹1,499, QSR ₹999 and Professional ₹1,499 per month, excluding GST. Every plan starts with a **30-day free trial**. There is no free-forever plan. See [pricing](/pricing).
+**Pricing:** Starter ₹1,499, QSR ₹999 and Professional ₹1,499 per month + GST. Every plan starts with a **30-day free trial**. There is no free-forever plan. See [pricing](/pricing).
 """
 def page(url,crumb,title,meta,h1,pk,sk,intro,mid,faq,related):
     return dict(type="compare",pri="P1",url=url,crumbs=[C,(crumb,url)],title=title,meta=meta,h1=h1,pk=pk,sk=sk,
@@ -87,7 +87,7 @@ Before you look at any software, write down five things:
 Your answers decide which features are must-haves and which are nice-to-haves.
 ""","""## The features that matter most in India
 
-**Offline billing.** Internet outages still happen in malls, basements, markets and smaller towns. A POS that stops billing when the connection drops can cost you a whole evening. Ask every vendor to show you offline mode live.
+**Internet and devices.** A cloud POS needs an internet connection. In malls, basements, markets and smaller towns, plan a stable line with a mobile hotspot as backup, and ask every vendor which devices and connection their system needs.
 
 **GST that's set up once.** Tax should be configured per item or category and applied automatically. Ask to see the day-end tax summary your accountant will get. If you serve liquor, ask how VAT is handled.
 
@@ -118,11 +118,11 @@ It depends on your outlet type, order channels, kitchen setup and budget. Use th
 
 ### What should a restaurant POS cost per month in India?
 
-Prices vary widely by vendor and plan, so compare the full monthly cost including GST and add-ons. Cullinos plans are ₹1,499, ₹999 and ₹1,499 per month, excluding GST.
+Prices vary widely by vendor and plan, so compare the full monthly cost including GST and add-ons. Cullinos plans are ₹1,499, ₹999 and ₹1,499 per month + GST.
 
-### Is offline billing important for a restaurant POS?
+### Does a cloud restaurant POS need internet?
 
-Yes, for most Indian outlets. Internet outages still happen, and a POS that keeps billing offline protects your sales during them.
+Yes. A cloud POS like Cullinos needs an internet connection, so set up a stable broadband line with a mobile hotspot as backup at every outlet.
 
 ### Do I need a POS with Zomato and Swiggy integration?
 
@@ -186,7 +186,7 @@ Usually yes, if your current system lets you export it. The Cullinos team can he
 
 ### How much does Cullinos cost?
 
-Starter is ₹1,499, QSR ₹999 and Professional ₹1,499 per month, excluding GST, with a 30-day free trial on every plan.
+Starter is ₹1,499, QSR ₹999 and Professional ₹1,499 per month + GST, with a 30-day free trial on every plan.
 
 ### Does Cullinos integrate with Zomato and Swiggy?
 
@@ -264,7 +264,7 @@ When you put any two restaurant systems side by side, compare these areas on you
 
 ## Where Cullinos may suit you
 
-Cullinos is built for Indian restaurants of all sizes, from a single cafe to a multi-outlet chain. Plans start at ₹499 per month (excl. GST) with a 30-day free trial, it runs on devices you likely already own (web, Windows, Android), and the team offers customisation on demand. For chains, see [multi-outlet restaurant software](/solutions/chains).
+Cullinos is built for Indian restaurants of all sizes, from a single cafe to a multi-outlet chain. Plans start at ₹499 per month + GST with a 30-day free trial, it runs on devices you likely already own (web, Windows, Android), and the team offers customisation on demand. For chains, see [multi-outlet restaurant software](/solutions/chains).
 ""","""## FAQ
 
 ### Is Posist the same as Restroworks?
@@ -281,7 +281,7 @@ Yes. Cullinos supports multiple outlets and counters, with shared menus, outlet-
 
 ### How much does Cullinos cost?
 
-Starter ₹1,499, QSR ₹999 and Professional ₹1,499 per month, excluding GST, with a 30-day free trial.
+Starter ₹1,499, QSR ₹999 and Professional ₹1,499 per month + GST, with a 30-day free trial.
 
 ### Can I try Cullinos alongside my current system?
 
@@ -302,7 +302,7 @@ Choosing a restaurant POS is a decision you'll live with every service. These gu
 
 ## Start here
 
-**[How to choose the best restaurant POS in India](/compare/best-restaurant-pos-software-india).** A practical checklist covering billing, GST, kitchen display, QR ordering, stock, offline mode, devices, support and contracts. Read this first if you're comparing several options.
+**[How to choose the best restaurant POS in India](/compare/best-restaurant-pos-software-india).** A practical checklist covering billing, GST, kitchen display, QR ordering, stock, devices, support and contracts. Read this first if you're comparing several options.
 
 ## Comparing a specific vendor?
 
@@ -321,15 +321,15 @@ Choosing a restaurant POS is a decision you'll live with every service. These gu
 
 ## What Cullinos covers
 
-Cullinos is built to run your restaurant from one place: [POS billing](/features/restaurant-pos) with offline mode, [GST billing](/features/gst-billing) with bar liquor VAT, [kitchen display and KOT](/features/kitchen-display-system), [QR ordering](/features/qr-ordering) in the browser or the Cullinos app, [inventory](/features/inventory-management) with automatic stock deduction, recipes, reports, multi-counter and multi-outlet support, and more. Zomato/Swiggy integration is coming soon. See [all features](/features).
+Cullinos is built to run your restaurant from one place: cloud-based [POS billing](/features/restaurant-pos), [GST billing](/features/gst-billing) with bar liquor VAT, [kitchen display and KOT](/features/kitchen-display-system), [QR ordering](/features/qr-ordering) in the browser or the Cullinos app, [inventory](/features/inventory-management) with automatic stock deduction, recipes, reports, multi-counter and multi-outlet support, and more. Zomato/Swiggy integration is coming soon. See [all features](/features).
 
-Plans are ₹1,499, ₹999 and ₹1,499 per month (excl. GST), each with a 30-day free trial. See [pricing](/pricing).
+Plans are ₹1,499, ₹999 and ₹1,499 per month + GST, each with a 30-day free trial. See [pricing](/pricing).
 
 ## FAQ
 
 ### How do I compare restaurant POS software in India?
 
-List what your outlet needs, shortlist two or three options, test each on your own menu, check offline billing and support, and compare the full monthly cost including GST.
+List what your outlet needs, shortlist two or three options, test each on your own menu, check billing speed and support, and compare the full monthly cost including GST.
 
 ### What is a good Petpooja alternative?
 

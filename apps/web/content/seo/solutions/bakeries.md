@@ -131,7 +131,7 @@ A bakery or sweet shop sells dozens of products, many with a shelf life of a day
 
 ## How Cullinos runs a bakery
 
-**Quick counter billing.** The [POS](/features/restaurant-pos) groups products into categories with search, so the counter moves fast. Cash, card and UPI are recorded on every bill, and offline mode keeps billing running when the internet drops.
+**Quick counter billing.** The [POS](/features/restaurant-pos) groups products into categories with search, so the counter moves fast. Cash, card and UPI are recorded on every bill.
 
 **Correct GST per item.** Set the tax for each product or category once through [GST billing](/features/gst-billing). Your CA decides the rates; Cullinos applies them consistently on every bill.
 
@@ -169,7 +169,7 @@ After the festival, check wastage and leftover stock, and note what you'd change
 
 ## Which plan fits
 
-Single-outlet bakeries usually start on Starter (₹499/month, excl. GST). Bakeries with several outlets or a central kitchen supplying branches should look at Professional (₹1,499/month). Compare on [pricing](/pricing).
+Single-outlet bakeries usually start on Starter (₹499/month + GST). Bakeries with several outlets or a central kitchen supplying branches should look at Professional (₹1,499/month). Compare on [pricing](/pricing).
 
 ## Guides for bakeries
 
@@ -196,6 +196,6 @@ Yes. Cullinos supports multiple outlets, with each one's sales and stock visible
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

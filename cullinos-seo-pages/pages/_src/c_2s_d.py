@@ -52,7 +52,7 @@ Done every night, this routine is what keeps a bar's margin where it should be. 
 
 ## Which plan fits
 
-Bars usually need the full set of front-of-house and back-office tools in Professional (₹1,499/month, excl. GST). Compare plans on [pricing](/pricing).
+Bars usually need the full set of front-of-house and back-office tools in Professional (₹1,499/month + GST). Compare plans on [pricing](/pricing).
 
 ## FAQ
 
@@ -128,7 +128,7 @@ Every sale deducts stock automatically through [inventory management](/features/
 
 ## Which plan fits
 
-Multi-counter setups usually need Professional (₹1,499/month, excl. GST). Talk to the team for larger sites. See [pricing](/pricing).
+Multi-counter setups usually need Professional (₹1,499/month + GST). Talk to the team for larger sites. See [pricing](/pricing).
 
 ## FAQ
 

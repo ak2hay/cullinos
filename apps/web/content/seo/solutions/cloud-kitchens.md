@@ -167,7 +167,7 @@ Review these monthly, and adjust menu prices on each app based on what each dish
 
 ## Which plan fits
 
-Start on the QSR plan (₹999/month, excl. GST) for a single kitchen. Multi-brand or multi-location operators usually need Professional (₹1,499/month). See [pricing](/pricing).
+Start on the QSR plan (₹999/month + GST) for a single kitchen. Multi-brand or multi-location operators usually need Professional (₹1,499/month). See [pricing](/pricing).
 
 ## Guides for cloud kitchens
 
@@ -194,6 +194,6 @@ Cullinos supports multiple outlets and menus in one account, so you can keep bra
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

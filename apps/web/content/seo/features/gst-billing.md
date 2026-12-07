@@ -118,7 +118,7 @@ open_questions:
           "name": "Is GST included in the Cullinos subscription price?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Plans are ₹499, ₹999 and ₹1,499 per month, excluding GST. See pricing."
+            "text": "No. Plans are ₹499, ₹999 and ₹1,499 per month + GST. See pricing."
           }
         }
       ]
@@ -133,7 +133,7 @@ Home › Features › GST Billing
 
 Getting GST right on every bill shouldn't depend on which cashier is on shift. With Cullinos, you set up your GSTIN and tax rates once, and every bill that leaves your counter carries the right tax, worked out the same way every time. At day-end, you get a clean GST summary instead of a stack of carbon copies to add up.
 
-This page is about the **tax invoice**. For order-taking, speed and offline billing at the counter, see the [restaurant POS](/features/restaurant-pos) page.
+This page is about the **tax invoice**. For order-taking and speed at the counter, see the [restaurant POS](/features/restaurant-pos) page.
 
 ## Why restaurants get GST billing wrong
 
@@ -210,10 +210,10 @@ Yes. The day-end and period reports show taxable value and tax collected, along 
 
 ### Is GST included in the Cullinos subscription price?
 
-No. Plans are ₹499, ₹999 and ₹1,499 per month, excluding GST. See [pricing](/pricing).
+No. Plans are ₹499, ₹999 and ₹1,499 per month + GST. See [pricing](/pricing).
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

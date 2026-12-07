@@ -151,7 +151,7 @@ When a captain edits or cancels an item, the change shows up on the kitchen scre
 - Works on a standard Android tablet or a screen connected to a PC, in the browser.
 - Multi-language, so kitchen staff can read tickets in a language they're comfortable with.
 - Handles dine-in, takeaway and delivery in one queue, which matters most for [QSRs](/solutions/qsr) and [cloud kitchens](/solutions/cloud-kitchens).
-- Keeps working in [offline mode](/features/restaurant-pos) at the outlet when the internet drops.
+- Runs in a browser on any screen with internet, alongside the [POS](/features/restaurant-pos).
 
 ## Kitchen data you can act on
 
@@ -196,6 +196,6 @@ Zomato/Swiggy integration is coming soon. Today, counter, captain, QR and Cullin
 
 ## Start your 30-day free trial
 
-Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month (excl. GST), and every plan comes with a 30-day free trial.
+Set up your menu, tables and tax once, and run your first service on Cullinos. Plans start at ₹499/month + GST, and every plan comes with a 30-day free trial.
 
 **[Start your 30-day free trial](https://admin.cullinos.com/register)** · [See plans and pricing](/pricing) · [Talk to the team](/contact)

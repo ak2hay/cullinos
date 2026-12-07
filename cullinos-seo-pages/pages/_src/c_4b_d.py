@@ -135,7 +135,7 @@ Yes. A restaurant POS like Cullinos creates a KOT automatically when an order is
 """),
 dict(type="blog",pri="P1",new="new",url="/blog/qsr-billing-rush-hour",crumbs=[B,("QSR Billing in the Rush","/blog/qsr-billing-rush-hour")],
 title="How to Speed Up QSR Billing During the Rush | Cullinos",
-meta="Practical ways to cut queue time at a QSR counter: menu layout, combos, multi-counter billing, KDS, delivery orders in one queue, and offline billing.",
+meta="Practical ways to cut queue time at a QSR counter: menu layout, combos, multi-counter billing, KDS, delivery orders in one queue, and a reliable connection.",
 h1="How to speed up billing at a QSR counter during the rush",
 pk="QSR billing software",sk=["fast food billing","reduce queue time restaurant","QSR counter efficiency","quick service restaurant rush hour"],
 open=["Category: Kitchen ops. No stats used; all timings are illustrative."],
@@ -197,9 +197,9 @@ If you have seating, [QR ordering](/features/qr-ordering) takes repeat orders of
 - Record the payment mode in one tap on the POS, so day-end matches.
 - Keep change ready for cash before the rush starts.
 
-## 9. Keep billing when the internet drops
+## 9. Keep a reliable internet connection
 
-An outage at 1:15 pm can stop a cloud-only POS. Cullinos has an **offline mode**: the counter keeps billing and printing, and data syncs back when the connection returns.
+Cullinos is a **cloud-based POS**, so billing needs internet. A stable broadband line, with a mobile hotspot as backup, keeps the counter billing through the lunch rush.
 
 ## 10. Prepare before the rush
 
@@ -251,8 +251,8 @@ Yes. It shows every order on the right station's screen instantly, in sequence, 
 
 Yes. With multi-counter billing in Cullinos, both counters feed the same kitchen and reports.
 
-### What happens if the internet goes down during the rush?
+### Does a cloud POS need internet during the rush?
 
-Cullinos has an offline mode, so you can keep billing; data syncs when the connection returns.
+Yes. Cullinos is cloud-based, so keep a stable broadband line with a mobile hotspot as backup to keep the counter billing.
 """),
 ]
