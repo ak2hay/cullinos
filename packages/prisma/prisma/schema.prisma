@@ -1095,6 +1095,8 @@ model Table {
   qrCode    String?     @unique @map("qr_code")
   status    TableStatus @default(available)
   mergedIntoTableId String? @map("merged_into_table_id")
+  /// Last change to the table (status, merge, rename); the idle auto-release reads it.
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
 
   section         Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   mergedInto      Table?           @relation("TableMerge", fields: [mergedIntoTableId], references: [id], onDelete: SetNull)

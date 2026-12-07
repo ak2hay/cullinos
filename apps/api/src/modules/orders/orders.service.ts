@@ -856,7 +856,7 @@ export class OrdersService {
     orderId: string,
     status: string,
     opts: { allowUnpaidComplete?: boolean } = {},
-  ) {
+  ): Promise<ReturnType<typeof mapOrderToClient>> {
     const apiStatus = normalizeOrderStatusFilter(status ?? "");
     if (apiStatus === "cancelled") {
       return this.cancel(orgId, orderId);
@@ -955,7 +955,26 @@ export class OrdersService {
     if (apiStatus === "completed") {
       await this.loyalty?.earnIfOrderSettled(order.id, { organizationId: orgId, force: true });
     }
+    if (apiStatus === "served") {
+      return (await this.completeIfServedAndPaid(orgId, order.id)) ?? mapped;
+    }
     return mapped;
+  }
+
+  /** A served order with nothing left to pay is done: complete it (frees the table, notifies the
+   *  guest). One with a balance stays served so staff can take payment first. */
+  async completeIfServedAndPaid(
+    orgId: string,
+    orderId: string,
+  ): Promise<ReturnType<typeof mapOrderToClient> | null> {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, organizationId: orgId },
+      select: { status: true, total: true },
+    });
+    if (order?.status !== "served") return null;
+    const paid = await this.completedPaymentsTotal(orderId);
+    if (Math.round((Number(order.total) - paid) * 100) / 100 > 0) return null;
+    return this.updateStatus(orgId, orderId, "completed");
   }
 
   /** Cancel order (refund stub — marks cancelled and appends notes). */
@@ -1400,6 +1419,11 @@ export class OrdersService {
             this.logger.error(`Stock deduction failed for auto-served order ${id}`, err as Error);
           }
         }
+      }
+      for (const id of staleIds) {
+        await this.completeIfServedAndPaid(orgId, id).catch((err) =>
+          this.logger.error(`Auto-complete failed for served order ${id}`, err as Error),
+        );
       }
     }
 
