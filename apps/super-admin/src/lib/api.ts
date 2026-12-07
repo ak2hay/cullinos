@@ -223,6 +223,7 @@ export interface Tenant {
   subscriptionStatus: string | null;
   trialEndsAt: string | null;
   graceUntil?: string | null;
+  currentPeriodEnd?: string | null;
   checkoutUrl: string | null;
   razorpaySubId: string | null;
   lastRazorpayPaymentId?: string | null;
@@ -351,6 +352,10 @@ export interface ManageSubscriptionPayload {
   planId?: string;
   planSlug?: string;
   status: string;
+  /** ISO date; null clears it; omitted leaves it unchanged. */
+  trialEndsAt?: string | null;
+  currentPeriodEnd?: string | null;
+  graceUntil?: string | null;
 }
 
 export interface PlanSummary {

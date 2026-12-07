@@ -4,11 +4,28 @@ import { Link } from 'react-router-dom';
 import { superAdminApi } from '@/lib/api';
 import { openRazorpaySubscriptionCheckout } from '@/lib/razorpay-subscription-checkout';
 
+const DATE_FIELDS = [
+  { key: 'trialEndsAt', label: 'Trial ends' },
+  { key: 'currentPeriodEnd', label: 'Current period ends' },
+  { key: 'graceUntil', label: 'Grace until' },
+] as const;
+type DateKey = (typeof DATE_FIELDS)[number]['key'];
+type DateValues = Record<DateKey, string>;
+
+/** ISO → local YYYY-MM-DD for <input type="date">. */
+const toDateInput = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString('en-CA') : '';
+
 export function SubscriptionsPage() {
   const queryClient = useQueryClient();
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const [planSlug, setPlanSlug] = useState('enterprise');
   const [status, setStatus] = useState('ACTIVE');
+  const [dates, setDates] = useState<DateValues>({
+    trialEndsAt: '',
+    currentPeriodEnd: '',
+    graceUntil: '',
+  });
   const [message, setMessage] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
@@ -33,11 +50,13 @@ export function SubscriptionsPage() {
       orgId,
       planSlug: slug,
       status: s,
+      dateChanges,
     }: {
       orgId: string;
       planSlug: string;
       status: string;
-    }) => superAdminApi.manageSubscription(orgId, { planSlug: slug, status: s }),
+      dateChanges: Partial<Record<DateKey, string | null>>;
+    }) => superAdminApi.manageSubscription(orgId, { planSlug: slug, status: s, ...dateChanges }),
     onSuccess: () => {
       setMessage('Subscription updated successfully.');
       queryClient.invalidateQueries({ queryKey: ['super-admin', 'organizations'] });
@@ -117,6 +136,11 @@ export function SubscriptionsPage() {
                       setSelectedOrgId(tenant.id);
                       setPlanSlug(tenant.plan ?? 'enterprise');
                       setStatus(tenant.subscriptionStatus?.toUpperCase() ?? 'ACTIVE');
+                      setDates({
+                        trialEndsAt: toDateInput(tenant.trialEndsAt),
+                        currentPeriodEnd: toDateInput(tenant.currentPeriodEnd),
+                        graceUntil: toDateInput(tenant.graceUntil),
+                      });
                     }}
                     className={`w-full px-2 py-3 text-left text-sm transition hover:bg-hover ${
                       selectedOrgId === tenant.id ? 'bg-hover' : ''
@@ -212,17 +236,38 @@ export function SubscriptionsPage() {
                 </select>
               </label>
 
+              <div className="grid gap-3 sm:grid-cols-3">
+                {DATE_FIELDS.map(({ key, label }) => (
+                  <label key={key} className="block text-sm">
+                    <span className="text-text-muted">{label}</span>
+                    <input
+                      type="date"
+                      value={dates[key]}
+                      onChange={(e) => setDates((d) => ({ ...d, [key]: e.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-line bg-bg-elevated px-3 py-2 outline-none focus:border-brand-accent"
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-text-muted">
+                Access is blocked when status is SUSPENDED or CANCELLED, when a TRIAL passes its
+                trial end, or when PAST_DUE passes grace. Clear a date to remove it.
+              </p>
+
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   disabled={updateMutation.isPending}
-                  onClick={() =>
-                    updateMutation.mutate({
-                      orgId: selected.id,
-                      planSlug,
-                      status,
-                    })
-                  }
+                  onClick={() => {
+                    // Send only edited dates so untouched timestamps keep their exact time.
+                    const dateChanges: Partial<Record<DateKey, string | null>> = {};
+                    for (const { key } of DATE_FIELDS) {
+                      const v = dates[key];
+                      if (v === toDateInput(selected[key])) continue;
+                      dateChanges[key] = v ? new Date(`${v}T23:59:59`).toISOString() : null;
+                    }
+                    updateMutation.mutate({ orgId: selected.id, planSlug, status, dateChanges });
+                  }}
                   className="rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-on-brand disabled:opacity-60"
                 >
                   {updateMutation.isPending ? 'Saving…' : 'Update subscription'}

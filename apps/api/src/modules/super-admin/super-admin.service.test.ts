@@ -115,3 +115,50 @@ describe("SuperAdminService action ticket", () => {
     );
   });
 });
+
+describe("SuperAdminService manageSubscription dates", () => {
+  function subSetup() {
+    const subUpdate = vi.fn(async (args: unknown) => args);
+    const prisma = {
+      plan: { findUnique: vi.fn(async () => ({ id: "plan_1" })) },
+      subscription: {
+        findFirst: vi.fn(async () => ({ id: "sub_1", planId: "plan_1", razorpaySubId: null })),
+        update: subUpdate,
+      },
+      planFeature: { findMany: vi.fn(async () => []) },
+      subscriptionEntitlement: { deleteMany: vi.fn(async () => ({})) },
+    };
+    const service = new SuperAdminService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, subUpdate };
+  }
+
+  it("sets, clears and leaves dates untouched", async () => {
+    const { service, subUpdate } = subSetup();
+    await service.manageSubscription("org_1", {
+      planId: "plan_1",
+      status: "SUSPENDED",
+      currentPeriodEnd: "2027-01-31T18:29:59.000Z",
+      graceUntil: null,
+    });
+    const data = (subUpdate.mock.calls[0][0] as { data: Record<string, unknown> }).data;
+    expect(data.status).toBe("suspended");
+    expect(data.currentPeriodEnd).toEqual(new Date("2027-01-31T18:29:59.000Z"));
+    expect(data.graceUntil).toBeNull();
+    expect(data.trialEndsAt).toBeUndefined();
+  });
+
+  it("rejects an invalid date before writing", async () => {
+    const { service, subUpdate } = subSetup();
+    await expect(
+      service.manageSubscription("org_1", { planId: "plan_1", status: "ACTIVE", trialEndsAt: "nope" }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(subUpdate).not.toHaveBeenCalled();
+  });
+});

@@ -479,7 +479,15 @@ export class SuperAdminController {
   @RequirePlatformPermission("subscriptions.manage")
   manageSubscription(
     @Param("id") id: string,
-    @Body() body: { planId?: string; planSlug?: string; status: string },
+    @Body()
+    body: {
+      planId?: string;
+      planSlug?: string;
+      status: string;
+      trialEndsAt?: string | null;
+      currentPeriodEnd?: string | null;
+      graceUntil?: string | null;
+    },
   ) {
     return this.service.manageSubscription(id, body);
   }

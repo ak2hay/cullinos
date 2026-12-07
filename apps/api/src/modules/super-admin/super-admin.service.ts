@@ -180,6 +180,7 @@ export class SuperAdminService implements OnModuleDestroy {
       status: string;
       trialEndsAt: Date | null;
       graceUntil: Date | null;
+      currentPeriodEnd: Date | null;
       razorpayShortUrl: string | null;
       razorpaySubId: string | null;
       lastRazorpayPaymentId: string | null;
@@ -208,6 +209,7 @@ export class SuperAdminService implements OnModuleDestroy {
       subscriptionStatus: sub?.status ?? null,
       trialEndsAt: sub?.trialEndsAt?.toISOString() ?? null,
       graceUntil: sub?.graceUntil?.toISOString() ?? null,
+      currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
       checkoutUrl: sub?.razorpayShortUrl ?? null,
       razorpaySubId: sub?.razorpaySubId ?? null,
       lastRazorpayPaymentId: sub?.lastRazorpayPaymentId ?? null,
@@ -791,8 +793,29 @@ export class SuperAdminService implements OnModuleDestroy {
 
   async manageSubscription(
     orgId: string,
-    payload: { planId?: string; planSlug?: string; status: string },
+    payload: {
+      planId?: string;
+      planSlug?: string;
+      status: string;
+      trialEndsAt?: string | null;
+      currentPeriodEnd?: string | null;
+      graceUntil?: string | null;
+    },
   ) {
+    // undefined = leave as is, null/"" = clear, otherwise must parse as a date.
+    const parseDate = (v: string | null | undefined, field: string) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === "") return null;
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) throw new BadRequestException(`Invalid ${field}`);
+      return d;
+    };
+    const dates = {
+      trialEndsAt: parseDate(payload.trialEndsAt, "trialEndsAt"),
+      currentPeriodEnd: parseDate(payload.currentPeriodEnd, "currentPeriodEnd"),
+      graceUntil: parseDate(payload.graceUntil, "graceUntil"),
+    };
+
     const plan = payload.planId
       ? await this.prisma.plan.findUnique({ where: { id: payload.planId } })
       : payload.planSlug
@@ -828,6 +851,7 @@ export class SuperAdminService implements OnModuleDestroy {
           planId: plan.id,
           status: nextStatus as never,
           cancelledAt: nextStatus === "cancelled" ? new Date() : null,
+          ...dates,
           entitlements: {
             create: planFeatures.map((f) => ({
               module: f.module,
@@ -853,6 +877,9 @@ export class SuperAdminService implements OnModuleDestroy {
         status: payload.status.toLowerCase() as never,
         currentPeriodStart: new Date(),
         currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        ...(dates.trialEndsAt !== undefined ? { trialEndsAt: dates.trialEndsAt } : {}),
+        ...(dates.currentPeriodEnd ? { currentPeriodEnd: dates.currentPeriodEnd } : {}),
+        ...(dates.graceUntil !== undefined ? { graceUntil: dates.graceUntil } : {}),
         entitlements: {
           create: planFeatures.map((f) => ({
             module: f.module,
