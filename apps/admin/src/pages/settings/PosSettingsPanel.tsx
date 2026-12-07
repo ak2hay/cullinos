@@ -253,11 +253,12 @@ function ShortCodesCard({ items, loading }: { items: MenuItem[]; loading: boolea
                 <Button
                   size="sm"
                   variant="secondary"
+                  aria-label={`Save short code for ${item.name}`}
                   disabled={!dirty}
                   loading={saveCode.isPending && saveCode.variables?.id === item.id}
                   onClick={() => saveCode.mutate({ id: item.id, shortCode: value })}
                 >
-                  Save
+                  Save code
                 </Button>
               </li>
             );

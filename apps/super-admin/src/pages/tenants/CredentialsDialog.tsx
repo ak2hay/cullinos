@@ -38,7 +38,15 @@ function CopyRow({
   );
 }
 
-export function CredentialsDialog({ credentials, onClose }: { credentials: OnboardCredentials | null; onClose: () => void }) {
+export function CredentialsDialog({
+  credentials,
+  onClose,
+  title = 'Restaurant onboarded',
+}: {
+  credentials: OnboardCredentials | null;
+  onClose: () => void;
+  title?: string;
+}) {
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -62,8 +70,14 @@ export function CredentialsDialog({ credentials, onClose }: { credentials: Onboa
     <Dialog
       open={Boolean(credentials)}
       onClose={onClose}
-      title="Restaurant onboarded"
-      description="Share these credentials once. The owner must change the password on first login."
+      title={title}
+      description={
+        credentials?.temporaryPassword
+          ? credentials.emailSent
+            ? 'Password was emailed. You can also copy it below. The owner must change it on first login.'
+            : 'Share these credentials once. The owner must change the password on first login.'
+          : 'The owner was emailed a one-time password and must change it on first login.'
+      }
       footer={
         <Button size="sm" onClick={onClose}>
           Done
@@ -78,25 +92,29 @@ export function CredentialsDialog({ credentials, onClose }: { credentials: Onboa
               : 'Email was not sent (check RESEND_API_KEY). Copy the credentials below.'}
           </Notice>
           <CopyRow label="Owner email" value={credentials.ownerEmail} copied={copied === 'email'} onCopy={() => copy('email', credentials.ownerEmail)} />
-          <CopyRow
-            label="Temporary password"
-            value={credentials.temporaryPassword}
-            display={revealed ? credentials.temporaryPassword : '•'.repeat(Math.max(12, credentials.temporaryPassword.length))}
-            copied={copied === 'password'}
-            onCopy={() => copy('password', credentials.temporaryPassword, 30_000)}
-            extra={
-              <button
-                type="button"
-                onClick={() => setRevealed((v) => !v)}
-                aria-label={revealed ? 'Hide password' : 'Reveal password'}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-line text-text-secondary hover:bg-hover"
-              >
-                {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
-              </button>
-            }
-          />
+          {credentials.temporaryPassword ? (
+            <CopyRow
+              label="Temporary password"
+              value={credentials.temporaryPassword}
+              display={revealed ? credentials.temporaryPassword : '•'.repeat(Math.max(12, credentials.temporaryPassword.length))}
+              copied={copied === 'password'}
+              onCopy={() => copy('password', credentials.temporaryPassword!, 30_000)}
+              extra={
+                <button
+                  type="button"
+                  onClick={() => setRevealed((v) => !v)}
+                  aria-label={revealed ? 'Hide password' : 'Reveal password'}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-line text-text-secondary hover:bg-hover"
+                >
+                  {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              }
+            />
+          ) : null}
           <CopyRow label="Admin URL" value={credentials.adminUrl} copied={copied === 'url'} onCopy={() => copy('url', credentials.adminUrl)} />
-          <p className="text-xs text-text-muted">The clipboard is cleared 30 seconds after copying the password.</p>
+          {credentials.temporaryPassword ? (
+            <p className="text-xs text-text-muted">The clipboard is cleared 30 seconds after copying the password.</p>
+          ) : null}
         </div>
       ) : null}
     </Dialog>

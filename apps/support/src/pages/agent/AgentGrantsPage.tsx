@@ -1,15 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Button } from '@cullinos/ui';
 import { EmptyRow, Notice, inputClass } from '@/components/common';
-import { GrantActions } from '@/components/TenantAccess';
+import { GrantActions, GrantRequestDialog } from '@/components/TenantAccess';
 import { errorMessage } from '@/lib/api';
 import { formatDateTime, personName } from '@/lib/format';
 import { agentApi } from '@/lib/support-api';
+import { useCanAgent } from '@/stores/session';
 
 const STATUSES = ['pending', 'active', 'expired', 'revoked', 'rejected'] as const;
 
 export function AgentGrantsPage() {
   const qc = useQueryClient();
+  const can = useCanAgent();
+  const [requestOpen, setRequestOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? 'active';
   const mine = params.get('mine') === 'true';
@@ -20,6 +25,7 @@ export function AgentGrantsPage() {
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['agent', 'access-grants'] });
   const rows = query.data ?? [];
+  const showTickets = rows.some((g) => g.ticketId);
 
   return (
     <div className="space-y-4">
@@ -27,10 +33,15 @@ export function AgentGrantsPage() {
         <div>
           <h1 className="font-display text-xl font-semibold">Tenant access grants</h1>
           <p className="text-sm text-text-secondary">
-            Who can open which restaurant account, under which ticket, and until when. Request access from a ticket; resolving the ticket ends it.
+            Who can open which restaurant. A request stays pending until your reporting manager approves it.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {can('tenants.impersonate') ? (
+            <Button size="sm" onClick={() => setRequestOpen(true)}>
+              Request access
+            </Button>
+          ) : null}
           <select
             className={`${inputClass} w-40`}
             value={status}
@@ -60,7 +71,7 @@ export function AgentGrantsPage() {
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Employee</th>
                 <th className="px-4 py-2.5 font-semibold">Tenant</th>
-                <th className="px-4 py-2.5 font-semibold">Ticket</th>
+                {showTickets ? <th className="px-4 py-2.5 font-semibold">Ticket</th> : null}
                 <th className="px-4 py-2.5 font-semibold">Level</th>
                 <th className="px-4 py-2.5 font-semibold">Status</th>
                 <th className="px-4 py-2.5 font-semibold">Until</th>
@@ -72,11 +83,17 @@ export function AgentGrantsPage() {
                 <tr key={g.id} className="align-top">
                   <td className="px-4 py-3">{personName(g.employee)}</td>
                   <td className="px-4 py-3">{g.organization?.name ?? g.organizationId}</td>
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
-                    <Link to={`/agent/tickets/${g.ticketId}`} className="text-accent hover:underline">
-                      {g.ticketRef}
-                    </Link>
-                  </td>
+                  {showTickets ? (
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
+                      {g.ticketId ? (
+                        <Link to={`/agent/tickets/${g.ticketId}`} className="text-accent hover:underline">
+                          {g.ticketRef}
+                        </Link>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  ) : null}
                   <td className="px-4 py-3 capitalize">{g.accessLevel.replace('_', '-')}</td>
                   <td className="px-4 py-3 capitalize">{g.status}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs">{formatDateTime(g.expiresAt)}</td>
@@ -90,6 +107,14 @@ export function AgentGrantsPage() {
         </div>
         {!query.isLoading && rows.length === 0 ? <EmptyRow>No grants match.</EmptyRow> : null}
       </div>
+      <GrantRequestDialog
+        open={requestOpen}
+        onClose={() => setRequestOpen(false)}
+        onDone={() => {
+          setParams({ status: 'pending', ...(mine ? { mine: 'true' } : {}) });
+          refresh();
+        }}
+      />
     </div>
   );
 }

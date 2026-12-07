@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getBlogPosts } from '@/lib/blog';
 import { COMPARE_PAGES } from '@/lib/compare-pages';
 import { FEATURE_PAGE_SLUGS } from '@/lib/feature-pages';
+import { listSeoDrafts } from '@/lib/seo-drafts';
 import { getSiteUrl } from '@/lib/urls';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -31,11 +32,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const posts = await getBlogPosts();
+  const draftPaths = new Set(listSeoDrafts().map((draft) => draft.url));
+  const routes = [...new Set([...staticRoutes, ...draftPaths])].filter(
+    (path) => path === '/blog' || !path.startsWith('/blog/'),
+  );
+  const publishedOn = new Date('2026-10-21');
 
   return [
-    ...staticRoutes.map((path) => ({
+    ...routes.map((path) => ({
       url: `${siteUrl}${path}`,
-      lastModified: now,
+      lastModified: draftPaths.has(path) ? publishedOn : now,
       changeFrequency: 'weekly' as const,
       priority: path === '' ? 1 : 0.8,
     })),

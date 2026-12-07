@@ -59,6 +59,13 @@ EXCLUDE_DIRS = {
     ".git",
     "dist",
     "dist-frontends",
+    "dist-exports",
+    "archive",
+    "ponytail",
+    "cullinos-seo-pages",
+    ".cursor",
+    ".grok",
+    "waiter_mobile",
     ".turbo",
     ".next",
     "electron-dist",
@@ -70,7 +77,14 @@ EXCLUDE_DIRS = {
     ".gradle",
     ".idea",
 }
-EXCLUDE_FILES = {"secrets-export.txt", ".env"}
+# Flutter / mobile trees — path prefixes, not bare names (apps/api/.../guest must stay).
+EXCLUDE_PREFIXES = (
+    "apps/guest/",
+    "apps/guest\\",
+    "apps/waiter_mobile/",
+    "apps/waiter_mobile\\",
+)
+EXCLUDE_FILES = {"secrets-export.txt", ".env", "desktop.ini"}
 
 SECRET_KEYS = (
     "JWT_ACCESS_SECRET",
@@ -119,6 +133,9 @@ def make_tarball() -> bytes:
 def _tar_filter(ti: tarfile.TarInfo) -> tarfile.TarInfo | None:
     parts = Path(ti.name).parts
     if any(p in EXCLUDE_DIRS for p in parts):
+        return None
+    norm = ti.name.replace("\\", "/")
+    if norm == "apps/guest" or any(norm.startswith(p.replace("\\", "/")) for p in EXCLUDE_PREFIXES):
         return None
     if Path(ti.name).name in EXCLUDE_FILES:
         return None
@@ -260,6 +277,41 @@ def run_certbot(ssh: paramiko.SSHClient) -> None:
         )
 
 
+def connect_ssh(password: str) -> paramiko.SSHClient:
+    ssh = paramiko.SSHClient()
+    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    print(f"Connecting to {USER}@{HOST}...", flush=True)
+    try:
+        ssh.connect(HOST, username=USER, password=password, timeout=30, banner_timeout=60)
+    except paramiko.ssh_exception.BadAuthenticationType:
+        # Some VMs disable password auth and only offer keyboard-interactive.
+        transport = paramiko.Transport((HOST, 22))
+        transport.connect()
+        transport.auth_interactive(USER, lambda _t, _i, prompts: [password for _ in prompts])
+        ssh._transport = transport
+    transport = ssh.get_transport()
+    if transport:
+        transport.set_keepalive(15)
+    return ssh
+
+
+def upload_tarball(ssh: paramiko.SSHClient, tarball: bytes, remote_path: str = "/tmp/cullinos.tar.gz") -> None:
+    sftp = ssh.open_sftp()
+    remote = sftp.file(remote_path, "wb")
+    remote.set_pipelined(False)
+    chunk = 256 * 1024
+    total = len(tarball)
+    sent = 0
+    while sent < total:
+        remote.write(tarball[sent : sent + chunk])
+        sent = min(sent + chunk, total)
+        if sent == total or sent % (8 * 1024 * 1024) < chunk:
+            print(f"  uploaded {sent / 1_000_000:.0f}/{total / 1_000_000:.0f} MB", flush=True)
+    remote.flush()
+    remote.close()
+    sftp.close()
+
+
 def main() -> int:
     password = PASSWORD or (sys.argv[1] if len(sys.argv) > 1 else "")
     if not password:
@@ -273,13 +325,7 @@ def main() -> int:
     tarball = make_tarball()
     print(f"Tarball size: {len(tarball) / 1_000_000:.1f} MB", flush=True)
 
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    print(f"Connecting to {USER}@{HOST}...", flush=True)
-    ssh.connect(HOST, username=USER, password=password, timeout=30, banner_timeout=60)
-    transport = ssh.get_transport()
-    if transport:
-        transport.set_keepalive(30)
+    ssh = connect_ssh(password)
 
     print("Installing Docker, nginx, git...")
     run(
@@ -292,12 +338,16 @@ def main() -> int:
         timeout=900,
     )
 
+    # Fresh session after long apt — Contabo often drops the first SSH channel.
+    try:
+        ssh.close()
+    except Exception:
+        pass
+    ssh = connect_ssh(password)
+
     print("Uploading project tarball...", flush=True)
-    sftp = ssh.open_sftp()
     run(ssh, f"mkdir -p {APP_DIR}")
-    with sftp.file("/tmp/cullinos.tar.gz", "wb") as f:
-        f.write(tarball)
-    sftp.close()
+    upload_tarball(ssh, tarball)
     del tarball
     run(ssh, f"mkdir -p {APP_DIR} && test -f {APP_DIR}/.env && cp {APP_DIR}/.env /tmp/cullinos.env.bak || true")
     run(ssh, f"rm -rf {APP_DIR}/* && tar -xzf /tmp/cullinos.tar.gz -C {APP_DIR} && rm /tmp/cullinos.tar.gz")

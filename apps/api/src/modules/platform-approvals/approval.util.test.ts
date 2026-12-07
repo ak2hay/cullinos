@@ -5,6 +5,7 @@ import {
   formatApprovalRef,
   parseConditions,
   payloadHash,
+  reportingApproverIds,
   statusAfterDecisions,
   stripApiPrefix,
 } from "./approval.util";
@@ -60,10 +61,21 @@ describe("decisions", () => {
     expect(decisionBlocker({ ...base, approverId: "z" })).toMatch(/not an approver/);
   });
 
-  it("lets a platform owner approve their own request", () => {
-    expect(decisionBlocker({ ...base, approverId: "r", actorIsOwner: true })).toBeNull();
-    expect(decisionBlocker({ ...base, approverId: "r", actorIsOwner: true, alreadyDecided: true })).toMatch(/already/);
+  it("blocks self-approval even for a platform owner", () => {
+    expect(decisionBlocker({ ...base, approverId: "r", actorIsOwner: true })).toMatch(/own request/);
+    expect(decisionBlocker({ ...base, approverId: "r", actorIsOwner: true, alreadyDecided: true })).toMatch(/own request/);
     expect(decisionBlocker({ ...base, approverId: "r", actorIsOwner: false })).toMatch(/own request/);
+  });
+
+  it("lists the reporting manager plus other owners as fallback", () => {
+    expect(reportingApproverIds({ managerUserId: "mgr", ownerIds: ["own"], requesterId: "me" })).toEqual(["mgr", "own"]);
+    expect(reportingApproverIds({ managerUserId: "mgr", ownerIds: ["mgr", "own"], requesterId: "me" })).toEqual([
+      "mgr",
+      "own",
+    ]);
+    expect(reportingApproverIds({ managerUserId: "me", ownerIds: ["own", "me"], requesterId: "me" })).toEqual(["own"]);
+    expect(reportingApproverIds({ managerUserId: null, ownerIds: ["own", "own"], requesterId: "me" })).toEqual(["own"]);
+    expect(reportingApproverIds({ managerUserId: null, ownerIds: ["me"], requesterId: "me" })).toEqual([]);
   });
 
   it("rejects on any rejection and approves at quorum", () => {

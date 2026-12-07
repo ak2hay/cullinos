@@ -124,6 +124,12 @@ function paiseOrNull(value: unknown): number | null {
   return Math.round(n);
 }
 
+/** Full portion (stock × 1) is the default. Half / 0.5 kg stay selectable. */
+function defaultVariantIndex(variants: Array<{ stockMultiplier: number }>): number {
+  const full = variants.findIndex((v) => v.stockMultiplier === 1);
+  return full >= 0 ? full : 0;
+}
+
 function resolveVariants(
   item: CatalogItem,
   basePriceRupees: number,
@@ -324,7 +330,7 @@ export class MenuCatalogService {
                       create: variants.map((v, index) => ({
                         name: v.name,
                         price: v.price,
-                        isDefault: index === 0,
+                        isDefault: index === defaultVariantIndex(variants),
                         sortOrder: index,
                         stockMultiplier: v.stockMultiplier,
                       })),

@@ -12,6 +12,9 @@ export type ProvisionTenantInput = {
   adminPassword: string;
   adminName?: string;
   adminPhone?: string;
+  city?: string;
+  address?: string;
+  gstin?: string;
   outletName?: string;
   rkyvesClientId?: string;
   status?: "trial" | "active";
@@ -58,6 +61,9 @@ export class TenantProvisioningService {
         status: orgStatus,
         email: input.adminEmail,
         phone: input.adminPhone?.trim() || null,
+        city: input.city?.trim() || null,
+        address: input.address?.trim() || null,
+        gstin: input.gstin?.trim() || null,
         ...(input.businessType
           ? { businessType: input.businessType as never }
           : {}),
@@ -87,6 +93,10 @@ export class TenantProvisioningService {
         name: input.outletName ?? "Main Outlet",
         slug: "main-outlet",
         isDefault: true,
+        phone: input.adminPhone?.trim() || null,
+        city: input.city?.trim() || null,
+        address: input.address?.trim() || null,
+        gstin: input.gstin?.trim() || null,
         settings: { create: { settings: {} } },
       },
     });

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMarketingCms } from '@/components/marketing/MarketingCmsProvider';
+import { TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { getRegisterUrl } from '@/lib/urls';
 
 const HIDDEN_PATHS = new Set(['/contact', '/thank-you']);
@@ -19,7 +20,7 @@ export function StickyMobileCta({ cookieBannerOpen }: { cookieBannerOpen?: boole
       <div className="mx-auto flex max-w-lg gap-2">
         <Link href={registerUrl} className="btn-pill-filled btn-pill min-w-0 flex-1 px-4!">
           <span className="sm:hidden">Free trial</span>
-          <span className="hidden sm:inline">Start 30-day free trial</span>
+          <span className="hidden sm:inline">{TRIAL_CTA_LABEL}</span>
         </Link>
         <Link href="/contact" className="btn-pill min-w-0 flex-1 px-4!">
           Contact

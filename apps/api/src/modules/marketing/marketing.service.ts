@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { invalidThemeTokens } from "@cullinos/shared";
 import { getJwtSecret } from "../../common/jwt-secret.util";
@@ -107,8 +107,16 @@ export class MarketingService {
     imageKey?: string;
     sortOrder?: number;
   }) {
+    const headline = data.headline?.trim() ?? "";
+    if (!headline) throw new BadRequestException("Enter a headline");
     return this.prisma.marketingHeroSlide.create({
-      data: { ...data, status: "draft" },
+      data: {
+        ...data,
+        headline,
+        headlineAccent: data.headlineAccent?.trim() ?? "",
+        subline: data.subline?.trim() ?? "",
+        status: "draft",
+      },
       include: { imageAsset: true },
     });
   }
@@ -123,6 +131,26 @@ export class MarketingService {
 
   deleteHeroSlide(id: string) {
     return this.prisma.marketingHeroSlide.delete({ where: { id } });
+  }
+
+  /** Copies live slides into draft rows. No-op when a draft already exists. */
+  async clonePublishedHeroToDraft() {
+    const drafts = await this.listHeroSlides("draft");
+    if (drafts.length) return drafts;
+    const published = await this.listHeroSlides("published");
+    if (!published.length) return [];
+    await this.prisma.marketingHeroSlide.createMany({
+      data: published.map((s) => ({
+        headline: s.headline,
+        headlineAccent: s.headlineAccent,
+        subline: s.subline,
+        imageAssetId: s.imageAssetId,
+        imageKey: s.imageKey,
+        sortOrder: s.sortOrder,
+        status: "draft" as const,
+      })),
+    });
+    return this.listHeroSlides("draft");
   }
 
   listNavItems(status?: Status) {
@@ -211,8 +239,17 @@ export class MarketingService {
     });
   }
 
-  deleteBlogPost(id: string) {
-    return this.prisma.marketingBlogPost.delete({ where: { id } });
+  async deleteBlogPost(id: string, ifMatch?: string) {
+    const row = await this.prisma.marketingBlogPost.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException("Post not found");
+    if (ifMatch && row.updatedAt.toISOString() !== ifMatch) {
+      throw new ConflictException({
+        code: "page_changed",
+        message: "This post changed. Refresh and try again.",
+      });
+    }
+    await this.prisma.marketingBlogPost.delete({ where: { id } });
+    return { deleted: true };
   }
 
   async publishBlogPost(id: string) {
@@ -637,8 +674,8 @@ export class MarketingService {
         planKey: "STARTER",
         name: "Starter",
         description: "POS, Billing, KOT, Basic reports",
-        priceMonthly: 149900,
-        priceYearly: 1499900,
+        priceMonthly: 49900,
+        priceYearly: 499900,
         maxOutlets: 1,
         maxUsers: 5,
         maxTerminals: 2,
@@ -650,8 +687,8 @@ export class MarketingService {
         planKey: "QSR",
         name: "QSR / Food SMB",
         description: "Cafes, food trucks, counter-service",
-        priceMonthly: 249900,
-        priceYearly: 2499900,
+        priceMonthly: 99900,
+        priceYearly: 999900,
         maxOutlets: 1,
         maxUsers: 8,
         maxTerminals: 3,
@@ -663,8 +700,8 @@ export class MarketingService {
         planKey: "PROFESSIONAL",
         name: "Professional",
         description: "Full restaurant operations",
-        priceMonthly: 499900,
-        priceYearly: 4999900,
+        priceMonthly: 149900,
+        priceYearly: 1499900,
         maxOutlets: 3,
         maxUsers: 20,
         maxTerminals: 10,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { defaultPortalMode } from '@cullinos/shared';
-import { Button, Input, PasswordInput } from '@cullinos/ui';
+import { Button, PasswordInput } from '@cullinos/ui';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 export function ChangePasswordPage() {
   const navigate = useNavigate();
   const setMustChangePassword = useAuthStore((s) => s.setMustChangePassword);
+  const forced = useAuthStore((s) => s.user?.mustChangePassword === true);
   const permissions = useAuthStore((s) => s.permissions);
   const impersonation = useAuthStore((s) => s.impersonation);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -42,7 +43,7 @@ export function ChangePasswordPage() {
     try {
       await authApi.changePassword({ currentPassword, newPassword });
       setMustChangePassword(false);
-      navigate(defaultPortalMode(permissions) === 'pos' ? '/pos' : '/');
+      navigate(forced ? (defaultPortalMode(permissions) === 'pos' ? '/pos' : '/') : '/profile');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to change password');
     } finally {
@@ -51,7 +52,14 @@ export function ChangePasswordPage() {
   }
 
   return (
-    <AuthLayout title="Change password" subtitle="You must set a new password before continuing">
+    <AuthLayout
+      title="Change password"
+      subtitle={
+        forced
+          ? 'You must set a new password before continuing'
+          : 'Choose a new password for your account.'
+      }
+    >
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? (
           <div className="rounded-lg border border-status-error/30 bg-status-error/10 px-4 py-3 text-sm text-status-error">
@@ -59,7 +67,7 @@ export function ChangePasswordPage() {
           </div>
         ) : null}
         <PasswordInput
-          label="Current temporary password"
+          label={forced ? 'Current temporary password' : 'Current password'}
           autoComplete="current-password"
           required
           value={currentPassword}
@@ -84,6 +92,11 @@ export function ChangePasswordPage() {
         <Button type="submit" className="w-full" loading={loading}>
           Save new password
         </Button>
+        {forced ? null : (
+          <Link to="/profile" className="block text-center text-sm text-brand-primary hover:underline">
+            Back to profile
+          </Link>
+        )}
       </form>
     </AuthLayout>
   );

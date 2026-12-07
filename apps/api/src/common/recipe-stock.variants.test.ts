@@ -73,6 +73,37 @@ describe("key-component deduction", () => {
     expect(decrements).toEqual([{ id: "fries_bucket", qty: 450 }]);
   });
 
+  it("two rolls at 0.1 kg deduct 0.2 kg when yield and multiplier are 1", async () => {
+    const { db, decrements } = fakeDb();
+    await deductRecipeIngredients(db as never, {
+      ingredients: [{ inventoryItemId: "dough", quantity: 0.1 }],
+      recipeYield: 1,
+      quantity: lineStockQuantity(2, 1),
+      reference: "order:rolls",
+    });
+    expect(decrements).toEqual([{ id: "dough", qty: 0.2 }]);
+  });
+
+  it("yield 2 or a half variant deducts 0.1 kg for two rolls of 0.1 kg", async () => {
+    const yielded = fakeDb();
+    await deductRecipeIngredients(yielded.db as never, {
+      ingredients: [{ inventoryItemId: "dough", quantity: 0.1 }],
+      recipeYield: 2,
+      quantity: lineStockQuantity(2, 1),
+      reference: "order:yield",
+    });
+    expect(yielded.decrements).toEqual([{ id: "dough", qty: 0.1 }]);
+
+    const halved = fakeDb();
+    await deductRecipeIngredients(halved.db as never, {
+      ingredients: [{ inventoryItemId: "dough", quantity: 0.1 }],
+      recipeYield: 1,
+      quantity: lineStockQuantity(2, 0.5),
+      reference: "order:half",
+    });
+    expect(halved.decrements).toEqual([{ id: "dough", qty: 0.1 }]);
+  });
+
   it("momos: pieces per serve deducted from pieces stock", async () => {
     const { db, decrements } = fakeDb();
     await deductRecipeIngredients(db as never, {

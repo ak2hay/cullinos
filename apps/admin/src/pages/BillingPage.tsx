@@ -48,9 +48,12 @@ export function BillingPage() {
 
   const current = data[0];
   const planOptions = plansQuery.data ?? [];
-  const defaultPlanSlug = planOptions.find((p) => !isContactPricedPlan(p))?.slug ?? '';
+  const defaultPlanSlug = planOptions.some((p) => p.slug === 'starter')
+    ? 'starter'
+    : (planOptions.find((p) => !isContactPricedPlan(p))?.slug ?? '');
   const activePlanSlug = selectedPlanSlug || defaultPlanSlug;
   const currentPlanCustomPriced = current ? isContactPricedPlan(current.plan) : false;
+  const hideSelfServe = currentPlanCustomPriced || Boolean(current?.isComplimentary);
   const trialExpired =
     current?.status === 'trial' &&
     current.trialEndsAt &&
@@ -67,7 +70,9 @@ export function BillingPage() {
       : periodEnded
         ? current.isComplimentary
           ? 'Expired'
-          : 'Payment due'
+          : currentPlanCustomPriced
+            ? current.status.replace('_', ' ')
+            : 'Payment due'
         : current.status.replace('_', ' ');
 
   async function openSubscriptionCheckout(result: {
@@ -171,7 +176,11 @@ export function BillingPage() {
             <div>
               <dt className="text-text-muted">Status</dt>
               <dd
-                className={`capitalize ${trialExpired || periodEnded ? 'font-medium text-status-warning' : ''}`}
+                className={`capitalize ${
+                  trialExpired || (periodEnded && !currentPlanCustomPriced)
+                    ? 'font-medium text-status-warning'
+                    : ''
+                }`}
               >
                 {statusLabel}
               </dd>
@@ -228,10 +237,11 @@ export function BillingPage() {
             </p>
           ) : null}
 
-          {trialExpired ||
-          periodEnded ||
-          current.status === 'past_due' ||
-          current.status === 'trial' ? (
+          {!hideSelfServe &&
+          (trialExpired ||
+            periodEnded ||
+            current.status === 'past_due' ||
+            current.status === 'trial') ? (
             <div className="space-y-3 rounded-lg border border-brand-primary/20 bg-brand-primary/5 p-4">
               <p className="text-sm font-medium text-brand-primary">
                 {trialExpired

@@ -4,8 +4,10 @@ import { Hero } from '@/components/marketing/Hero';
 import { Section } from '@/components/marketing/Section';
 import { CTABanner } from '@/components/marketing/CTABanner';
 import { BreadcrumbJsonLd, JsonLd } from '@/components/marketing/JsonLd';
+import { SeoDraftView } from '@/components/marketing/SeoDraftView';
 import { COMPARE_LAST_REVIEWED, COMPARE_PAGES, getComparePage, VENDOR_CHECKLIST } from '@/lib/compare-pages';
 import { createMetadata } from '@/lib/metadata';
+import { getSeoDraft, seoDraftSlugs } from '@/lib/seo-drafts';
 
 export const dynamicParams = false;
 
@@ -20,11 +22,14 @@ const CULLINOS_FEATURES = [
 ];
 
 export function generateStaticParams() {
-  return COMPARE_PAGES.map((p) => ({ slug: p.slug }));
+  const slugs = [...new Set([...COMPARE_PAGES.map((p) => p.slug), ...seoDraftSlugs('/compare')])];
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const draft = getSeoDraft(`/compare/${slug}`);
+  if (draft) return createMetadata({ title: draft.title, description: draft.description, path: `/compare/${slug}` });
   const page = getComparePage(slug);
   if (!page) notFound();
   return createMetadata({ title: page.title, description: page.description, path: `/compare/${slug}` });
@@ -32,6 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ComparePageRoute({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const draft = getSeoDraft(`/compare/${slug}`);
+  if (draft) return <SeoDraftView draft={draft} />;
   const page = getComparePage(slug);
   if (!page) notFound();
   const names = page.competitors.map((c) => c.name).join(', ');

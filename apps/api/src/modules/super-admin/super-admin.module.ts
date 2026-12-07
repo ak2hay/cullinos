@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { PrismaModule } from "../../prisma/prisma.module";
 import { AuthModule } from "../auth/auth.module";
+import { WebsocketModule } from "../../websocket/websocket.module";
 import { MailModule } from "../mail/mail.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { SmsModule } from "../sms/sms.module";
@@ -19,6 +20,7 @@ import { SuperAdminService } from "./super-admin.service";
     SubscriptionsModule,
     MailModule,
     AuthModule,
+    WebsocketModule,
     SmsModule,
   ],
   controllers: [SuperAdminController, PlatformTeamController],

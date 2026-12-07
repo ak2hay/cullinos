@@ -504,6 +504,7 @@ export function MenuPage() {
   }));
 
   return (
+    <div data-ai-guide="menu-basics">
     <PageShell
       title={t('menu.title')}
       description={t('menu.description')}
@@ -1344,5 +1345,6 @@ export function MenuPage() {
         </div>
       ) : null}
     </PageShell>
+    </div>
   );
 }

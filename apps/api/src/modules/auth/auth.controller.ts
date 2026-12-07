@@ -156,6 +156,21 @@ class RegisterOwnerDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
+  city?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  address?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(15)
+  gstin?: string;
+
+  @IsOptional()
+  @IsString()
   captchaToken?: string;
 }
 
@@ -175,6 +190,9 @@ export class AuthController {
       ownerName: dto.ownerName,
       ownerEmail: dto.ownerEmail,
       ownerPhone: dto.ownerPhone,
+      city: dto.city,
+      address: dto.address,
+      gstin: dto.gstin,
     });
   }
 

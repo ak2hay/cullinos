@@ -272,7 +272,7 @@ export interface GuestOpsOverview {
   listedOutlets: number;
   pendingModeration: number;
   reviews: { visible: number; hidden: number };
-  campaigns: { draft: number; scheduled: number };
+  campaigns: { draft: number; scheduled: number; sent: number };
   maintenanceOn: boolean;
   maintenanceMessage: string | null;
   guestUsers: number;
@@ -468,6 +468,9 @@ export const guestOpsApi = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+
+  listOrganizations: () =>
+    apiRequest<Array<{ id: string; name: string }>>('/super-admin/guest-ops/organizations'),
 
   listBanners: (scope?: 'platform' | 'organization' | 'all') =>
     apiRequest<GuestOpsBannerRow[]>(

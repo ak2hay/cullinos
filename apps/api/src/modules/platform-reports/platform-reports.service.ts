@@ -273,7 +273,9 @@ export class PlatformReportsService implements OnApplicationBootstrap {
     },
   ) {
     const policy = input.policyKey ? await this.approvals.activePolicy(input.policyKey) : null;
-    if (policy && (input.justification ?? "").trim().length < 8) {
+    const bypass = await this.approvals.actorBypassesApproval(actor.sub);
+    const needsApproval = Boolean(policy) && !bypass;
+    if (needsApproval && (input.justification ?? "").trim().length < 8) {
       throw new BadRequestException({
         code: "APPROVAL_JUSTIFICATION_REQUIRED",
         message: "This job needs approval. Add a justification (min 8 characters).",
@@ -284,12 +286,12 @@ export class PlatformReportsService implements OnApplicationBootstrap {
         kind: input.kind,
         action: input.action,
         params: input.params as Prisma.InputJsonValue,
-        status: policy ? "pending_approval" : "queued",
+        status: needsApproval ? "pending_approval" : "queued",
         total: input.total ?? 0,
         createdById: actor.sub,
       },
     });
-    if (!policy) {
+    if (!needsApproval || !policy) {
       this.start(job.id);
       return job;
     }

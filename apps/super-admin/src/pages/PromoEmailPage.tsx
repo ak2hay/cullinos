@@ -12,8 +12,9 @@ export function PromoEmailPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [selectAll, setSelectAll] = useState(true);
+  const [selectAll, setSelectAll] = useState(false);
   const [search, setSearch] = useState('');
+  const [scheduleAt, setScheduleAt] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,12 +58,12 @@ export function PromoEmailPage() {
     e.preventDefault();
     setError(null);
     setMessage(null);
-    const ownerUserIds = selectAll ? undefined : [...selectedIds];
-    if (!selectAll && (!ownerUserIds || ownerUserIds.length === 0)) {
+    const ownerUserIds = selectAll ? recipients.map((r) => r.id) : [...selectedIds];
+    if (ownerUserIds.length === 0) {
       setError('Select at least one recipient');
       return;
     }
-    const count = selectAll ? recipients.length : ownerUserIds!.length;
+    const count = ownerUserIds.length;
     const ok = await confirm({
       title: `Send this email to ${count} owner${count === 1 ? '' : 's'}?`,
       description: 'Emails go out immediately and cannot be recalled.',
@@ -72,6 +73,30 @@ export function PromoEmailPage() {
     if (!ok) return;
     sendMutation.mutate({ subject, body, ownerUserIds });
   }
+
+  function chosenIds() {
+    return selectAll ? recipients.map((r) => r.id) : [...selectedIds];
+  }
+
+  const draftMutation = useMutation({
+    mutationFn: superAdminApi.savePromoDraft,
+    onSuccess: () => {
+      setMessage('Draft saved');
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ['promo', 'campaigns'] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const scheduleMutation = useMutation({
+    mutationFn: superAdminApi.schedulePromoCampaign,
+    onSuccess: () => {
+      setMessage('Campaign scheduled');
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ['promo', 'campaigns'] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
 
   const q = search.trim().toLowerCase();
   const visible = recipients.filter(
@@ -100,6 +125,52 @@ export function PromoEmailPage() {
               <Button type="submit" loading={sendMutation.isPending} disabled={recipients.length === 0}>
                 <Send size={16} aria-hidden="true" />
                 Send campaign
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={draftMutation.isPending}
+                onClick={() => {
+                  const ownerUserIds = chosenIds();
+                  if (!subject.trim() || !body.trim()) {
+                    setError('Subject and body are required');
+                    return;
+                  }
+                  draftMutation.mutate({ subject, body, ownerUserIds });
+                }}
+              >
+                Save draft
+              </Button>
+              <input
+                type="datetime-local"
+                value={scheduleAt}
+                onChange={(e) => setScheduleAt(e.target.value)}
+                className={inputClass}
+                aria-label="Schedule time"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                loading={scheduleMutation.isPending}
+                onClick={() => {
+                  const ownerUserIds = chosenIds();
+                  if (!ownerUserIds.length) {
+                    setError('Select at least one recipient');
+                    return;
+                  }
+                  if (!scheduleAt) {
+                    setError('Pick a time to schedule');
+                    return;
+                  }
+                  scheduleMutation.mutate({
+                    subject,
+                    body,
+                    ownerUserIds,
+                    scheduledAt: new Date(scheduleAt).toISOString(),
+                  });
+                }}
+              >
+                Schedule
               </Button>
               <span className="text-sm text-text-muted">
                 {selectedCount} recipient{selectedCount === 1 ? '' : 's'} selected

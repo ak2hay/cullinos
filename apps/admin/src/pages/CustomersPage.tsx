@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Input, PageHeader, PhoneField, Select, useToast } from '@cullinos/ui';
+import { Button, Input, PageHeader, PhoneField, phoneFieldError, Select, useToast } from '@cullinos/ui';
 import {
   customersApi,
   loyaltyApi,
@@ -17,6 +17,75 @@ const SORTS: CustomerSort[] = ['recent', 'spent', 'visits', 'points', 'name', 'j
 function formatDay(iso?: string | null): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('en-IN', { dateStyle: 'medium' });
+}
+
+function MergeIntoPanel({ keepId, onMerged }: { keepId: string; onMerged: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [pick, setPick] = useState<Customer | null>(null);
+  const search = useQuery({
+    queryKey: ['customers', 'merge-search', q],
+    queryFn: () => customersApi.list(q.trim()),
+    enabled: open && q.trim().length >= 2,
+  });
+  const merge = useMutation({
+    mutationFn: (mergeId: string) => customersApi.mergeInto(keepId, mergeId),
+    onSuccess: () => {
+      toast.success(t('customers.merge.merged'));
+      setOpen(false);
+      setPick(null);
+      setQ('');
+      onMerged();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+  const matches = (search.data ?? []).filter((c) => c.id !== keepId).slice(0, 8);
+
+  if (!open) {
+    return (
+      <Button type="button" variant="secondary" className="h-9 px-3 text-xs" onClick={() => setOpen(true)}>
+        {t('customers.merge.into')}
+      </Button>
+    );
+  }
+
+  return (
+    <div className="basis-full space-y-2 rounded-lg border border-line-subtle p-3">
+      <Input label={t('customers.merge.search')} value={q} onChange={(e) => { setQ(e.target.value); setPick(null); }} />
+      {matches.length ? (
+        <ul className="max-h-40 divide-y divide-line-subtle overflow-y-auto text-sm">
+          {matches.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className={`w-full px-2 py-1.5 text-left hover:bg-hover ${pick?.id === c.id ? 'bg-brand-primary/10' : ''}`}
+                onClick={() => setPick(c)}
+              >
+                {c.name} <span className="text-text-muted">{c.phone ? formatPhone(c.phone) : ''}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {pick ? <p className="text-xs text-text-secondary">{t('customers.merge.pick', { name: pick.name })}</p> : null}
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          className="h-9 px-3 text-xs"
+          disabled={!pick}
+          loading={merge.isPending}
+          onClick={() => pick && merge.mutate(pick.id)}
+        >
+          {t('customers.merge.confirm')}
+        </Button>
+        <Button type="button" variant="secondary" className="h-9 px-3 text-xs" onClick={() => { setOpen(false); setPick(null); }}>
+          {t('customers.close')}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function CustomersPage() {
@@ -244,7 +313,7 @@ export function CustomersPage() {
             className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!name.trim()) return;
+              if (!name.trim() || phoneFieldError(phone)) return;
               createMutation.mutate();
             }}
           >
@@ -414,6 +483,17 @@ export function CustomersPage() {
                 <div>
                   <h2 className="text-lg font-semibold">{selected.name}</h2>
                   <p className="text-sm text-text-secondary">{selected.phone ? formatPhone(selected.phone) : t('customers.noPhone')}</p>
+                  {selected.phone && phoneFieldError(selected.phone) ? (
+                    <CustomerPhoneFix
+                      key={selected.id}
+                      customerId={selected.id}
+                      phone={selected.phone}
+                      onSaved={() => {
+                        queryClient.invalidateQueries({ queryKey: ['customers'] });
+                        queryClient.invalidateQueries({ queryKey: ['customer', selected.id] });
+                      }}
+                    />
+                  ) : null}
                   <p className="text-sm text-text-secondary">{selected.email ?? t('customers.noEmail')}</p>
                 </div>
                 <button
@@ -460,6 +540,13 @@ export function CustomersPage() {
                 >
                   {t('customers.addStamp')}
                 </Button>
+                <MergeIntoPanel
+                  keepId={selected.id}
+                  onMerged={() => {
+                    queryClient.invalidateQueries({ queryKey: ['customers'] });
+                    queryClient.invalidateQueries({ queryKey: ['customer', selected.id] });
+                  }}
+                />
                 <Button
                   type="button"
                   variant="secondary"
@@ -564,6 +651,43 @@ export function CustomersPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+function CustomerPhoneFix({
+  customerId,
+  phone,
+  onSaved,
+}: {
+  customerId: string;
+  phone: string;
+  onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState(phone);
+  const save = useMutation({
+    mutationFn: () => customersApi.update(customerId, { phone: draft }),
+    onSuccess: onSaved,
+  });
+  const invalid = phoneFieldError(draft, { required: true });
+  return (
+    <form
+      className="mt-2 space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (invalid) return;
+        save.mutate();
+      }}
+    >
+      <PhoneField label="Correct phone" value={draft} onChange={setDraft} />
+      <Button type="submit" size="sm" disabled={Boolean(invalid)} loading={save.isPending}>
+        Save phone
+      </Button>
+      {save.isError ? (
+        <p className="text-xs text-status-error">
+          {save.error instanceof Error ? save.error.message : 'Could not save phone'}
+        </p>
+      ) : null}
+    </form>
   );
 }
 

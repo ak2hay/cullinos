@@ -1,15 +1,13 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-/** `agent` = Rkyves platform staff (super-admin JWT); `customer` = restaurant user (org JWT). */
-export type SessionMode = 'agent' | 'customer';
+/** Rkyves platform staff (super-admin JWT). Restaurant users use the admin portal. */
+export type SessionMode = 'agent';
 
 export interface SessionUser {
   id: string;
   name: string;
   email: string;
-  organizationId?: string;
-  organizationName?: string;
   platformRole?: string;
   platformPermissions?: string[];
 }

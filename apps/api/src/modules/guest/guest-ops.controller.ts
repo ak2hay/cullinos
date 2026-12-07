@@ -55,6 +55,11 @@ export class GuestOpsController {
     return this.ops.updateRuntime(body ?? {}, user?.sub);
   }
 
+  @Get("organizations")
+  listOrganizations() {
+    return this.ops.listBannerOrganizations();
+  }
+
   // —— Outlets ——
   @Get("outlets")
   listOutlets(
@@ -135,7 +140,14 @@ export class GuestOpsController {
   }
 
   @Patch("banners/:id")
-  updateBanner(@Param("id") id: string, @Body() body: BannerInput) {
+  updateBanner(
+    @Param("id") id: string,
+    @Body()
+    body: BannerInput & {
+      scope?: "platform" | "organization";
+      organizationId?: string | null;
+    },
+  ) {
     return this.ops.updateBanner(id, body);
   }
 

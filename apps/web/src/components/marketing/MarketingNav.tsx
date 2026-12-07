@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { useMarketingCms } from '@/components/marketing/MarketingCmsProvider';
+import { TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { getRegisterUrl } from '@/lib/urls';
 import { Logo } from './Logo';
 
@@ -71,7 +72,7 @@ export function MarketingNav() {
 
         <div className="hidden lg:block">
           <Link href={registerUrl} className="btn-pill">
-            Start 30-day free trial
+            {TRIAL_CTA_LABEL}
           </Link>
         </div>
 
@@ -127,7 +128,7 @@ export function MarketingNav() {
                   className="btn-pill mt-2 text-center"
                   onClick={() => setMobileOpen(false)}
                 >
-                  Start 30-day free trial
+                  {TRIAL_CTA_LABEL}
                 </Link>
               </nav>
             </motion.div>

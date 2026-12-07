@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Reveal } from '@/components/marketing/motion/Reveal';
 import { useMarketingCms } from '@/components/marketing/MarketingCmsProvider';
+import { DEFAULT_TRIAL_DAYS, TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { getRegisterUrl } from '@/lib/urls';
 
 interface CTABannerProps {
@@ -16,8 +17,8 @@ interface CTABannerProps {
 
 export function CTABanner({
   title = 'Ready to run your restaurant from one place?',
-  description = 'Start your 30-day free trial or talk to our team about Enterprise and Hospitality plans.',
-  primaryLabel = 'Start 30-day free trial',
+  description = `Start your ${DEFAULT_TRIAL_DAYS}-day free trial or talk to our team about Enterprise and Hospitality plans.`,
+  primaryLabel = TRIAL_CTA_LABEL,
   primaryHref,
   secondaryLabel = 'Contact sales',
   secondaryHref = '/contact',

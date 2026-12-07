@@ -45,6 +45,10 @@ import { RoomsPage } from '@/pages/RoomsPage';
 import { StaffPage } from '@/pages/StaffPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { BillingPage } from '@/pages/BillingPage';
+import { RaiseTicketPage } from '@/pages/support/RaiseTicketPage';
+import { SupportArticlePage } from '@/pages/support/SupportArticlePage';
+import { SupportHomePage } from '@/pages/support/SupportHomePage';
+import { SupportTicketPage } from '@/pages/support/SupportTicketPage';
 import { useAuthStore } from '@/stores/auth';
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
@@ -453,6 +457,46 @@ export default function App() {
             <ErpPage>
               <PermissionRoute allOf={[PERMISSIONS.ORG_MANAGE_SETTINGS]}>
                 <BillingPage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <SupportHomePage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support/new"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <RaiseTicketPage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support/kb/:slug"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <SupportArticlePage />
+              </PermissionRoute>
+            </ErpPage>
+          }
+        />
+        <Route
+          path="support/:id"
+          element={
+            <ErpPage>
+              <PermissionRoute anyOf={[PERMISSIONS.ORG_READ, PERMISSIONS.SETTINGS_READ]}>
+                <SupportTicketPage />
               </PermissionRoute>
             </ErpPage>
           }

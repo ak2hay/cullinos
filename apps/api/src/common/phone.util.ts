@@ -21,6 +21,24 @@ export function normalizePhoneE164(phone: string, defaultDial = "91"): string {
   return `+${digits}`;
 }
 
+/**
+ * Indian numbers must be 91 plus 10 digits starting 6–9.
+ * 971 is UAE, not India, even though it starts with 91.
+ */
+export function invalidCustomerPhone(phone: string): string | null {
+  const e164 = normalizePhoneE164(phone.trim());
+  if (!e164) return "Enter a phone number";
+  const digits = e164.replace(/\D/g, "");
+  if (digits.startsWith("971")) {
+    return digits.length >= 6 && digits.length <= 15 ? null : "Enter a valid phone number";
+  }
+  if (digits.startsWith("91")) {
+    return /^91[6-9]\d{9}$/.test(digits) ? null : "Enter a 10-digit mobile number";
+  }
+  if (digits.length < 6 || digits.length > 15) return "Enter a valid phone number";
+  return null;
+}
+
 /** Candidate strings that may exist in DB for the same handset. */
 export function staffPhoneLookupVariants(normalized: string): string[] {
   const digits = normalized.replace(/\D/g, "");

@@ -33,14 +33,15 @@ const jwtModule = JwtModule.register({
     AuthService,
     ProfileService,
     SessionTokensService,
+    AccountStatusGuard,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
-    { provide: APP_GUARD, useClass: AccountStatusGuard },
+    { provide: APP_GUARD, useExisting: AccountStatusGuard },
     { provide: APP_GUARD, useClass: SupportSessionGuard },
     { provide: APP_GUARD, useClass: PortalGuard },
     { provide: APP_GUARD, useClass: SuperAdminGuard },
     { provide: APP_GUARD, useClass: EntitlementGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
-  exports: [AuthService, SessionTokensService],
+  exports: [AuthService, SessionTokensService, AccountStatusGuard],
 })
 export class AuthModule {}

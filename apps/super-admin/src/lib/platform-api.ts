@@ -252,10 +252,10 @@ export type Approval = {
     comment: string | null;
     createdAt: string;
   }[];
+  approvers: PersonRef[];
 };
 
 export type ApprovalDetail = Approval & {
-  approvers: PersonRef[];
   canDecide: boolean;
   decideBlocker: string | null;
   canExecute: boolean;
@@ -345,7 +345,7 @@ export type Ticket = {
 
 export type AccessGrant = {
   id: string;
-  ticketId: string;
+  ticketId: string | null;
   userId: string;
   organizationId: string;
   accessLevel: 'read_only' | 'full';
@@ -411,8 +411,8 @@ export const supportApi = {
   ) => apiRequest<TicketDetail>(`/super-admin/support/tickets/${id}`, json('PATCH', b)),
   comment: (id: string, b: { body: string; isInternal?: boolean }) =>
     apiRequest<TicketDetail>(`/super-admin/support/tickets/${id}/comments`, json('POST', b)),
-  requestGrant: (ticketId: string, b: { accessLevel: 'read_only' | 'full'; durationMinutes: number; justification: string }) =>
-    apiRequest<AccessGrant>(`/super-admin/support/tickets/${ticketId}/access-grants`, json('POST', b)),
+  requestGrant: (b: { organizationId: string; accessLevel: 'read_only' | 'full'; durationMinutes: number; justification: string }) =>
+    apiRequest<AccessGrant>('/super-admin/support/access-grants', json('POST', b)),
   grants: (f: { status?: string; mine?: boolean; organizationId?: string } = {}) =>
     apiRequest<AccessGrant[]>(`/super-admin/support/access-grants${qs(f)}`),
   revokeGrant: (id: string) => apiRequest(`/super-admin/support/access-grants/${id}/revoke`, json('POST')),

@@ -2,6 +2,8 @@ import {
   CULLINOS_BRAND,
   createSessionRefresher,
   mapStaffLoginResponse,
+  noteOrganizationSuspended,
+  ORGANIZATION_SUSPENDED_CODE,
   resolveViteApiBase,
   revokeSessionCookie,
   type ApiStaffLoginResponse,
@@ -126,6 +128,10 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const err = await parseError(response);
+    if (err.code === ORGANIZATION_SUSPENDED_CODE) {
+      noteOrganizationSuspended();
+      useAuthStore.getState().logout();
+    }
     if (err.status === 401 && sentToken) {
       const currentToken = useAuthStore.getState().accessToken;
       if (currentToken !== sentToken) {
@@ -629,6 +635,9 @@ export const authApi = {
     ownerName: string;
     ownerEmail: string;
     ownerPhone: string;
+    city?: string;
+    address?: string;
+    gstin?: string;
     captchaToken?: string;
   }) =>
     apiRequest<{
@@ -1275,6 +1284,11 @@ export const customersApi = {
     apiRequest<CustomerMergeResult>('/customers/merge-duplicates', {
       method: 'POST',
       body: JSON.stringify({ apply }),
+    }),
+  mergeInto: (keepId: string, mergeId: string) =>
+    apiRequest<{ keepId: string; mergedId: string }>(`/customers/${keepId}/merge`, {
+      method: 'POST',
+      body: JSON.stringify({ mergeId }),
     }),
   export: (id: string) => apiRequest<unknown>(`/customers/${id}/export`),
   erase: (id: string) =>
@@ -2872,6 +2886,10 @@ export const promoApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  saveSmsDraft: (payload: { body: string; customerIds?: string[] }) =>
+    apiRequest('/promo/sms-campaigns/draft', { method: 'POST', body: JSON.stringify(payload) }),
+  scheduleSmsCampaign: (payload: { body: string; customerIds?: string[]; scheduledAt: string }) =>
+    apiRequest('/promo/sms-campaigns/schedule', { method: 'POST', body: JSON.stringify(payload) }),
 };
 
 export const walletApi = {

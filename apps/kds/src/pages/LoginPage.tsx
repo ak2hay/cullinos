@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { clearOrganizationSuspended, organizationSuspendedNoted } from '@cullinos/shared';
 import { AuthLayout } from '@/components/auth/AuthLayout';
-import { Button, Input, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
-import { authApi, outletsApi, type AuthResponse } from '@/lib/api';
+import { Button, Input, OrganizationSuspendedScreen, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
+import { ApiRequestError, authApi, outletsApi, type AuthResponse } from '@/lib/api';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { useAuthStore, KDS_REMEMBER_KEY } from '@/stores/auth';
 
@@ -48,6 +49,7 @@ export function LoginPage() {
     () => localStorage.getItem(KDS_REMEMBER_KEY) === 'true',
   );
   const [captchaToken, setCaptchaToken] = useState('');
+  const [suspended, setSuspended] = useState(organizationSuspendedNoted);
   const turnstileOn = isTurnstileEnabled(TURNSTILE_SITE_KEY);
   const onCaptchaToken = useCallback((token: string) => setCaptchaToken(token), []);
   const onCaptchaExpire = useCallback(() => setCaptchaToken(''), []);
@@ -90,6 +92,10 @@ export function LoginPage() {
       }
       await finishLogin(response);
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'organization_suspended') {
+        setSuspended(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Login failed');
       setCaptchaToken('');
     } finally {
@@ -106,6 +112,10 @@ export function LoginPage() {
       const response = await authApi.verifyOtp({ challengeToken, otp });
       await finishLogin(response);
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'organization_suspended') {
+        setSuspended(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Verification failed');
     } finally {
       setLoading(false);
@@ -126,6 +136,17 @@ export function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (suspended) {
+    return (
+      <OrganizationSuspendedScreen
+        onBack={() => {
+          clearOrganizationSuspended();
+          setSuspended(false);
+        }}
+      />
+    );
   }
 
   if (challengeToken) {

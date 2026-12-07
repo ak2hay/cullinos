@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Button } from '@cullinos/ui';
 import { PageHeader, SectionCard, StatusPill } from '@/components/ui';
 import { inputClass, MutationError, Notice } from '@/components/common';
+import { approvalEffect } from '@/lib/approval-effect';
 import { executeApprovedRequest } from '@/lib/api';
 import { approvalsApi, formatDateTime, personLabel } from '@/lib/platform-api';
 import { useAuthStore } from '@/stores/auth';
@@ -35,6 +36,12 @@ export function ApprovalDetailPage() {
 
   const approvals = r.decisions.filter((d) => d.decision === 'approved').length;
   const mine = r.requestedBy.id === me?.id;
+  const effect = approvalEffect(r.actionKey, r.payload.bodyPreview ?? r.payload.summary);
+  const rawRequest = JSON.stringify(
+    r.payload.path ? (r.payload.bodyPreview ?? r.payload.query ?? {}) : (r.payload.summary ?? {}),
+    null,
+    2,
+  );
 
   return (
     <div className="space-y-6">
@@ -80,19 +87,17 @@ export function ApprovalDetailPage() {
             ) : null}
           </SectionCard>
           <SectionCard title="What will happen">
-            {r.payload.path ? (
-              <>
-                <p className="font-mono text-xs">
+            {effect ? <p className="text-sm">{effect}</p> : null}
+            {r.payload.sensitive ? <p className="mt-2 text-xs text-text-muted">Contains secrets — stored encrypted; preview is redacted.</p> : null}
+            <details className={effect ? 'mt-2' : undefined}>
+              <summary className="cursor-pointer text-xs text-text-muted">Raw request</summary>
+              {r.payload.path ? (
+                <p className="mt-2 font-mono text-xs">
                   {r.payload.method} {r.payload.path}
                 </p>
-                {r.payload.sensitive ? <p className="mt-2 text-xs text-text-muted">Contains secrets — stored encrypted; preview is redacted.</p> : null}
-                <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-bg-elevated p-3 text-xs">
-                  {JSON.stringify(r.payload.bodyPreview ?? r.payload.query ?? {}, null, 2)}
-                </pre>
-              </>
-            ) : (
-              <pre className="max-h-80 overflow-auto rounded-lg bg-bg-elevated p-3 text-xs">{JSON.stringify(r.payload.summary ?? {}, null, 2)}</pre>
-            )}
+              ) : null}
+              <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-bg-elevated p-3 text-xs">{rawRequest}</pre>
+            </details>
             {r.executionResult ? (
               <>
                 <p className="mt-4 text-xs text-text-muted">Execution result</p>

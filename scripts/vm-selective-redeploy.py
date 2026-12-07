@@ -74,7 +74,10 @@ SPA_PUBLISH = {
 }
 
 # Origins the API must allow; appended to CORS_ORIGINS on the VM when missing.
-REQUIRED_CORS_ORIGINS = ["https://support.cullinos.com"]
+REQUIRED_CORS_ORIGINS = [
+    "https://support.cullinos.com",
+    "https://kiosk.cullinos.com",
+]
 
 LANDINGS = ["waiter-landing"]
 

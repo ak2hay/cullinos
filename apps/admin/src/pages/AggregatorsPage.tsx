@@ -17,10 +17,12 @@ const SETTINGS_KEY = ['urbanpiper', 'settings'];
 
 const EMPTY_OUTLET: UrbanPiperOutletRow = {
   connected: false,
-  platforms: { swiggy: true, zomato: true },
+  platforms: { swiggy: false, zomato: false },
   disabledItemIds: [],
   storeOnline: true,
 };
+
+const URBANPIPER_LIVE = false;
 
 export function AggregatorsPage() {
   const queryClient = useQueryClient();
@@ -167,6 +169,10 @@ export function AggregatorsPage() {
   const filteredItems = menuItems.filter((i) =>
     i.name.toLowerCase().includes(itemSearch.trim().toLowerCase()),
   );
+  const outletConnected = settings
+    ? Object.values(settings.outlets).some((row) => row.connected)
+    : false;
+  const accountConnected = Boolean(settings?.isActive && outletConnected);
   const outletName = (id: string) => outlets.find((o) => o.id === id)?.name ?? id;
 
   return (
@@ -176,8 +182,8 @@ export function AggregatorsPage() {
         description="Receive Swiggy and Zomato orders in the POS through UrbanPiper, sync your menu and stock, and reconcile payouts."
         actions={
           settings ? (
-            <Badge variant={settings.isActive ? 'success' : 'neutral'}>
-              {settings.isActive ? 'Live' : 'Not connected'}
+            <Badge variant={accountConnected ? 'success' : 'neutral'}>
+              {URBANPIPER_LIVE ? (accountConnected ? 'Connected' : 'Not connected') : 'Coming soon'}
             </Badge>
           ) : null
         }
@@ -268,9 +274,10 @@ export function AggregatorsPage() {
           <Button
             type="button"
             loading={saveMutation.isPending}
+            disabled={!URBANPIPER_LIVE}
             onClick={() => saveMutation.mutate(!settings?.isActive)}
           >
-            {settings?.isActive ? 'Disconnect' : 'Save & go live'}
+            {!URBANPIPER_LIVE ? 'Coming soon' : settings?.isActive ? 'Disconnect' : 'Save & go live'}
           </Button>
         </div>
       </section>
@@ -334,8 +341,11 @@ export function AggregatorsPage() {
                   </p>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={cfg.connected} onChange={(e) => save({ connected: e.target.checked })} />
-                    Connected
+                    Link this outlet
                   </label>
+                  <span className={`text-xs ${cfg.connected ? 'text-status-success' : 'text-text-muted'}`}>
+                    {cfg.connected ? 'Linked' : 'Not linked'}
+                  </span>
                   {(['swiggy', 'zomato'] as const).map((p) => (
                     <label key={p} className="flex items-center gap-2 text-sm">
                       <input

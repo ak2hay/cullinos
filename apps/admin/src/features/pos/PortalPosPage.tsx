@@ -3,6 +3,7 @@ import {
   ItemOptionsDialog,
   itemNeedsOptions,
   PhoneField,
+  phoneFieldError,
   type ItemOptionsItem,
   type ItemOptionsSelection,
 } from '@cullinos/ui';
@@ -685,9 +686,9 @@ export function PortalPosPage() {
   const lookupMutation = useMutation({
     mutationFn: async () => {
       const q = customerPhone.trim();
-      if (!q) throw new Error('Enter a phone number');
+      const invalid = phoneFieldError(q, { required: true });
+      if (invalid) throw new Error(invalid);
       const local = q.replace(/\D/g, '').slice(-10);
-      if (local.length < 10) throw new Error('Enter a 10-digit phone number');
       const matches = await customersApi.list(local);
       const exact = matches.find((c) => c.phone?.replace(/\D/g, '').slice(-10) === local);
       if (exact) {

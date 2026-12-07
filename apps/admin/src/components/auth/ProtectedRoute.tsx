@@ -28,9 +28,6 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (mustChangePassword && !onChangePassword) {
     return <Navigate to="/change-password" replace />;
   }
-  if (!mustChangePassword && onChangePassword) {
-    return <Navigate to="/" replace />;
-  }
   if (mustChangePassword && onChangePassword) {
     return children;
   }

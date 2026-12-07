@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
-import { formatInr, MARKETING_PLANS } from '@cullinos/shared';
+import { formatInr, MARKETING_PLANS, TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { getRegisterUrl } from '@/lib/urls';
 import { MarketingImage } from '@/components/marketing/MarketingImage';
 import { PricingTeaser } from '@/components/marketing/PricingTable';
@@ -99,7 +99,7 @@ export function HomePricingSection() {
               </div>
               <div className="p-6 pt-4">
                 <Link href={getRegisterUrl()} className="btn-pill-filled btn-pill w-full text-center">
-                  Start 30-day free trial
+                  {TRIAL_CTA_LABEL}
                 </Link>
               </div>
             </motion.article>

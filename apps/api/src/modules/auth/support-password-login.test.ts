@@ -149,14 +149,10 @@ describe("support password login", () => {
 
 describe("tenant access grant duration", () => {
   it("rejects grants longer than 4 hours", async () => {
-    const prisma = {
-      supportTicket: {
-        findUnique: vi.fn(async () => ({ id: "t1", organizationId: "org1", status: "open", seq: 1 })),
-      },
-    };
-    const service = new PlatformSupportService(prisma as never, {} as never, {} as never, {} as never);
+    const service = new PlatformSupportService({} as never, {} as never, {} as never, {} as never);
     await expect(
-      service.requestGrant({ sub: "staff1" }, undefined, "t1", {
+      service.requestGrant({ sub: "staff1" }, undefined, {
+        organizationId: "org1",
         accessLevel: "read_only",
         durationMinutes: 241,
         justification: "Customer cannot see yesterday's orders",

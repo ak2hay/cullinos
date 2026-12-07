@@ -106,7 +106,10 @@ export const PRODUCT_TYPE_PRESETS: ProductTypePreset[] = [
     label: 'Main course / Curry',
     showVeg: true,
     defaultVeg: false,
-    variants: sizes('Half', 'Full'),
+    variants: [
+      { name: 'Half', price: 0, stockMultiplier: 0.5 },
+      { name: 'Full', price: 0, stockMultiplier: 1, isDefault: true },
+    ],
     modifierGroups: [pickOne('Spice level', SPICE, true)],
   },
   {
@@ -114,7 +117,10 @@ export const PRODUCT_TYPE_PRESETS: ProductTypePreset[] = [
     label: 'Biryani / Rice',
     showVeg: true,
     defaultVeg: false,
-    variants: sizes('Half', 'Full'),
+    variants: [
+      { name: 'Half', price: 0, stockMultiplier: 0.5 },
+      { name: 'Full', price: 0, stockMultiplier: 1, isDefault: true },
+    ],
     modifierGroups: [pickOne('Spice level', SPICE, true)],
   },
   {

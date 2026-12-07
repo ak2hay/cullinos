@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import {
   ALL_COMPARISON_FEATURES,
   DEFAULT_TRIAL_DAYS,
+  TRIAL_CTA_LABEL,
   FEATURE_LABELS,
   formatInr,
   isContactPricing,
@@ -142,12 +143,12 @@ function PricingCard({
   const ctaLabel = contactPricing
     ? 'Contact us for pricing'
     : plan.cta === 'register'
-      ? 'Start 30-day free trial'
+      ? TRIAL_CTA_LABEL
       : 'Contact sales';
 
   return (
     <article
-      className={`rounded-2xl border p-6 shadow-card ${
+      className={`flex h-full flex-col rounded-2xl border p-6 shadow-card ${
         plan.highlighted
           ? 'border-brand-gold bg-bg-card ring-1 ring-brand-gold/30'
           : 'border-border-light bg-bg-card'
@@ -182,12 +183,14 @@ function PricingCard({
         <li>{plan.maxUsers} users</li>
         <li>{plan.maxTerminals} terminals</li>
       </ul>
-      <Link
-        href={ctaHref}
-        className={`mt-6 block text-center ${plan.highlighted ? 'btn-pill-filled btn-pill' : 'btn-pill'}`}
-      >
-        {ctaLabel}
-      </Link>
+      <div className="mt-auto pt-6">
+        <Link
+          href={ctaHref}
+          className={`w-full whitespace-normal! px-3! text-center leading-snug ${plan.highlighted ? 'btn-pill-filled btn-pill' : 'btn-pill'}`}
+        >
+          {ctaLabel}
+        </Link>
+      </div>
     </article>
   );
 }

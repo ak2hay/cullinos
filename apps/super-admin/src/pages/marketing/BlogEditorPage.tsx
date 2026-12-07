@@ -39,7 +39,17 @@ export function BlogEditorPage() {
       setEditingId(null);
     },
   });
-  const deleteMutation = useMutation({ mutationFn: marketingApi.deleteBlog, onSuccess: invalidate });
+  const deleteMutation = useMutation({
+    mutationFn: ({ id, updatedAt, retry }: { id: string; updatedAt?: string; retry?: boolean }) =>
+      marketingApi.deleteBlog(id, updatedAt).catch(async (err: Error) => {
+        if (!retry && /page_changed/.test(err.message)) {
+          await queryClient.invalidateQueries({ queryKey: ['marketing', 'blog'] });
+          return marketingApi.deleteBlog(id);
+        }
+        throw err;
+      }),
+    onSuccess: invalidate,
+  });
   const publishMutation = useMutation({ mutationFn: marketingApi.publishBlog, onSuccess: invalidate });
   const unpublishMutation = useMutation({ mutationFn: marketingApi.unpublishBlog, onSuccess: invalidate });
 
@@ -148,7 +158,13 @@ export function BlogEditorPage() {
                       danger: true,
                       onSelect: () =>
                         void confirm({ title: 'Delete this post?', description: String(p.title ?? ''), confirmLabel: 'Delete' }).then(
-                          (ok) => ok && deleteMutation.mutate(id),
+                          (ok) =>
+                            ok &&
+                            deleteMutation.mutate({
+                              id,
+                              updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : undefined,
+                              retry: false,
+                            }),
                         ),
                     },
                   ]}

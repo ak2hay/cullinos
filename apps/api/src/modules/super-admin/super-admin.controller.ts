@@ -40,7 +40,7 @@ import {
   RequiresApproval,
   SkipStepUp,
 } from "../../common/decorators";
-import type { ScopedGrant } from "../platform-iam/platform-access.util";
+import type { EffectiveAccess, ScopedGrant } from "../platform-iam/platform-access.util";
 import { AuditService } from "../audit/audit.service";
 import { MailService } from "../mail/mail.service";
 import { SuperAdminGuard } from "../marketing/guards/super-admin.guard";
@@ -65,16 +65,33 @@ class ResendOtpDto {
   challengeToken!: string;
 }
 
+class SetEntitlementDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  module!: string;
+
+  @IsBoolean()
+  enabled!: boolean;
+}
+
 class SuspendDto {
   @IsString()
   reason!: string;
 }
 
 class ImpersonateDto {
+  @IsOptional()
   @IsString()
   @MinLength(8)
   @MaxLength(40)
-  grantId!: string;
+  grantId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  @MaxLength(500)
+  reason?: string;
 }
 
 const RESTAURANT_SIZES = ["small", "medium", "large"] as const;
@@ -95,8 +112,24 @@ class OnboardRestaurantDto {
   ownerName?: string;
 
   @IsString()
+  @MinLength(8)
+  @MaxLength(20)
+  ownerPhone!: string;
+
+  @IsString()
   @IsOptional()
-  ownerPhone?: string;
+  @MaxLength(80)
+  city?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(300)
+  address?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(15)
+  gstin?: string;
 
   @IsString()
   @IsOptional()
@@ -331,8 +364,12 @@ export class SuperAdminController {
 
   @Post("organizations")
   @RequirePlatformPermission("tenants.write")
-  onboardRestaurant(@Body() body: OnboardRestaurantDto) {
-    return this.service.onboardRestaurant(body);
+  @RequiresApproval("tenants.onboard", "Onboard restaurant")
+  onboardRestaurant(
+    @Body() body: OnboardRestaurantDto,
+    @Req() req: { platformAccess?: EffectiveAccess },
+  ) {
+    return this.service.onboardRestaurant(body, Boolean(req.platformAccess?.isOwner));
   }
 
   @Get("organizations")
@@ -426,8 +463,14 @@ export class SuperAdminController {
     @Param("id") id: string,
     @Param("userId") userId: string,
     @CurrentUser() user: JwtPayload,
+    @Req() req: { platformAccess?: EffectiveAccess },
   ) {
-    return this.service.resetOrganizationUserPassword(id, userId, user.sub);
+    return this.service.resetOrganizationUserPassword(
+      id,
+      userId,
+      user.sub,
+      Boolean(req.platformAccess?.isOwner),
+    );
   }
 
   @Patch("organizations/:id/users/:userId/deactivate")
@@ -453,6 +496,14 @@ export class SuperAdminController {
     return this.service.activateOrganizationUser(id, userId, user.sub);
   }
 
+  @Patch("organizations/:id/entitlements")
+  @RequirePlatformPermission("subscriptions.manage")
+  @PlatformScope("param")
+  @RequiresApproval("tenants.entitlements", "Change tenant entitlements")
+  setEntitlement(@Param("id") id: string, @Body() body: SetEntitlementDto) {
+    return this.service.setEntitlement(id, body.module, body.enabled);
+  }
+
   @Post("organizations/:id/impersonate")
   @RequirePlatformPermission("tenants.impersonate")
   @PlatformScope("param")
@@ -461,7 +512,7 @@ export class SuperAdminController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: ImpersonateDto,
   ) {
-    return this.service.impersonateOrganization(id, user.sub, dto.grantId);
+    return this.service.impersonateOrganization(id, user.sub, dto.grantId, dto.reason);
   }
 
   @Get("audit-logs")
@@ -527,8 +578,24 @@ export class SuperAdminController {
   @Patch("organizations/:id/activate")
   @RequirePlatformPermission("tenants.suspend")
   @PlatformScope("param")
+  @RequiresApproval("tenants.reactivate", "Reactivate tenant")
   activateOrganization(@Param("id") id: string, @CurrentUser() user: JwtPayload) {
     return this.service.reactivateTenant(id, user.sub);
+  }
+
+  @Patch("organizations/:id/outlets/:outletId/archive")
+  @RequirePlatformPermission("tenants.write")
+  @PlatformScope("param")
+  archiveOutlet(@Param("id") id: string, @Param("outletId") outletId: string) {
+    return this.service.archiveOutlet(id, outletId);
+  }
+
+  @Delete("organizations/:id/outlets/:outletId")
+  @RequirePlatformPermission("tenants.write")
+  @PlatformScope("param")
+  @RequiresApproval("outlets.delete", "Delete outlet")
+  deleteOutlet(@Param("id") id: string, @Param("outletId") outletId: string) {
+    return this.service.deleteOutlet(id, outletId);
   }
 
   @Patch("organizations/:id/trial")
@@ -688,6 +755,7 @@ export class SuperAdminController {
   @Patch("tenants/:id/reactivate")
   @RequirePlatformPermission("tenants.suspend")
   @PlatformScope("param")
+  @RequiresApproval("tenants.reactivate", "Reactivate tenant")
   reactivate(@Param("id") id: string, @CurrentUser() user: JwtPayload) {
     return this.service.reactivateTenant(id, user.sub);
   }

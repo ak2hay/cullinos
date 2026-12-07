@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: cullinos
       POSTGRES_DB: cullinos
     ports:
-      - "5433:5432"
+      # 5433 often taken locally; .env DATABASE_URL uses 5434
+      - "5434:5432"
     volumes:
       - cullinos_pg_data:/var/lib/postgresql/data
     healthcheck:

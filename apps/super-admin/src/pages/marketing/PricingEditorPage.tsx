@@ -21,7 +21,7 @@ export function PricingEditorPage() {
     <div className="space-y-6">
       <PageHeader
         title="Pricing cards"
-        description="Draft marketing prices (paise). Use Marketing → Overview → Import from codebase to seed Starter ₹1,499 · QSR ₹2,499 · Professional ₹4,999 (monthly), then Publish site. Enterprise and Hospitality show “Contact us” — keep their price at 0 with a contact CTA."
+        description="Draft marketing prices (paise). Use Marketing → Overview → Import from codebase to seed Starter ₹499 · QSR ₹999 · Professional ₹1,499 (monthly), then Publish site. Enterprise and Hospitality show “Contact us” — keep their price at 0 with a contact CTA."
       />
       <MutationError error={updateMutation.error} />
 

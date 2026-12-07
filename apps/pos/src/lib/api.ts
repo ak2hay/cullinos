@@ -2,6 +2,8 @@ import {
   CULLINOS_BRAND,
   createSessionRefresher,
   mapStaffLoginResponse,
+  noteOrganizationSuspended,
+  ORGANIZATION_SUSPENDED_CODE,
   resolveViteApiBase,
   revokeSessionCookie,
   type ApiStaffLoginResponse,
@@ -85,6 +87,10 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const err = await parseError(response);
+    if (err.code === ORGANIZATION_SUSPENDED_CODE) {
+      noteOrganizationSuspended();
+      useAuthStore.getState().logout();
+    }
     if (err.status === 401 && sentToken) {
       const currentToken = useAuthStore.getState().accessToken;
       if (currentToken !== sentToken) {
@@ -108,11 +114,17 @@ export async function apiRequest<T>(
     throw err;
   }
 
-  if (response.status === 204) {
+  // Nest void handlers often return 200 with an empty body (not only 204).
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
     return undefined as T;
   }
 
-  return response.json() as Promise<T>;
+  const text = await response.text();
+  if (!text) {
+    return undefined as T;
+  }
+
+  return JSON.parse(text) as T;
 }
 
 export interface LoginPayload {
@@ -175,7 +187,7 @@ export interface OutletMenuItem {
   imageUrl?: string | null;
   isAvailable: boolean;
   shortCode?: string | null;
-  variants?: Array<{ id: string; name: string; price: number }>;
+  variants?: Array<{ id: string; name: string; price: number; stockMultiplier?: number | string | null }>;
   modifierGroups?: Array<{
     id: string;
     name: string;

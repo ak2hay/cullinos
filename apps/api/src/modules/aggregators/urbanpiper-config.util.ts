@@ -15,6 +15,7 @@ import {
   encryptionKeyConfigured,
 } from "../platform-config/crypto.util";
 
+export const URBANPIPER_LIVE = false;
 export const URBANPIPER_PROVIDER = "urbanpiper";
 export const DEFAULT_ACCEPT_TIMEOUT_MINUTES = 5;
 export const MAX_ACCEPT_TIMEOUT_MINUTES = 30;
@@ -35,8 +36,8 @@ function intInRange(v: unknown, min: number, max: number, fallback: number): num
 function parsePlatforms(v: unknown): Record<UrbanPiperPlatform, boolean> {
   const raw = rec(v);
   return {
-    swiggy: raw.swiggy === undefined ? true : Boolean(raw.swiggy),
-    zomato: raw.zomato === undefined ? true : Boolean(raw.zomato),
+    swiggy: raw.swiggy === undefined ? false : Boolean(raw.swiggy),
+    zomato: raw.zomato === undefined ? false : Boolean(raw.zomato),
   };
 }
 

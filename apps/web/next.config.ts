@@ -59,7 +59,10 @@ const nextConfig: NextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
   async redirects() {
-    return [{ source: '/demo', destination: '/contact', permanent: true }];
+    return [
+      { source: '/demo', destination: '/contact', permanent: true },
+      { source: '/features/billing', destination: '/features/gst-billing', permanent: true },
+    ];
   },
   async headers() {
     return [

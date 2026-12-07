@@ -69,6 +69,7 @@ Production runs on **Docker Compose** on the VM and is deployed from `main` with
 | Doc | Path |
 |-----|------|
 | Full product & features | [docs/PRODUCT.md](docs/PRODUCT.md) |
+| Cullinos AI Guide (Groq) | [docs/AI_GUIDE.md](docs/AI_GUIDE.md) |
 | Client brochure / overview / manual | [docs/client/](docs/client/README.md) (`npm run client:export`) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Deployment (Docker Compose on VM) | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |

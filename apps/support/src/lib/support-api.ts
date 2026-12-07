@@ -90,7 +90,7 @@ export type AccessGrantStatus = 'pending' | 'active' | 'rejected' | 'revoked' | 
 
 export type AccessGrant = {
   id: string;
-  ticketId: string;
+  ticketId: string | null;
   userId: string;
   organizationId: string;
   accessLevel: 'read_only' | 'full';
@@ -104,7 +104,7 @@ export type AccessGrant = {
   lastUsedAt: string | null;
   createdAt: string;
   employee?: PersonRef | null;
-  ticketRef?: string;
+  ticketRef?: string | null;
   organization?: { id: string; name: string; slug: string } | null;
   revokedBy?: PersonRef | null;
 };
@@ -196,6 +196,18 @@ export type Article = {
 };
 export type ArticleInput = { title: string; slug?: string; summary?: string | null; body: string; category?: string; published?: boolean };
 
+export type ApprovalRequest = {
+  id: string;
+  ref: string;
+  status: string;
+  title: string;
+  justification: string;
+  requestedBy: PersonRef;
+  createdAt: string;
+  expiresAt: string;
+  approvers?: PersonRef[];
+};
+
 export type AgentTicketFilter = {
   status?: string;
   priority?: string;
@@ -240,8 +252,12 @@ export const agentApi = {
   updateArticle: (id: string, b: ArticleInput) => apiRequest<Article>(`/super-admin/support/articles/${id}`, json('PATCH', b)),
   deleteArticle: (id: string) => apiRequest<{ deleted: boolean }>(`/super-admin/support/articles/${id}`, { method: 'DELETE' }),
 
-  requestGrant: (ticketId: string, b: { accessLevel: 'read_only' | 'full'; durationMinutes: number; justification: string }) =>
-    apiRequest<AccessGrant>(`/super-admin/support/tickets/${ticketId}/access-grants`, json('POST', b)),
+  requestGrant: (b: { organizationId: string; accessLevel: 'read_only' | 'full'; durationMinutes: number; justification: string }) =>
+    apiRequest<AccessGrant>('/super-admin/support/access-grants', json('POST', b)),
+  approvals: (f: { box: 'pending_for_me' | 'mine'; cursor?: string }) =>
+    apiRequest<Page<ApprovalRequest>>(`/super-admin/approvals${qs(f)}`),
+  decideApproval: (id: string, decision: 'approved' | 'rejected', comment?: string) =>
+    apiRequest<ApprovalRequest>(`/super-admin/approvals/${id}/decision`, json('POST', { decision, comment })),
   grants: (f: { status?: string; mine?: boolean; organizationId?: string } = {}) =>
     apiRequest<AccessGrant[]>(`/super-admin/support/access-grants${qs(f)}`),
   revokeGrant: (id: string) => apiRequest<AccessGrant>(`/super-admin/support/access-grants/${id}/revoke`, json('POST')),
@@ -277,66 +293,3 @@ export const agentApi = {
     apiRequest(`/super-admin/people/rotations/${id}`, json('PATCH', b)),
 };
 
-// ─── Customer (restaurant self-service) ─────────────────────────────────────
-
-export type CustomerTicket = {
-  id: string;
-  ref: string;
-  seq: number;
-  subject: string;
-  category: string;
-  priority: TicketPriority;
-  status: TicketStatus;
-  createdAt: string;
-  updatedAt: string;
-  resolvedAt: string | null;
-  satisfaction: number | null;
-  replyCount: number;
-  isMine: boolean;
-};
-
-export type CustomerTicketDetail = {
-  id: string;
-  ref: string;
-  subject: string;
-  description: string;
-  category: string;
-  priority: TicketPriority;
-  status: TicketStatus;
-  channel: string;
-  requesterName: string | null;
-  requesterEmail: string | null;
-  assigneeName: string | null;
-  createdAt: string;
-  updatedAt: string;
-  resolvedAt: string | null;
-  satisfaction: number | null;
-  satisfactionComment: string | null;
-  isMine: boolean;
-  comments: {
-    id: string;
-    body: string;
-    attachments: Attachment[] | null;
-    createdAt: string;
-    fromCustomer: boolean;
-    authorName: string;
-  }[];
-};
-
-export type ArticleSummary = Pick<Article, 'id' | 'slug' | 'title' | 'summary' | 'category' | 'updatedAt'>;
-
-export const customerApi = {
-  tickets: (f: { status?: 'open' | 'closed'; q?: string; mine?: boolean } = {}) =>
-    apiRequest<CustomerTicket[]>(`/support/tickets${qs(f)}`),
-  ticket: (id: string) => apiRequest<CustomerTicketDetail>(`/support/tickets/${id}`),
-  create: (b: { subject: string; description: string; category?: string; priority?: 'low' | 'normal' | 'high'; requesterPhone?: string }) =>
-    apiRequest<CustomerTicketDetail>('/support/tickets', json('POST', b)),
-  comment: (id: string, b: { body: string; attachments?: Attachment[] }) =>
-    apiRequest<CustomerTicketDetail>(`/support/tickets/${id}/comments`, json('POST', b)),
-  setStatus: (id: string, action: 'close' | 'reopen', reason?: string) =>
-    apiRequest<CustomerTicketDetail>(`/support/tickets/${id}/status`, json('POST', { action, reason })),
-  rate: (id: string, rating: number, comment?: string) =>
-    apiRequest<CustomerTicketDetail>(`/support/tickets/${id}/rating`, json('POST', { rating, comment })),
-  articles: (f: { q?: string; category?: string } = {}) => apiRequest<ArticleSummary[]>(`/support/articles${qs(f)}`),
-  article: (slug: string) => apiRequest<Article>(`/support/articles/${slug}`),
-};

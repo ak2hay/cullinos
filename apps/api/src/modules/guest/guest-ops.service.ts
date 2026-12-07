@@ -24,6 +24,23 @@ const PUSH_AUDIENCES = [
 ] as const;
 type PushAudience = (typeof PUSH_AUDIENCES)[number];
 
+function bannerScopePatch(
+  row: { scope: string; organizationId: string | null },
+  body: { scope?: "platform" | "organization"; organizationId?: string | null },
+): { scope: "platform" | "organization"; organizationId: string | null } | Record<string, never> {
+  if (body.scope === undefined && body.organizationId === undefined) return {};
+  const scope =
+    body.scope === "organization" || (body.scope === undefined && body.organizationId)
+      ? "organization"
+      : "platform";
+  if (scope === "organization") {
+    const organizationId = (body.organizationId || row.organizationId) ?? null;
+    if (!organizationId) throw new BadRequestException("organizationId required for org banners");
+    return { scope, organizationId };
+  }
+  return { scope: "platform", organizationId: null };
+}
+
 function parseBool(v: unknown): boolean | undefined {
   if (v === undefined || v === null || v === "") return undefined;
   if (typeof v === "boolean") return v;
@@ -68,6 +85,7 @@ export class GuestOpsService {
       hiddenReviews,
       draftCampaigns,
       scheduledCampaigns,
+      sentCampaigns,
       guestUsers,
     ] = await Promise.all([
       this.prisma.outlet.count({ where: { marketplaceListed: true } }),
@@ -80,6 +98,7 @@ export class GuestOpsService {
       }),
       this.prisma.guestPushCampaign.count({ where: { status: "draft" } }),
       this.prisma.guestPushCampaign.count({ where: { status: "scheduled" } }),
+      this.prisma.guestPushCampaign.count({ where: { status: "sent" } }),
       this.prisma.guestUser.count({ where: { anonymizedAt: null } }),
     ]);
 
@@ -93,7 +112,7 @@ export class GuestOpsService {
       listedOutlets,
       pendingModeration,
       reviews: { visible: visibleReviews, hidden: hiddenReviews },
-      campaigns: { draft: draftCampaigns, scheduled: scheduledCampaigns },
+      campaigns: { draft: draftCampaigns, scheduled: scheduledCampaigns, sent: sentCampaigns },
       maintenanceOn,
       maintenanceMessage: maintenanceRaw,
       guestUsers,
@@ -264,6 +283,15 @@ export class GuestOpsService {
     };
   }
 
+  listBannerOrganizations() {
+    return this.prisma.organization.findMany({
+      where: { deletedAt: null },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      take: 500,
+    });
+  }
+
   listBanners(scope?: "platform" | "organization" | "all") {
     const where: Prisma.GuestBannerWhereInput =
       !scope || scope === "all"
@@ -308,7 +336,10 @@ export class GuestOpsService {
     });
   }
 
-  async updateBanner(id: string, body: BannerInput) {
+  async updateBanner(
+    id: string,
+    body: BannerInput & { scope?: "platform" | "organization"; organizationId?: string | null },
+  ) {
     const row = await this.prisma.guestBanner.findUnique({ where: { id } });
     if (!row) throw new NotFoundException("Banner not found");
     if (
@@ -317,9 +348,11 @@ export class GuestOpsService {
     ) {
       await this.upload.deleteManagedUrl(row.imageUrl, uploadScopeOf(row));
     }
+    const scopePatch = bannerScopePatch(row, body);
     return this.prisma.guestBanner.update({
       where: { id },
       data: {
+        ...scopePatch,
         ...(body.title !== undefined ? { title: body.title.trim() } : {}),
         ...(body.subtitle !== undefined
           ? { subtitle: body.subtitle?.trim() || null }

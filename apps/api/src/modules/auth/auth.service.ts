@@ -10,6 +10,7 @@ import {
 import { JwtService } from "@nestjs/jwt";
 import { hashPassword, verifyPassword } from "@cullinos/auth";
 import { createHash, randomBytes, randomInt } from "crypto";
+import { organizationSuspendedException } from "../../common/account-status.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RedisService } from "../../common/redis/redis.service";
 import { accessTokenTtlSeconds } from "../../common/access-token.util";
@@ -297,8 +298,8 @@ export class AuthService {
     email: string,
     ip?: string,
   ) {
-    if (user.organization.status === "suspended") {
-      throw new ForbiddenException("This organization is suspended");
+    if (user.organization.status === "suspended" || user.organization.status === "cancelled") {
+      throw organizationSuspendedException();
     }
     const grantEnd = credential.grant.expiresAt ?? credential.expiresAt;
     const endsAt = Math.min(grantEnd.getTime(), credential.expiresAt.getTime());
@@ -316,7 +317,7 @@ export class AuthService {
       Math.min(45 * 60, remainingSeconds),
       {
         grantId: credential.grantId,
-        ticketId: credential.ticketId,
+        ticketId: credential.ticketId ?? undefined,
         employeeCode: employee?.employeeCode ?? null,
         accessLevel: credential.grant.accessLevel,
       },
@@ -727,8 +728,8 @@ export class AuthService {
     impersonatedBy: string,
     expiresInSeconds = 45 * 60,
     support?: {
-      grantId: string;
-      ticketId: string;
+      grantId?: string;
+      ticketId?: string;
       employeeCode?: string | null;
       accessLevel: "read_only" | "full";
     },
@@ -750,9 +751,9 @@ export class AuthService {
         impersonatedBy,
         ...(support
           ? {
-              grantId: support.grantId,
-              ticketId: support.ticketId,
               accessLevel: support.accessLevel,
+              ...(support.grantId ? { grantId: support.grantId } : {}),
+              ...(support.ticketId ? { ticketId: support.ticketId } : {}),
               ...(support.employeeCode ? { employeeCode: support.employeeCode } : {}),
             }
           : {}),
@@ -824,7 +825,7 @@ export class AuthService {
       !user.isSuperAdmin &&
       (user.organization.status === "suspended" || user.organization.status === "cancelled")
     ) {
-      throw new ForbiddenException("Organization not available");
+      throw organizationSuspendedException();
     }
     const permissions = await this.getUserPermissions(user.id);
     const portal = currentRequestPortal() ?? sessionPortal;
@@ -1013,7 +1014,7 @@ export class AuthService {
       user.organization.status === "suspended" ||
       user.organization.status === "cancelled"
     ) {
-      throw new UnauthorizedException("Organization not available");
+      throw organizationSuspendedException();
     }
 
     const canonical = normalizeStaffPhone(user.phone ?? phone);
@@ -1236,7 +1237,7 @@ export class AuthService {
       user.organization.status === "suspended" ||
       user.organization.status === "cancelled"
     ) {
-      throw new UnauthorizedException("Organization not available");
+      throw organizationSuspendedException();
     }
 
     return this.issueLoginResponse(user);
@@ -1247,6 +1248,9 @@ export class AuthService {
     ownerName: string;
     ownerEmail: string;
     ownerPhone: string;
+    city?: string;
+    address?: string;
+    gstin?: string;
     captchaToken?: string;
   }) {
     const ownerEmail = input.ownerEmail.trim().toLowerCase();
@@ -1264,7 +1268,7 @@ export class AuthService {
     }
 
     const existingUser = await this.prisma.user.findFirst({
-      where: { email: ownerEmail },
+      where: { email: ownerEmail, deletedAt: null },
     });
     if (existingUser) {
       throw new BadRequestException(
@@ -1280,6 +1284,9 @@ export class AuthService {
       adminPassword: temporaryPassword,
       adminName: ownerName,
       adminPhone: phone,
+      city: input.city,
+      address: input.address,
+      gstin: input.gstin,
       status: "trial",
       mustChangePassword: true,
       trialDays: DEFAULT_TRIAL_DAYS,
@@ -1316,10 +1323,9 @@ export class AuthService {
     if (smsSent) deliveryParts.push("SMS");
     let message: string;
     if (deliveryParts.length > 0) {
-      message = `Account created. Check your ${deliveryParts.join(" and ")} for login credentials. You have a 15-day Enterprise trial.`;
+      message = `Account created. Check your ${deliveryParts.join(" and ")} for login credentials. You have a ${DEFAULT_TRIAL_DAYS}-day Enterprise trial.`;
     } else {
-      message =
-        "Account created, but we could not send email or SMS credentials. Contact support or try signing in after password reset is configured. You have a 15-day Enterprise trial.";
+      message = `Account created, but we could not send email or SMS credentials. Contact support or try signing in after password reset is configured. You have a ${DEFAULT_TRIAL_DAYS}-day Enterprise trial.`;
       this.logger.warn(
         `Owner credentials not delivered for org ${result.organizationId} (emailSent=false, smsSent=false)`,
       );

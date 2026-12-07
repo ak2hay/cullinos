@@ -5,7 +5,7 @@ import {
   type NestInterceptor,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { catchError, from, mergeMap, of, tap, throwError, type Observable } from "rxjs";
+import { catchError, from, mergeMap, of, throwError, type Observable } from "rxjs";
 import { REQUIRES_APPROVAL_KEY, type RequiresApprovalSpec } from "../../common/decorators";
 import { describeRoute } from "../platform-iam/platform-activity.util";
 import { payloadHash, stripApiPrefix, type ReplayPayload } from "./approval.util";
@@ -20,6 +20,7 @@ type ApprovalHttpRequest = {
   body?: unknown;
   headers: Record<string, string | string[] | undefined>;
   user?: { sub?: string; email?: string; isSuperAdmin?: boolean };
+  platformAccess?: { isOwner?: boolean };
   approvalRequest?: { id: string } | null;
 };
 
@@ -72,22 +73,31 @@ export class PlatformApprovalInterceptor implements NestInterceptor {
         mergeMap((claimed) => {
           req.approvalRequest = { id: claimed.id };
           return next.handle().pipe(
-            tap((result) => void this.approvals.completeExecution(claimed.id, true, result)),
-            catchError((err) => {
-              void this.approvals.completeExecution(claimed.id, false, err);
-              return throwError(() => err);
+            mergeMap(async (result) => {
+              await this.approvals.completeExecution(claimed.id, true, result);
+              return result;
             }),
+            catchError((err) =>
+              from(this.approvals.completeExecution(claimed.id, false, err)).pipe(
+                mergeMap(() => throwError(() => err)),
+              ),
+            ),
           );
         }),
       );
     }
 
     return from(
-      this.approvals.policyFor(spec.actionKey, {
-        body: req.body,
-        query: req.query ?? {},
-        params: req.params ?? {},
-      }),
+      (async () => {
+        if (req.platformAccess?.isOwner || (await this.approvals.actorBypassesApproval(actor.sub))) {
+          return null;
+        }
+        return this.approvals.policyFor(spec.actionKey, {
+          body: req.body,
+          query: req.query ?? {},
+          params: req.params ?? {},
+        });
+      })(),
     ).pipe(
       mergeMap((policy) => {
         if (!policy) {

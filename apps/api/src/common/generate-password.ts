@@ -11,3 +11,8 @@ export function generateTemporaryPassword(length = 14): string {
   }
   return password;
 }
+
+/** One-shot plaintext for platform owners only; other staff never get it in the API. */
+export function temporaryPasswordPayload(reveal: boolean, temporaryPassword: string) {
+  return reveal ? { temporaryPassword } : {};
+}

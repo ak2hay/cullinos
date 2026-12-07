@@ -18,7 +18,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import type { JwtPayload } from "@cullinos/auth";
-import { CurrentUser, RequirePlatformPermission } from "../../common/decorators";
+import { CurrentUser, RequirePlatformPermission, RequiresApproval } from "../../common/decorators";
 import { SuperAdminGuard } from "../marketing/guards/super-admin.guard";
 import type { EffectiveAccess } from "../platform-iam/platform-access.util";
 import { PlatformPeopleService } from "./platform-people.service";
@@ -135,6 +135,7 @@ export class PlatformPeopleController {
 
   @Post("bulk-invite")
   @RequirePlatformPermission("team.manage")
+  @RequiresApproval("team.invite", "Onboard employee")
   bulkInvite(@CurrentUser() user: JwtPayload, @Body() dto: BulkInviteDto) {
     return this.people.bulkInvite(user, dto.rows);
   }

@@ -5,6 +5,7 @@ export type ConfigGroupId =
   | "r2"
   | "razorpay"
   | "openai"
+  | "groq"
   | "webhooks"
   | "revalidate"
   | "msg91"
@@ -197,8 +198,41 @@ export const CONFIG_GROUPS: ConfigGroupDef[] = [
   {
     id: "openai",
     label: "OpenAI",
-    description: "API key for future AI features",
+    description: "Embeddings for Cullinos AI Guide RAG (optional)",
     keys: [{ key: "OPENAI_API_KEY", isSecret: true, label: "API key" }],
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    description: "Cullinos AI Guide LLM and speech-to-text",
+    keys: [
+      { key: "GROQ_API_KEY", isSecret: true, label: "API key" },
+      {
+        key: "GROQ_BASE_URL",
+        isSecret: false,
+        label: "Base URL",
+        defaultValue: "https://api.groq.com/openai/v1",
+      },
+      {
+        key: "GROQ_MODEL",
+        isSecret: false,
+        label: "Primary model",
+        defaultValue: "openai/gpt-oss-120b",
+      },
+      {
+        key: "GROQ_FAST_MODEL",
+        isSecret: false,
+        label: "Fast model",
+        defaultValue: "openai/gpt-oss-20b",
+      },
+      {
+        key: "AI_ENABLE_VOICE",
+        isSecret: false,
+        label: "Enable voice transcription",
+        type: "boolean",
+        defaultValue: "false",
+      },
+    ],
   },
   {
     id: "webhooks",

@@ -77,7 +77,8 @@ describe("PlatformTeamService", () => {
       platformRole: "sales",
       mustChangePassword: true,
     });
-    expect(res.temporaryPassword).toHaveLength(14);
+    expect(res.emailSent).toBe(true);
+    expect(res.temporaryPassword).toBeUndefined();
     expect(mail.sendPlatformStaffInvite).toHaveBeenCalledOnce();
     expect(iam.createEmployee).toHaveBeenCalledWith("u_new", expect.objectContaining({ title: null }));
     expect(audit.log).toHaveBeenCalledWith(
@@ -166,8 +167,21 @@ describe("PlatformTeamService", () => {
     expect(prisma.platformEmployee.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ employmentStatus: "active", exitedAt: null }) }),
     );
-    expect(res.temporaryPassword).toHaveLength(14);
+    expect(res.emailSent).toBe(true);
+    expect(res.temporaryPassword).toBeUndefined();
     expect(mail.sendPlatformStaffInvite).toHaveBeenCalledOnce();
+  });
+
+  it("returns the temporary password only when the invite email fails", async () => {
+    const { service, mail } = setup();
+    mail.sendPlatformStaffInvite.mockResolvedValueOnce(false);
+    const res = await service.invite(actor, {
+      email: "fail@rkyves.com",
+      name: "Fail Mail",
+      platformRole: "sales",
+    });
+    expect(res.emailSent).toBe(false);
+    expect(res.temporaryPassword).toHaveLength(14);
   });
 
   it("edits name and email, rejecting an email someone else uses", async () => {

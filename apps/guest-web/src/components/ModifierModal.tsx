@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { preferredVariantId } from '@cullinos/ui';
 import { formatPrice, type MenuItem } from '@/lib/api';
 
 export interface ModifierSelection {
@@ -29,7 +30,7 @@ export function ModifierModal({ item, onClose, onAdd }: ModifierModalProps) {
   useEffect(() => {
     if (item) {
       setQuantity(1);
-      setVariantId(item.variants?.[0]?.id);
+      setVariantId(preferredVariantId(item.variants));
       setModifiers([]);
       setNotes('');
     }

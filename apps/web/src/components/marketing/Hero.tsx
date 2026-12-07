@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
+import { TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { getRegisterUrl } from '@/lib/urls';
 import { easeOut } from '@/components/marketing/motion/motionVariants';
 
@@ -17,7 +18,7 @@ export function Hero({
   eyebrow,
   title,
   subtitle,
-  primaryCta = { label: 'Start 30-day free trial', href: getRegisterUrl() },
+  primaryCta = { label: TRIAL_CTA_LABEL, href: getRegisterUrl() },
   secondaryCta = { label: 'Book a demo', href: '/contact' },
 }: HeroProps) {
   const prefersReducedMotion = useReducedMotion();

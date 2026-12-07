@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { canAccessPortalMode } from '@cullinos/shared';
+import { canAccessPortalMode, PERMISSIONS } from '@cullinos/shared';
 import { ThemeToggle } from '@cullinos/ui';
 import { resolvePublicImageSrc } from '@/components/ImageUploadField';
 import { useAuthStore } from '@/stores/auth';
 import { PortalModeSwitch } from './PortalModeSwitch';
-
-const SUPPORT_PORTAL_URL = (
-  import.meta.env.VITE_SUPPORT_URL?.trim() ||
-  (import.meta.env.PROD ? 'https://support.cullinos.com' : 'http://localhost:5185')
-).replace(/\/$/, '');
 
 export function UserAvatar({
   name,
@@ -64,6 +59,8 @@ export function UserMenu({ showModeSwitch = false }: { showModeSwitch?: boolean 
   const user = useAuthStore((s) => s.user);
   const impersonation = useAuthStore((s) => s.impersonation);
   const permissions = useAuthStore((s) => s.permissions);
+  const canSupport =
+    permissions.includes(PERMISSIONS.ORG_READ) || permissions.includes(PERMISSIONS.SETTINGS_READ);
   const logout = useAuthStore((s) => s.logout);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -145,17 +142,10 @@ export function UserMenu({ showModeSwitch = false }: { showModeSwitch?: boolean 
                 Change password
               </Link>
             ) : null}
-            {!impersonation ? (
-              <a
-                role="menuitem"
-                href={SUPPORT_PORTAL_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={itemClass}
-                onClick={() => setOpen(false)}
-              >
+            {!impersonation && canSupport ? (
+              <Link role="menuitem" to="/support" className={itemClass} onClick={() => setOpen(false)}>
                 Help &amp; support
-              </a>
+              </Link>
             ) : null}
             <button
               type="button"

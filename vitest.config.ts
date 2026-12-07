@@ -21,6 +21,7 @@ export default defineConfig({
       'packages/shared/src/**/*.test.ts',
       'packages/menu-catalog/src/**/*.test.ts',
       'apps/admin/src/lib/**/*.test.ts',
+      'apps/super-admin/src/lib/**/*.test.ts',
     ],
   },
 });

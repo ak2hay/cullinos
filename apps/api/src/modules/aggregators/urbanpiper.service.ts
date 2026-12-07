@@ -237,7 +237,7 @@ export class UrbanPiperService implements OnModuleInit, OnModuleDestroy {
     const { row, config } = await this.load(orgId);
     const current: UrbanPiperOutletConfig = config.outlets[outletId] ?? {
       connected: false,
-      platforms: { swiggy: true, zomato: true },
+      platforms: { swiggy: false, zomato: false },
       disabledItemIds: [],
       storeOnline: true,
       itemSkuMap: {},

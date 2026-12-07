@@ -387,7 +387,10 @@ export class TableSessionsService {
     const outlet = table.section.floor.outlet;
     const org = outlet.organization;
     if (outlet.status !== "active" || org.status === "suspended" || org.status === "cancelled") {
-      throw new BadRequestException("This restaurant is not accepting QR orders right now");
+      throw new BadRequestException({
+        code: "organization_suspended",
+        message: "This restaurant is not accepting QR orders right now",
+      });
     }
     if (!outletUsesTablesFor(org.businessType, outlet.settings?.settings)) {
       throw new BadRequestException(TABLES_OFF_MESSAGE);

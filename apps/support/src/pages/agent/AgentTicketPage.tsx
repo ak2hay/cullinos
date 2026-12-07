@@ -439,7 +439,12 @@ export function AgentTicketPage() {
               </ul>
             )}
           </Panel>
-          <GrantRequestDialog ticketId={t.id} open={grantOpen} onClose={() => setGrantOpen(false)} onDone={refresh} />
+          <GrantRequestDialog
+            organization={t.organization ? { id: t.organization.id, name: t.organization.name } : null}
+            open={grantOpen}
+            onClose={() => setGrantOpen(false)}
+            onDone={refresh}
+          />
           <Panel title="Audit">
             <p className="text-sm text-text-secondary">
               {t.activityCount} staff actions logged against this ticket.{' '}

@@ -68,6 +68,7 @@ export interface MenuVariant {
   name: string;
   /** Paise */
   price: number;
+  stockMultiplier?: number | string | null;
 }
 
 export interface MenuItem {

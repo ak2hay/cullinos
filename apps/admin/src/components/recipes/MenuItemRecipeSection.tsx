@@ -69,8 +69,8 @@ export function MenuItemRecipeSection({
         <div>
           <p className="text-sm font-medium">{recipe ? 'Recipe' : 'Add recipe'}</p>
           <p className="text-xs text-text-muted">
-            These inventory items and quantities are deducted from stock when this item is sold.
-            Variant “Stock ×” scales these quantities.
+            Quantities are for the whole yield. One sale deducts quantity ÷ yield.
+            Variant “Stock ×” scales that amount.
           </p>
         </div>
         {recipe ? (

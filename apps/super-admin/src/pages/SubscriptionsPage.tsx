@@ -18,6 +18,7 @@ import {
   StatusPill,
 } from '@/components/ui';
 import { superAdminApi, type Tenant } from '@/lib/api';
+import { PLAN_CHANGE_BILLING_EFFECT } from '@/lib/approval-effect';
 import { formatDate, formatInr } from '@/lib/format';
 import { openRazorpaySubscriptionCheckout } from '@/lib/razorpay-subscription-checkout';
 import { ActivateComplimentaryDialog } from '@/pages/tenants/ActivateComplimentaryDialog';
@@ -220,7 +221,7 @@ export function SubscriptionsPage() {
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
         title={selected ? `Manage ${selected.name}` : 'Manage subscription'}
-        description="Plan and status changes may require approval."
+        description={`${PLAN_CHANGE_BILLING_EFFECT} This may require approval.`}
         submitLabel="Update subscription"
         loading={updateMutation.isPending}
         error={updateMutation.error}

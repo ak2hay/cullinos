@@ -1,3 +1,5 @@
+import { DEFAULT_TRIAL_DAYS } from '@cullinos/shared';
+
 /** Only confirmed features. Never claim automatic stock deduction, split bills, stats, clients or delivery apps here. */
 export interface FeaturePage {
   slug: string;
@@ -49,7 +51,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
         paragraphs: [
           'Cullinos POS suits single-outlet restaurants, cafés, quick-service counters and growing groups across India. If you run more than one outlet, each outlet keeps its own devices, menu prices and settings, managed from one admin account.',
           'Cash is always available at the counter. For UPI and cards, you connect your own payment gateway account in settings, and online tender stays off until a gateway is configured for that outlet. The admin portal is available in English, Hindi and eight other Indian languages, so owners and managers can work in the language they prefer.',
-          'Getting started is simple: add your menu, tables, staff and tax groups in the admin dashboard, open the POS in a browser and take your first bill. Plans start with a 30-day free trial, and our team can help you set up your first outlet if you would rather not do it alone.',
+          `Getting started is simple: add your menu, tables, staff and tax groups in the admin dashboard, open the POS in a browser and take your first bill. Plans start with a ${DEFAULT_TRIAL_DAYS}-day free trial, and our team can help you set up your first outlet if you would rather not do it alone.`,
         ],
       },
     ],

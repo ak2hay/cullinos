@@ -8,7 +8,7 @@ export default defineConfig(({ command }) => {
     throw new Error("VITE_API_URL must be set for production builds");
   }
   return {
-    build: { sourcemap: false },
+    build: { sourcemap: false, modulePreload: { polyfill: false } },
     base: process.env.VITE_DESKTOP === "true" ? "./" : "/",
     plugins: [tailwindcss(), react()],
     resolve: {

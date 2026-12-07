@@ -21,6 +21,7 @@ import {
   formatApprovalRef,
   parseConditions,
   payloadHash,
+  reportingApproverIds,
   selfApprovalBlocked,
   statusAfterDecisions,
   type PolicyCondition,
@@ -85,6 +86,9 @@ export class PlatformApprovalsService {
 
   async seedDefaults() {
     for (const p of DEFAULT_APPROVAL_POLICIES) {
+      // Older databases may have these two saved inactive. Seed does not otherwise overwrite owner settings.
+      const forceActive =
+        p.actionKey === "team.invite" || p.actionKey === "outlets.delete" || p.actionKey === "tenants.onboard";
       await this.prisma.platformApprovalPolicy.upsert({
         where: { actionKey: p.actionKey },
         create: {
@@ -97,8 +101,9 @@ export class PlatformApprovalsService {
           isActive: p.isActive,
           conditions: (p.conditions ?? undefined) as Prisma.InputJsonValue | undefined,
         },
-        update: {},
+        update: forceActive ? { isActive: true } : {},
       });
+      if (forceActive) this.policyCache.delete(p.actionKey);
     }
   }
 
@@ -186,6 +191,13 @@ export class PlatformApprovalsService {
         message: "This action needs approval. Add a justification (min 8 characters).",
       });
     }
+    const approvers = await this.eligibleApprovers({ requestedById: input.requestedBy.sub });
+    if (!approvers.length) {
+      throw new BadRequestException({
+        code: "APPROVAL_NO_APPROVER",
+        message: "No one can approve this request. Set a reporting manager, or ask another owner.",
+      });
+    }
     const replay = input.replay;
     let bodyEnc: string | null = null;
     if (replay && input.sensitiveBody && replay.body !== undefined) {
@@ -219,16 +231,13 @@ export class PlatformApprovalsService {
         ticketId: input.ticketId ?? null,
         targetOrgId: input.targetOrgId ?? null,
         requestedById: input.requestedBy.sub,
-        requiredApprovals: input.policy.requiredApprovals,
+        requiredApprovals: 1,
         approverRoleKeys: input.policy.approverRoleKeys,
         approverTeamIds: input.policy.approverTeamIds,
         blockSelfApproval: input.policy.blockSelfApproval,
         expiresAt: new Date(Date.now() + input.policy.expiryHours * 3600_000),
       },
     });
-    const approvers = (await this.eligibleApprovers(created)).filter(
-      (id) => !(created.blockSelfApproval && id === created.requestedById),
-    );
     await this.notifications.notify(approvers, {
       kind: "approval.requested",
       title: `${formatApprovalRef(created.seq)} needs your approval: ${created.title}`,
@@ -361,24 +370,53 @@ export class PlatformApprovalsService {
     return { ...(await this.emailActionPreview(token)), recorded: decision };
   }
 
-  async eligibleApprovers(req: Pick<PlatformApprovalRequest, "approverRoleKeys" | "approverTeamIds">) {
-    const roleKeys = req.approverRoleKeys.length || req.approverTeamIds.length ? req.approverRoleKeys : ["owner"];
-    const [byRole, byTeam, owners] = await Promise.all([
-      this.access.userIdsWithRoles(roleKeys),
-      req.approverTeamIds.length
-        ? this.prisma.platformEmployee.findMany({
-            where: { teamId: { in: req.approverTeamIds }, user: { status: "active", isSuperAdmin: true } },
-            select: { userId: true },
-          })
-        : Promise.resolve([]),
-      // Owners can always act as approvers of last resort.
+  async eligibleApprovers(req: Pick<PlatformApprovalRequest, "requestedById">) {
+    const [managerUserId, ownerIds] = await Promise.all([
+      this.managerUserId(req.requestedById),
       this.access.userIdsWithRoles(["owner"]),
     ]);
-    return [...new Set([...byRole, ...byTeam.map((e) => e.userId), ...owners])];
+    return reportingApproverIds({ managerUserId, ownerIds, requesterId: req.requestedById });
+  }
+
+  /** Active platform manager of the requester, or null. */
+  private async managerUserId(requesterId: string): Promise<string | null> {
+    return (await this.managerUserIdsByRequester([requesterId])).get(requesterId) ?? null;
+  }
+
+  private async managerUserIdsByRequester(requesterIds: string[]): Promise<Map<string, string | null>> {
+    const unique = [...new Set(requesterIds.filter(Boolean))];
+    const map = new Map<string, string | null>(unique.map((id) => [id, null]));
+    if (!unique.length) return map;
+    const rows = await this.prisma.platformEmployee.findMany({
+      where: { userId: { in: unique } },
+      select: {
+        userId: true,
+        manager: {
+          select: {
+            userId: true,
+            employmentStatus: true,
+            user: { select: { status: true, isSuperAdmin: true, deletedAt: true } },
+          },
+        },
+      },
+    });
+    for (const row of rows) {
+      const manager = row.manager;
+      if (!manager || manager.employmentStatus !== "active") continue;
+      const user = manager.user;
+      if (user.status !== "active" || !user.isSuperAdmin || user.deletedAt) continue;
+      map.set(row.userId, manager.userId);
+    }
+    return map;
   }
 
   private async isOwner(userId: string): Promise<boolean> {
     return (await this.access.userIdsWithRoles(["owner"])).includes(userId);
+  }
+
+  /** Platform owners execute gated actions immediately — no approval park. */
+  async actorBypassesApproval(userId: string): Promise<boolean> {
+    return this.isOwner(userId);
   }
 
   async expireStale() {
@@ -421,10 +459,21 @@ export class PlatformApprovalsService {
       include: { decisions: true },
     });
 
+    const [ownerIds, managers] = await Promise.all([
+      this.access.userIdsWithRoles(["owner"]),
+      this.managerUserIdsByRequester(rows.map((r) => r.requestedById)),
+    ]);
+    const approverIdsFor = (r: Pick<PlatformApprovalRequest, "requestedById">) =>
+      reportingApproverIds({
+        managerUserId: managers.get(r.requestedById) ?? null,
+        ownerIds,
+        requesterId: r.requestedById,
+      });
+
     let page = rows;
     if (filter.box === "pending_for_me") {
       const eligible: typeof rows = [];
-      const actorIsOwner = await this.isOwner(actor.sub);
+      const actorIsOwner = ownerIds.includes(actor.sub);
       for (const r of rows) {
         if (
           selfApprovalBlocked({
@@ -436,17 +485,23 @@ export class PlatformApprovalsService {
         ) {
           continue;
         }
-        const ids = new Set(await this.eligibleApprovers(r));
-        if (ids.has(actor.sub)) eligible.push(r);
+        if (new Set(approverIdsFor(r)).has(actor.sub)) eligible.push(r);
         if (eligible.length > limit) break;
       }
       page = eligible;
     }
     const hasMore = page.length > limit;
     page = page.slice(0, limit);
-    const names = await this.userNames(page.flatMap((r) => [r.requestedById, ...r.decisions.map((d) => d.approverId)]));
+    const pageApproverIds = page.flatMap((r) => approverIdsFor(r));
+    const names = await this.userNames([
+      ...page.flatMap((r) => [r.requestedById, ...r.decisions.map((d) => d.approverId)]),
+      ...pageApproverIds,
+    ]);
     return {
-      data: page.map((r) => this.toDto(r, names)),
+      data: page.map((r) => ({
+        ...this.toDto(r, names),
+        approvers: approverIdsFor(r).map((uid) => ({ id: uid, ...names.get(uid) })),
+      })),
       nextCursor: hasMore ? String(page[page.length - 1].seq) : null,
     };
   }

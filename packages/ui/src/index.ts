@@ -30,6 +30,7 @@ export { ThemeToggle, type ThemeToggleProps } from './components/ThemeToggle';
 export { Skeleton } from './components/Skeleton';
 
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './components/Button';
+export { OrganizationSuspendedScreen } from './components/OrganizationSuspendedScreen';
 export { Field, controlClassName, fieldId, type FieldProps } from './components/Field';
 export { Input, type InputProps } from './components/Input';
 export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';
@@ -39,6 +40,7 @@ export {
   DEFAULT_DIAL_CODE,
   parsePhoneValue,
   composePhone,
+  phoneFieldError,
   isoToFlag,
   type PhoneFieldProps,
   type DialCodeOption,
@@ -79,6 +81,7 @@ export { Drawer, type DrawerProps } from './components/Drawer';
 export {
   ItemOptionsDialog,
   itemNeedsOptions,
+  preferredVariantId,
   type ItemOptionsDialogProps,
   type ItemOptionsItem,
   type ItemOptionsSelection,

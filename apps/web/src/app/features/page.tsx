@@ -5,7 +5,7 @@ import { CTABanner } from '@/components/marketing/CTABanner';
 import { BreadcrumbJsonLd } from '@/components/marketing/JsonLd';
 import { FeatureGlanceNav } from '@/components/marketing/FeatureGlanceNav';
 import { FeatureSections } from '@/components/marketing/FeatureGrid';
-import { FEATURE_SECTIONS } from '@cullinos/shared';
+import { FEATURE_SECTIONS, TRIAL_CTA_LABEL } from '@cullinos/shared';
 import { FEATURE_PAGES } from '@/lib/feature-pages';
 import { createMetadata } from '@/lib/metadata';
 
@@ -24,7 +24,7 @@ export default function FeaturesPage() {
         eyebrow="Features"
         title="Every tool to run your restaurant"
         subtitle="Cullinos includes POS, kitchen display, waiter app, online ordering, inventory, CRM, and enterprise management — all connected on one platform."
-        primaryCta={{ label: 'Start 30-day free trial', href: 'https://admin.cullinos.com/register' }}
+        primaryCta={{ label: TRIAL_CTA_LABEL, href: 'https://admin.cullinos.com/register' }}
         secondaryCta={{ label: 'View pricing', href: '/pricing' }}
       />
       <Section title="Explore in depth">

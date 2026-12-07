@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
+import { clearOrganizationSuspended, organizationSuspendedNoted } from '@cullinos/shared';
+import { Button, Input, OrganizationSuspendedScreen, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
 import { AuthLayout } from '@/components/auth/AuthLayout';
-import { authApi } from '@/lib/api';
+import { ApiRequestError, authApi } from '@/lib/api';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { useAuthStore, POS_REMEMBER_KEY } from '@/stores/auth';
 
@@ -17,6 +18,7 @@ export function LoginPage() {
     () => localStorage.getItem(POS_REMEMBER_KEY) === 'true',
   );
   const [captchaToken, setCaptchaToken] = useState('');
+  const [suspended, setSuspended] = useState(organizationSuspendedNoted);
   const turnstileOn = isTurnstileEnabled(TURNSTILE_SITE_KEY);
   const onCaptchaToken = useCallback((token: string) => setCaptchaToken(token), []);
   const onCaptchaExpire = useCallback(() => setCaptchaToken(''), []);
@@ -40,11 +42,26 @@ export function LoginPage() {
       setAuth(response);
       navigate('/');
     } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'organization_suspended') {
+        setSuspended(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Login failed');
       setCaptchaToken('');
     } finally {
       setLoading(false);
     }
+  }
+
+  if (suspended) {
+    return (
+      <OrganizationSuspendedScreen
+        onBack={() => {
+          clearOrganizationSuspended();
+          setSuspended(false);
+        }}
+      />
+    );
   }
 
   return (

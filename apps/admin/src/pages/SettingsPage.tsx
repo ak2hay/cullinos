@@ -84,9 +84,10 @@ export function SettingsPage() {
   // Instant-save controls (meta.autosave) must not clear edits pending in another section.
   const mutating = useIsMutating({ predicate: (m) => !m.options.meta?.autosave });
   const wasMutating = useRef(false);
+  const pendingDirtyClear = useRef(false);
   useEffect(() => {
     // shortcut: any finished save clears the flag, even if another section still has edits; track per section if QA flags it.
-    if (wasMutating.current && mutating === 0) setDirty(false);
+    if (wasMutating.current && mutating === 0) pendingDirtyClear.current = true;
     wasMutating.current = mutating > 0;
   }, [mutating]);
   useEffect(() => {
@@ -150,6 +151,11 @@ export function SettingsPage() {
   const outletsQuery = useQuery({ queryKey: ['outlets'], queryFn: outletsApi.list });
   const orgQuery = useQuery({ queryKey: ['organizations', 'current'], queryFn: organizationsApi.current });
   const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: settingsApi.get });
+  useEffect(() => {
+    if (!pendingDirtyClear.current || settingsQuery.isFetching) return;
+    pendingDirtyClear.current = false;
+    setDirty(false);
+  }, [settingsQuery.isFetching, mutating]);
 
   const createOutletMutation = useMutation({
     mutationFn: () => outletsApi.create({
@@ -227,6 +233,7 @@ export function SettingsPage() {
   }, [orgQuery.data]);
 
   useEffect(() => {
+    if (dirty) return;
     const settings = settingsQuery.data?.settings;
     if (!settings) return;
     const raw = settings.enabledOrderTypes;
@@ -252,7 +259,7 @@ export function SettingsPage() {
       setWhatsappReceiptsEnabled(settings.whatsappReceiptsEnabled);
     }
     setServesAlcoholEnabled(settings.servesAlcohol === true);
-  }, [settingsQuery.data]);
+  }, [settingsQuery.data, dirty]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -318,6 +325,7 @@ export function SettingsPage() {
   );
 
   return (
+    <div data-ai-guide="profile-settings">
     <PageShell
       className="mx-auto max-w-3xl"
       title={t('settings.title')}
@@ -791,5 +799,6 @@ export function SettingsPage() {
       </TabPanel>
       </div>
     </PageShell>
+    </div>
   );
 }

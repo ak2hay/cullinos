@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { Plan, Subscription, SubscriptionStatus } from "@prisma/client";
-import { isContactSalesPlanSlug } from "@cullinos/shared";
+import { isContactSalesPlanSlug, PUBLIC_PLAN_CATALOG } from "@cullinos/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RazorpayClient } from "../payments/razorpay.client";
 
@@ -221,7 +221,8 @@ export class SaasBillingService {
         maxUsers: true,
       },
     });
-    return plans.map((p) => ({
+    const catalog = new Set(Object.keys(PUBLIC_PLAN_CATALOG));
+    return plans.filter((p) => catalog.has(p.slug)).map((p) => ({
       ...p,
       priceMonthly: Number(p.priceMonthly),
       priceYearly: Number(p.priceYearly),
@@ -326,6 +327,12 @@ export class SaasBillingService {
       status: existing.status,
       org,
     });
+  }
+
+  async updateGatewayPlan(razorpaySubId: string, plan: Plan) {
+    if (!this.razorpay.isConfigured()) return;
+    const gatewayPlanId = await this.ensureRazorpayPlan(plan);
+    await this.razorpay.updateSubscription(razorpaySubId, gatewayPlanId);
   }
 
   async cancelGatewaySubscription(subscription: Pick<Subscription, "razorpaySubId">) {
