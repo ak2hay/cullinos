@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '../utils';
 
@@ -26,4 +27,10 @@ export const controlClassName =
 
 export function fieldId(label: string, id?: string): string {
   return id ?? label.toLowerCase().replace(/\s+/g, '-');
+}
+
+/** Unique per instance: two fields with the same label (e.g. "Open" per weekday) must not share an id. */
+export function useFieldId(label: string, id?: string): string {
+  const auto = useId();
+  return id ?? `${fieldId(label)}-${auto.replace(/:/g, '')}`;
 }

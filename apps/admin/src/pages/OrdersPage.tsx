@@ -368,6 +368,25 @@ export function OrdersPage() {
 
                 <BillBreakdown order={detail} />
 
+                <div className="border-t border-line-subtle pt-3 text-sm">
+                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-text-muted">Payment</p>
+                  {(detail.payments ?? []).length === 0 ? (
+                    <p className="text-text-secondary">Not paid yet</p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {detail.payments!.map((pay, i) => (
+                        <li key={i} className="flex justify-between gap-2 text-text-secondary">
+                          <span>
+                            {pay.method}
+                            {pay.status !== 'completed' ? ` · ${pay.status}` : ''} · {formatDate(pay.at)}
+                          </span>
+                          <span className="font-mono">{formatMoneyExact(Math.round(pay.amount * 100))}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
                 {statusError ? <p className="text-sm text-status-error">{statusError}</p> : null}
 
                 <div>

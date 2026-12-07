@@ -229,6 +229,7 @@ export function TeamPage() {
                     </td>
                     <td className="px-4 py-3">
                       <select
+                        aria-label={`Role for ${member.name}`}
                         value={member.platformRole}
                         disabled={isMe || roleMutation.isPending}
                         onChange={(e) => handleRoleChange(member, e.target.value as PlatformRole)}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PhoneField } from '@cullinos/ui';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatMoneyExact } from '@/lib/format';
 import { useCartStore } from './cartStore';
 import { CartLineNote } from './CartLineNote';
 
@@ -490,11 +490,11 @@ export function CartSidebar({
           <>
             <div className="flex items-center justify-between text-sm text-text-muted">
               <span>{t('pos.subtotal')}</span>
-              <span className="font-mono">{formatMoney(subtotal)}</span>
+              <span className="font-mono">{formatMoneyExact(subtotal)}</span>
             </div>
             <div className="flex items-center justify-between text-sm text-text-muted">
               <span>{t('pos.gst')}</span>
-              <span className="font-mono">{formatMoney(bill.addedTaxPaise)}</span>
+              <span className="font-mono">{formatMoneyExact(bill.addedTaxPaise)}</span>
             </div>
           </>
         ) : null}
@@ -505,7 +505,7 @@ export function CartSidebar({
           <span className="font-mono font-semibold text-brand-primary">
             {unpaidBalance
               ? `₹${unpaidBalance.remaining.toFixed(2)}`
-              : formatMoney(duePaise)}
+              : formatMoneyExact(duePaise)}
           </span>
         </div>
 
@@ -526,7 +526,7 @@ export function CartSidebar({
 
         {!unpaidBalance && bill && bill.includedTaxPaise > 0 ? (
           <p className="-mt-2 text-right text-xs text-text-muted">
-            {t('pos.gstIncluded', { amount: formatMoney(bill.includedTaxPaise) })}
+            {t('pos.gstIncluded', { amount: formatMoneyExact(bill.includedTaxPaise) })}
           </p>
         ) : null}
 
@@ -551,7 +551,7 @@ export function CartSidebar({
                 aria-live="polite"
               >
                 <span>{givenPaise >= owedPaise ? t('pos.change') : t('pos.cashShort')}</span>
-                <span className="font-mono">{formatMoney(Math.abs(givenPaise - owedPaise))}</span>
+                <span className="font-mono">{formatMoneyExact(Math.abs(givenPaise - owedPaise))}</span>
               </div>
             ) : null}
           </div>

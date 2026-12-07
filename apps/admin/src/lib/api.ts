@@ -445,6 +445,8 @@ export interface OrderTaxLine {
 export interface Order {
   id: string;
   orderNumber: string;
+  /** Only on GET /orders/:id. Amount in rupees. */
+  payments?: Array<{ method: string; amount: number; status: string; at: string }>;
   pickupCode?: string | null;
   status: OrderStatus;
   source?: string;

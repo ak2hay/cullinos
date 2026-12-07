@@ -1,6 +1,6 @@
 import { useState, type InputHTMLAttributes } from 'react';
 import { cn } from '../utils';
-import { Field, controlClassName, fieldId } from './Field';
+import { Field, controlClassName, useFieldId } from './Field';
 
 export interface PasswordInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -16,7 +16,7 @@ export function PasswordInput({
   ...props
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
-  const inputId = fieldId(label, id);
+  const inputId = useFieldId(label, id);
 
   return (
     <Field label={label} htmlFor={inputId} error={error}>

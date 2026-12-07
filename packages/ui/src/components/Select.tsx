@@ -1,6 +1,6 @@
 import type { SelectHTMLAttributes } from 'react';
 import { cn } from '../utils';
-import { Field, controlClassName, fieldId } from './Field';
+import { Field, controlClassName, useFieldId } from './Field';
 
 export interface SelectOption {
   value: string;
@@ -22,7 +22,7 @@ export function Select({
   children,
   ...props
 }: SelectProps) {
-  const selectId = fieldId(label, id);
+  const selectId = useFieldId(label, id);
   return (
     <Field label={label} htmlFor={selectId} error={error}>
       <select

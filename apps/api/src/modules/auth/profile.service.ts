@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
-  normalizePhoneE164,
   normalizeStaffPhone,
   staffPhoneLookupVariants,
 } from "../../common/phone.util";
@@ -74,7 +73,7 @@ export class ProfileService {
         if (taken) {
           throw new BadRequestException("This mobile number is already used by another account.");
         }
-        data.phone = normalizePhoneE164(raw);
+        data.phone = normalizeStaffPhone(raw);
       }
     }
 

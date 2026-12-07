@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { cn } from '../utils';
-import { Field, fieldId } from './Field';
+import { Field, useFieldId } from './Field';
 
 export type DialCodeOption = {
   /** Digits only, e.g. "91" */
@@ -96,7 +96,7 @@ export function PhoneField({
   className,
   defaultDialCode = DEFAULT_DIAL_CODE,
 }: PhoneFieldProps) {
-  const inputId = fieldId(label, id);
+  const inputId = useFieldId(label, id);
   const { dial, national } = useMemo(
     () => parsePhoneValue(value, defaultDialCode),
     [value, defaultDialCode],

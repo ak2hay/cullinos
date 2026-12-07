@@ -1,6 +1,6 @@
 import type { TextareaHTMLAttributes } from 'react';
 import { cn } from '../utils';
-import { Field, fieldId } from './Field';
+import { Field, useFieldId } from './Field';
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string;
@@ -8,7 +8,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
 }
 
 export function Textarea({ label, error, id, className = '', ...props }: TextareaProps) {
-  const textareaId = fieldId(label, id);
+  const textareaId = useFieldId(label, id);
   return (
     <Field label={label} htmlFor={textareaId} error={error}>
       <textarea

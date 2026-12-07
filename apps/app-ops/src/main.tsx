@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { useAuthStore } from './stores/auth';
 import './index.css';
+import { installChunkReload } from '@cullinos/shared';
+
+installChunkReload();
 
 const queryClient = new QueryClient({
   defaultOptions: {

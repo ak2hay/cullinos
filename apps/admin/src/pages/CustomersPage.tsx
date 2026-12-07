@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatPhone } from '@cullinos/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Input, PageHeader, PhoneField, Select, useToast } from '@cullinos/ui';
@@ -272,7 +273,7 @@ export function CustomersPage() {
                       <td className="px-4 py-3">
                         <p className="font-medium">{customer.name}</p>
                         <p className="text-xs text-text-muted">
-                          {customer.phone ?? customer.email ?? t('customers.noPhone')}
+                          {formatPhone(customer.phone) || customer.email || t('customers.noPhone')}
                         </p>
                       </td>
                       <td className="px-4 py-3 text-right font-mono">{customer.visits ?? 0}</td>
@@ -330,7 +331,7 @@ export function CustomersPage() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">{selected.name}</h2>
-                  <p className="text-sm text-text-secondary">{selected.phone ?? t('customers.noPhone')}</p>
+                  <p className="text-sm text-text-secondary">{formatPhone(selected.phone) || t('customers.noPhone')}</p>
                   <p className="text-sm text-text-secondary">{selected.email ?? t('customers.noEmail')}</p>
                 </div>
                 <button

@@ -9,6 +9,9 @@ import { useHeldOrdersStore } from './features/pos/heldOrdersStore';
 import { useAuthStore } from './stores/auth';
 import './i18n';
 import './index.css';
+import { installChunkReload } from '@cullinos/shared';
+
+installChunkReload();
 
 const queryClient = new QueryClient({
   defaultOptions: {

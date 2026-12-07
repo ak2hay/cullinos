@@ -376,7 +376,21 @@ export class OrdersService {
       include: ORDER_CLIENT_INCLUDE,
     });
     if (!order) throw new NotFoundException("Order not found");
-    return mapOrderToClient(order);
+    const payments = await this.prisma.payment.findMany({
+      where: { orderId, organizationId: orgId },
+      select: { amount: true, status: true, processedAt: true, createdAt: true, paymentMethod: { select: { name: true, code: true } } },
+      orderBy: { createdAt: "asc" },
+      take: 50,
+    });
+    return {
+      ...mapOrderToClient(order),
+      payments: payments.map((p) => ({
+        method: p.paymentMethod?.name ?? p.paymentMethod?.code ?? "Unknown",
+        amount: Number(p.amount),
+        status: p.status,
+        at: (p.processedAt ?? p.createdAt).toISOString(),
+      })),
+    };
   }
 
   async create(

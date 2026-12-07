@@ -6,6 +6,9 @@ import { useAuthStore } from './stores/auth';
 import { useCartStore } from './stores/cart';
 import { useHeldOrdersStore } from './stores/heldOrders';
 import './index.css';
+import { installChunkReload } from '@cullinos/shared';
+
+installChunkReload();
 
 const queryClient = new QueryClient({
   defaultOptions: {

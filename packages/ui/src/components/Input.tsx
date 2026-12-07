@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes } from 'react';
 import { cn } from '../utils';
-import { Field, controlClassName, fieldId } from './Field';
+import { Field, controlClassName, useFieldId } from './Field';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -8,7 +8,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function Input({ label, error, id, className = '', ...props }: InputProps) {
-  const inputId = fieldId(label, id);
+  const inputId = useFieldId(label, id);
   return (
     <Field label={label} htmlFor={inputId} error={error}>
       <input

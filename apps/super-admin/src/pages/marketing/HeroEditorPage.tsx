@@ -44,23 +44,27 @@ export function HeroEditorPage() {
           >
             <p className="text-sm font-medium text-text-muted">Slide {Number(slide.sortOrder) + 1}</p>
             <input
+              aria-label="Headline"
               name="headline"
               defaultValue={String(slide.headline)}
               className="w-full rounded-lg border border-line bg-bg-elevated px-3 py-2 text-sm"
             />
             <input
+              aria-label="Headline accent line"
               name="headlineAccent"
               defaultValue={String(slide.headlineAccent)}
               placeholder="Accent line"
               className="w-full rounded-lg border border-line bg-bg-elevated px-3 py-2 text-sm"
             />
             <textarea
+              aria-label="Subline"
               name="subline"
               defaultValue={String(slide.subline)}
               rows={2}
               className="w-full rounded-lg border border-line bg-bg-elevated px-3 py-2 text-sm"
             />
             <input
+              aria-label="Image slot key"
               name="imageKey"
               defaultValue={String(slide.imageKey ?? '')}
               placeholder="Image slot key (e.g. heroRestaurant)"

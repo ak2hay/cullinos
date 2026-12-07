@@ -394,6 +394,7 @@ export function MarketplaceListingPage() {
             <div>
               <input
                 ref={galleryInputRef}
+                aria-label="Upload restaurant photos"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"

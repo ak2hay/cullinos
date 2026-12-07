@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { hashPassword } from "@cullinos/auth";
 import { resolveTrialDays, trialEndDate } from "@cullinos/shared";
 import { ensureBarStations } from "../../common/kitchen-stations.util";
+import { normalizeStaffPhone } from "../../common/phone.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OrgRolesService } from "./org-roles.service";
 
@@ -101,7 +102,7 @@ export class TenantProvisioningService {
         email: input.adminEmail,
         passwordHash,
         name: input.adminName ?? "Owner",
-        phone: input.adminPhone?.trim() || null,
+        phone: input.adminPhone?.trim() ? normalizeStaffPhone(input.adminPhone) : null,
         isSuperAdmin: false,
         mustChangePassword: input.mustChangePassword !== false,
       },

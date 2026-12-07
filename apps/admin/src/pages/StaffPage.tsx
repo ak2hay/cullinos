@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, Card, Drawer, Input, PageShell, PasswordInput, PhoneField } from '@cullinos/ui';
-import { PERMISSIONS, hasAnyPermission } from '@cullinos/shared';
+import { PERMISSIONS, hasAnyPermission, formatPhone } from '@cullinos/shared';
 import { outletsApi, rolesApi, usersApi, type StaffUser } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
 
@@ -429,7 +429,7 @@ export function StaffPage() {
                 return (
                   <tr key={user.id} className="border-b border-line-subtle">
                     <td className="px-4 py-3 font-medium">{user.name}</td>
-                    <td className="px-4 py-3 text-text-secondary">{user.phone || '—'}</td>
+                    <td className="px-4 py-3 text-text-secondary">{formatPhone(user.phone) || '—'}</td>
                     <td className="px-4 py-3 text-text-secondary">{user.email}</td>
                     <td className="px-4 py-3 capitalize">
                       {user.roles.map((r) => r.name).join(', ') || '—'}

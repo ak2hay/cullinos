@@ -939,16 +939,17 @@ export function MenuPage() {
             <form id="menu-item-form" className="space-y-4" onSubmit={(e) => { e.preventDefault(); saveItem.mutate(); }}>
               {!editingItem ? (
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-text-secondary">Category</label>
-                  <select required value={itemForm.categoryId} onChange={(e) => setItemForm((f) => ({ ...f, categoryId: e.target.value }))} className="h-11 w-full rounded-lg border border-line bg-bg-card px-3 text-sm">
+                  <label htmlFor="menu-item-category" className="block text-sm font-medium text-text-secondary">Category</label>
+                  <select id="menu-item-category" required value={itemForm.categoryId} onChange={(e) => setItemForm((f) => ({ ...f, categoryId: e.target.value }))} className="h-11 w-full rounded-lg border border-line bg-bg-card px-3 text-sm">
                     <option value="">Select category</option>
                     {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
               ) : null}
               <div className="space-y-2">
-                <label className="block text-sm font-medium text-text-secondary">Product type</label>
+                <label htmlFor="menu-item-product-type" className="block text-sm font-medium text-text-secondary">Product type</label>
                 <select
+                  id="menu-item-product-type"
                   value={itemForm.productType}
                   onChange={(e) => changeProductType(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-bg-card px-3 text-sm"
@@ -1011,8 +1012,9 @@ export function MenuPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   {!itemForm.isTaxExempt ? (
                     <div className="space-y-2">
-                      <label className="block text-sm font-medium text-text-secondary">Tax group</label>
+                      <label htmlFor="menu-item-tax-group" className="block text-sm font-medium text-text-secondary">Tax group</label>
                       <select
+                        id="menu-item-tax-group"
                         value={itemForm.taxGroupId}
                         onChange={(e) => setItemForm((f) => ({ ...f, taxGroupId: e.target.value }))}
                         className="h-11 w-full rounded-lg border border-line bg-bg-card px-3 text-sm"

@@ -32,7 +32,7 @@ import {
   posApi,
   settingsApi,
 } from '@/lib/api';
-import { formatMoney, generateIdempotencyKey } from '@/lib/format';
+import { formatMoney, formatMoneyExact, generateIdempotencyKey } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
 import { getPosOrderTypes, isBusinessType } from '@cullinos/shared';
 import { CartSidebar, type PosCustomer, type PosOrderType } from './CartSidebar';
@@ -1153,7 +1153,7 @@ export function PortalPosPage() {
                 {cartItemCount === 1 ? 'item' : 'items'}
               </span>
               <span className="flex items-center gap-2 text-sm font-bold">
-                {unpaidOrder && cartItemCount === 0 ? 'Pending payment' : formatMoney(cartBill.totalPaise)}
+                {unpaidOrder && cartItemCount === 0 ? 'Pending payment' : formatMoneyExact(cartBill.totalPaise)}
                 <span aria-hidden="true">→</span>
                 <span>View cart</span>
               </span>

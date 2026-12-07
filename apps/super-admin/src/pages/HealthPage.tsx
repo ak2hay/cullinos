@@ -121,16 +121,16 @@ export function HealthPage() {
               sms?.flowConfigured
                 ? 'bg-status-success/15 text-status-success'
                 : sms?.widgetConfigured
-                  ? 'bg-status-warning/15 text-status-warning'
+                  ? 'bg-status-success/15 text-status-success'
                   : 'bg-status-warning/15 text-status-warning'
             }`}
           >
             {smsQuery.isLoading
               ? '…'
               : sms?.flowConfigured
-                ? 'Flow ready (Waiter)'
+                ? 'Widget + Flow ready'
                 : sms?.widgetConfigured
-                  ? 'Widget only (Guest)'
+                  ? 'OTP ready (Widget)'
                   : 'Not configured'}
           </span>
         </div>
@@ -143,13 +143,13 @@ export function HealthPage() {
         ) : (
           <dl className="mt-4 grid gap-3 sm:grid-cols-3 text-sm">
             <div>
-              <dt className="text-text-muted">Flow (Waiter SMS)</dt>
+              <dt className="text-text-muted">Flow (credential SMS)</dt>
               <dd className="mt-0.5 font-mono">
-                {sms?.flowConfigured ? 'configured' : 'missing template/key'}
+                {sms?.flowConfigured ? 'configured' : 'not set (credentials go by email only)'}
               </dd>
             </div>
             <div>
-              <dt className="text-text-muted">Widget (Guest)</dt>
+              <dt className="text-text-muted">Widget (guest + staff OTP)</dt>
               <dd className="mt-0.5 font-mono">
                 {sms?.widgetConfigured ? 'configured' : 'not set'}
               </dd>

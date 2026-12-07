@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatPhone } from '@cullinos/shared';
 import { useState } from 'react';
 import { Button, Input } from '@cullinos/ui';
 import { guestOpsApi, type GuestOpsUserSearchRow } from '@/lib/api';
@@ -157,7 +158,7 @@ export function GuestOpsUsersPage() {
                   >
                     <p className="font-medium">{u.name ?? 'Unnamed guest'}</p>
                     <p className="text-sm text-text-secondary">
-                      {u.phone ?? '—'} · {u.email ?? '—'}
+                      {formatPhone(u.phone) || '—'} · {u.email ?? '—'}
                     </p>
                     <p className="text-xs text-text-muted">
                       {u.counts.memberships} memberships · {u.counts.devices} devices ·{' '}

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatPhone } from '@cullinos/shared';
 import { Button, DataTable, ErrorBanner, PageHeader, useToast } from '@cullinos/ui';
 import { hospitalityApi } from '@/lib/api';
 
@@ -47,7 +48,7 @@ export function GuestsPage() {
             key: 'phone',
             header: 'Phone',
             cell: (guest) => (
-              <span className="text-text-secondary">{guest.phone ?? '—'}</span>
+              <span className="text-text-secondary">{formatPhone(guest.phone) || '—'}</span>
             ),
           },
           {

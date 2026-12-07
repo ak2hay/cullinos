@@ -72,6 +72,7 @@ export function ThemeEditorPage() {
                 className="h-10 w-12 cursor-pointer rounded border border-line"
               />
               <input
+                aria-label={`${key} hex value`}
                 name={key}
                 defaultValue={tokens[key] ?? ''}
                 className="flex-1 rounded-lg border border-line bg-bg-elevated px-3 py-2 font-mono text-sm"
