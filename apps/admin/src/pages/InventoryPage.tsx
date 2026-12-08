@@ -116,7 +116,7 @@ export function InventoryPage() {
   }
 
   // ─── queries ───────────────────────────────────────────────────
-  const { data: items = [], isLoading } = useQuery({
+  const { data: items = [], isLoading, isError: itemsFailed } = useQuery({
     queryKey: ['inventory', 'items', outletId],
     queryFn: () => inventoryApi.listItems(outletId),
     enabled: Boolean(outletId),
@@ -788,6 +788,12 @@ export function InventoryPage() {
                   Loading inventory…
                 </td>
               </tr>
+            ) : itemsFailed ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-status-error">
+                  Could not load inventory. Check your connection and refresh.
+                </td>
+              </tr>
             ) : (
               displayItems.map((item) => {
                 const isLow = lowStockIds.has(item.id);
@@ -835,7 +841,7 @@ export function InventoryPage() {
                 );
               })
             )}
-            {!isLoading && displayItems.length === 0 ? (
+            {!isLoading && !itemsFailed && displayItems.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-text-muted">
                   {filterLowStock
@@ -910,6 +916,12 @@ function OutletStockComparison({
               <tr>
                 <td colSpan={outlets.length + 3} className="px-4 py-8 text-center text-text-muted">
                   Loading…
+                </td>
+              </tr>
+            ) : matrixQuery.isError ? (
+              <tr>
+                <td colSpan={outlets.length + 3} className="px-4 py-8 text-center text-status-error">
+                  Could not load stock levels. Check your connection and refresh.
                 </td>
               </tr>
             ) : rows.length === 0 ? (

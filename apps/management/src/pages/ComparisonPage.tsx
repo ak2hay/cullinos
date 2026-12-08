@@ -82,7 +82,7 @@ export function ComparisonPage() {
 
       {error ? (
         <div className="rounded-xl border border-status-warning/30 bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
-          Outlet comparison API unavailable — showing placeholder when endpoints are not yet deployed.
+          Could not load outlet comparison. Check your connection and refresh.
         </div>
       ) : null}
 

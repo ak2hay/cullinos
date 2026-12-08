@@ -20,7 +20,7 @@ export function StockTransferPage() {
     queryFn: () => outletsApi.list(brandId ?? undefined),
   });
 
-  const { data: items = [] } = useQuery({
+  const { data: items = [], isError: itemsFailed } = useQuery({
     queryKey: ['inventory', 'items'],
     queryFn: inventoryApi.listItems,
     retry: false,
@@ -70,11 +70,15 @@ export function StockTransferPage() {
         </div>
       )}
 
-      {outlets.length >= 2 && items.length === 0 && (
-        <div className="rounded-xl border border-line bg-bg-card px-4 py-3 text-sm text-text-secondary">
-          No inventory items found. Add inventory items via <strong>Swagger</strong> (<code>/docs</code>) — <code>POST /api/v1/inventory/items</code> — then refresh this page.
+      {itemsFailed ? (
+        <div className="rounded-xl border border-status-error/30 bg-status-error/10 px-4 py-3 text-sm text-status-error">
+          Could not load inventory items. Check your connection and refresh.
         </div>
-      )}
+      ) : outlets.length >= 2 && items.length === 0 ? (
+        <div className="rounded-xl border border-line bg-bg-card px-4 py-3 text-sm text-text-secondary">
+          No inventory items found. Add items in <strong>Admin → Inventory</strong>, then refresh this page.
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line-subtle bg-bg-card p-6">
         <label className="block">

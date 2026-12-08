@@ -49,7 +49,7 @@ export function StaffPage() {
   const [editRole, setEditRole] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
 
-  const { data: staff = [], isLoading } = useQuery({
+  const { data: staff = [], isLoading, isError: staffFailed } = useQuery({
     queryKey: ['staff', 'users'],
     queryFn: usersApi.list,
   });
@@ -437,6 +437,12 @@ export function StaffPage() {
                   Loading staff…
                 </td>
               </tr>
+            ) : staffFailed ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-status-error">
+                  Could not load staff. Check your connection and refresh.
+                </td>
+              </tr>
             ) : (
               shownStaff.map((user) => {
                 const owner = isOwner(user);
@@ -501,7 +507,7 @@ export function StaffPage() {
                 );
               })
             )}
-            {!isLoading && shownStaff.length === 0 ? (
+            {!isLoading && !staffFailed && shownStaff.length === 0 ? (
               <tr>
                 <td colSpan={8} className="px-4 py-8 text-center text-text-muted">
                   {staffNeedle

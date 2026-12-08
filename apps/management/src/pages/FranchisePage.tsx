@@ -40,7 +40,7 @@ export function FranchisePage() {
 
       {error ? (
         <div className="rounded-xl border border-status-warning/30 bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
-          Franchise API unavailable — data will appear when endpoints are connected.
+          Could not load franchisees. Check your connection and refresh.
         </div>
       ) : null}
 

@@ -432,6 +432,8 @@ export function ReservationsPage() {
         <h2 className="mb-4 font-medium">Upcoming reservations</h2>
         {reservationsQuery.isLoading ? (
           <p className="text-text-muted">Loading…</p>
+        ) : reservationsQuery.isError ? (
+          <p className="text-sm text-status-error">Could not load reservations. Check your connection and refresh.</p>
         ) : (reservationsQuery.data ?? []).length === 0 ? (
           <p className="text-sm text-text-secondary">No reservations yet.</p>
         ) : (

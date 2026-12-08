@@ -2,6 +2,8 @@ import {
   CULLINOS_BRAND,
   createSessionRefresher,
   mapStaffLoginResponse,
+  noteOrganizationSuspended,
+  ORGANIZATION_SUSPENDED_CODE,
   resolveViteApiBase,
   revokeSessionCookie,
   type ApiStaffLoginResponse,
@@ -80,6 +82,10 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const err = await parseError(response);
+    if (err.code === ORGANIZATION_SUSPENDED_CODE) {
+      noteOrganizationSuspended();
+      useAuthStore.getState().logout();
+    }
     if (err.status === 401 && sentToken) {
       const currentToken = useAuthStore.getState().accessToken;
       if (currentToken !== sentToken) {

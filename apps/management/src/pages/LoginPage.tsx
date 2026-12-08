@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Button, Input, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
+import { clearOrganizationSuspended, organizationSuspendedNoted } from '@cullinos/shared';
+import { Button, Input, OrganizationSuspendedScreen, PasswordInput, Turnstile, isTurnstileEnabled } from '@cullinos/ui';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '@/lib/api';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [suspended, setSuspended] = useState(organizationSuspendedNoted);
   const [remember, setRemember] = useState(
     () => localStorage.getItem(MANAGEMENT_REMEMBER_KEY) === 'true',
   );
@@ -43,11 +45,23 @@ export function LoginPage() {
       });
       navigate('/');
     } catch (err) {
+      if ((err as { code?: string }).code === 'organization_suspended') setSuspended(true);
       setError(err instanceof Error ? err.message : 'Login failed');
       setCaptchaToken('');
     } finally {
       setLoading(false);
     }
+  }
+
+  if (suspended) {
+    return (
+      <OrganizationSuspendedScreen
+        onBack={() => {
+          clearOrganizationSuspended();
+          setSuspended(false);
+        }}
+      />
+    );
   }
 
   return (

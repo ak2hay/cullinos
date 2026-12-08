@@ -7,7 +7,7 @@ export function ReportsPage() {
   const outletId = useAuthStore((s) => s.selectedOutletId);
   const brandId = useAuthStore((s) => s.selectedBrandId);
 
-  const { data: daily, isLoading: dailyLoading } = useQuery({
+  const { data: daily, isLoading: dailyLoading, isError: dailyFailed } = useQuery({
     queryKey: ['analytics', 'daily', outletId],
     queryFn: () => analyticsApi.daily({ outletId: outletId ?? undefined }),
   });
@@ -34,6 +34,12 @@ export function ReportsPage() {
           Network-wide performance summary for {daily?.date ?? 'today'}.
         </p>
       </div>
+
+      {dailyFailed ? (
+        <div className="rounded-xl border border-status-error/30 bg-status-error/10 px-4 py-3 text-sm text-status-error">
+          Could not load reports. Figures below may be incomplete. Check your connection and refresh.
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-line-subtle bg-bg-card p-5">
