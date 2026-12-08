@@ -31,6 +31,7 @@ export { Skeleton } from './components/Skeleton';
 
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './components/Button';
 export { OrganizationSuspendedScreen } from './components/OrganizationSuspendedScreen';
+export { AppErrorBoundary } from './components/AppErrorBoundary';
 export { Field, controlClassName, fieldId, type FieldProps } from './components/Field';
 export { Input, type InputProps } from './components/Input';
 export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';

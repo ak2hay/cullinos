@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastProvider } from '@cullinos/ui';
+import { AppErrorBoundary, ToastProvider } from '@cullinos/ui';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ImpersonationHandoff } from './components/auth/ImpersonationHandoff';
@@ -34,7 +34,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <ToastProvider>
         <ImpersonationHandoff />
-        <App />
+        <AppErrorBoundary>
+          <App />
+        </AppErrorBoundary>
       </ToastProvider>
     </BrowserRouter>
   </QueryClientProvider>,
