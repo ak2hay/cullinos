@@ -14,6 +14,17 @@ function trialDaysLeft(trialEndsAt: string | null | undefined): number | null {
   return ms > 0 ? Math.ceil(ms / 86_400_000) : null;
 }
 
+export function upgradeCardState(
+  org: Pick<OrganizationCurrent, 'planSlug' | 'subscriptionStatus' | 'trialEndsAt'>,
+) {
+  const onTrial = org.subscriptionStatus === 'trial';
+  return {
+    // Self-signup trials run on Enterprise, so only a paid Enterprise tenant has nothing to upgrade to.
+    hidden: org.planSlug === TOP_PLAN_SLUG && !onTrial,
+    daysLeft: onTrial ? trialDaysLeft(org.trialEndsAt) : null,
+  };
+}
+
 export function UpgradeCard({
   org,
   onNavigate,
@@ -23,8 +34,9 @@ export function UpgradeCard({
 }) {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === '1');
-  if (dismissed || !org || org.planSlug === TOP_PLAN_SLUG) return null;
-  const daysLeft = org.subscriptionActive ? null : trialDaysLeft(org.trialEndsAt);
+  if (dismissed || !org) return null;
+  const { hidden, daysLeft } = upgradeCardState(org);
+  if (hidden) return null;
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-brand-primary/25 bg-gradient-to-br from-brand-primary/15 via-brand-primary/5 to-transparent p-4">
