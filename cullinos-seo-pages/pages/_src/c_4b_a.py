@@ -79,7 +79,7 @@ Many owners imagine a POS as an expensive terminal. Modern restaurant POS softwa
 
 ## Cost: is a POS much more expensive?
 
-Not necessarily. Cloud POS software is usually a monthly subscription. Cullinos plans are ₹1,499, ₹999 and ₹1,499 per month + GST, depending on the features and scale you need, with a 30-day free trial. Compare that with the cost of one wrong order a day, a few kilos of wasted stock a week, or one unrecorded discount, and the maths is usually clear. See [plans and pricing](/pricing).
+Not necessarily. Cloud POS software is usually a monthly subscription. Cullinos plans are ₹499, ₹999 and ₹1,499 per month + GST, depending on the features and scale you need, with a 30-day free trial. Compare that with the cost of one wrong order a day, a few kilos of wasted stock a week, or one unrecorded discount, and the maths is usually clear. See [plans and pricing](/pricing).
 
 ## How to decide
 

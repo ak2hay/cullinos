@@ -135,7 +135,7 @@ After the first month, compare the new outlet's food cost and stock variance wit
 
 ## Which plan fits
 
-Plans are ₹1,499, ₹999 and ₹1,499 per month + GST. Chains usually need Professional for multi-outlet features. See [pricing](/pricing), or [talk to the team](/contact) about larger rollouts.
+Plans are ₹499, ₹999 and ₹1,499 per month + GST. Chains usually need Professional for multi-outlet features. See [pricing](/pricing), or [talk to the team](/contact) about larger rollouts.
 
 ## FAQ
 

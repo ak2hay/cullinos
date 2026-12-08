@@ -79,7 +79,7 @@ Yes. Cash, card and UPI payments are recorded against each bill, so your day-end
 
 ### How much does Cullinos POS cost?
 
-Plans are ₹1,499, ₹999 and ₹1,499 per month + GST for Starter, QSR and Professional. Every plan starts with a 30-day free trial. See [pricing](/pricing) for what each plan includes.
+Plans are ₹499, ₹999 and ₹1,499 per month + GST for Starter, QSR and Professional. Every plan starts with a 30-day free trial. See [pricing](/pricing) for what each plan includes.
 """),
 dict(type="feature",pri="P0",new="new",url="/features/gst-billing",crumbs=[F,("GST Billing","/features/gst-billing")],
 title="GST Billing Software for Restaurants in India | Cullinos",
@@ -167,6 +167,6 @@ Yes. The day-end and period reports show taxable value and tax collected, along 
 
 ### Is GST included in the Cullinos subscription price?
 
-No. Plans are ₹1,499, ₹999 and ₹1,499 per month + GST. See [pricing](/pricing).
+No. Plans are ₹499, ₹999 and ₹1,499 per month + GST. See [pricing](/pricing).
 """),
 ]
