@@ -280,7 +280,11 @@ export function BillingPage() {
                   ? 'Your free trial has ended. Choose a plan and complete payment to keep using Cullinos.'
                   : periodEnded
                     ? `Your billing period ended on ${formatDay(current.currentPeriodEnd)}. Pay to keep using Cullinos.`
-                    : 'Activate a paid plan when you are ready (or after the trial ends).'}
+                    : current.status === 'past_due'
+                      ? current.graceUntil && new Date(current.graceUntil).getTime() > Date.now()
+                        ? `Your last payment failed. Pay by ${formatDay(current.graceUntil)} to keep using Cullinos.`
+                        : 'Your last payment failed. Complete payment to keep using Cullinos.'
+                      : 'Activate a paid plan when you are ready (or after the trial ends).'}
               </p>
               {current.plan.visibility === 'private' ? (
                 <p className="text-sm text-text-secondary">

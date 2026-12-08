@@ -11,6 +11,8 @@ export const DEFAULT_TRIAL_DAYS = 30;
 export const TRIAL_CTA_LABEL = `Start ${DEFAULT_TRIAL_DAYS}-day free trial`;
 /** Furthest a super admin may set or extend a trial end date. */
 export const MAX_TRIAL_DAYS = 365;
+/** Days a tenant keeps access after a failed SaaS renewal (Razorpay `pending`) before lockout. */
+export const PAYMENT_GRACE_DAYS = 7;
 
 export const CATALOG_SECTIONS = [
   // Indian

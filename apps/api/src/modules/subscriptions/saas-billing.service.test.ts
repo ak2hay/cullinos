@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { PAYMENT_GRACE_DAYS } from "@cullinos/shared";
 import { SaasBillingService } from "./saas-billing.service";
 
 function makePlan(overrides: Record<string, unknown> = {}) {
@@ -792,5 +793,60 @@ describe("SaasBillingService webhook period end", () => {
     expect(data).toMatchObject({ planId: "plan_pro", billingCycle: "yearly", pendingBillingCycle: null });
     const days = ((data.currentPeriodEnd as Date).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(363);
+  });
+});
+
+describe("SaasBillingService payment grace", () => {
+  const pending = { subscription: { entity: { id: "sub_rzp_1", status: "pending" } } };
+  function run(subscription: Record<string, unknown>, event: string, payload: Record<string, unknown>) {
+    const prisma = {
+      subscription: {
+        findFirst: vi.fn().mockResolvedValue(subscription),
+        update: vi.fn(),
+      },
+      organization: { update: vi.fn() },
+    };
+    const service = new SaasBillingService(prisma as never, {} as never);
+    return service.applyWebhook(event, payload).then(
+      () => prisma.subscription.update.mock.calls.at(-1)![0].data as Record<string, unknown>,
+    );
+  }
+
+  it("starts PAYMENT_GRACE_DAYS of grace on the first failed renewal", async () => {
+    const data = await run(
+      makeSubscription({ status: "active", razorpaySubId: "sub_rzp_1", graceUntil: null }),
+      "subscription.pending",
+      pending,
+    );
+    expect(data.status).toBe("past_due");
+    const days = ((data.graceUntil as Date).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeCloseTo(PAYMENT_GRACE_DAYS, 1);
+  });
+
+  it("does not extend grace on Razorpay retry events", async () => {
+    const data = await run(
+      makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_1", graceUntil: new Date() }),
+      "subscription.pending",
+      pending,
+    );
+    expect(data).not.toHaveProperty("graceUntil");
+  });
+
+  it("does not grant grace to a first checkout that never paid", async () => {
+    const data = await run(
+      makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_1", graceUntil: null }),
+      "subscription.pending",
+      pending,
+    );
+    expect(data).not.toHaveProperty("graceUntil");
+  });
+
+  it("clears grace when a retry charge succeeds", async () => {
+    const data = await run(
+      makeSubscription({ status: "past_due", razorpaySubId: "sub_rzp_1", graceUntil: new Date() }),
+      "subscription.charged",
+      { subscription: { entity: { id: "sub_rzp_1", status: "active" } } },
+    );
+    expect(data).toMatchObject({ status: "active", graceUntil: null });
   });
 });

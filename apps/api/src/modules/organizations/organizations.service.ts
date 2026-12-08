@@ -79,9 +79,15 @@ export class OrganizationsService {
       subscription.isComplimentary &&
       subscription.currentPeriodEnd != null &&
       subscription.currentPeriodEnd.getTime() <= now;
+    // Mirrors EntitlementGuard: a failed renewal keeps access until graceUntil.
+    const inGrace =
+      subscription?.status === "past_due" &&
+      subscription.graceUntil != null &&
+      subscription.graceUntil.getTime() > now;
     const subscriptionActive =
       (subscription?.status === "active" && !complimentaryExpired) ||
-      (subscription?.status === "trial" && !trialExpired);
+      (subscription?.status === "trial" && !trialExpired) ||
+      inGrace;
 
     return {
       id: org.id,

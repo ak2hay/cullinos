@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { BillingCycle, Plan, Subscription, SubscriptionStatus } from "@prisma/client";
-import { isContactSalesPlanSlug, PUBLIC_PLAN_CATALOG } from "@cullinos/shared";
+import { isContactSalesPlanSlug, PAYMENT_GRACE_DAYS, PUBLIC_PLAN_CATALOG } from "@cullinos/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RazorpayClient } from "../payments/razorpay.client";
 
@@ -462,6 +462,7 @@ export class SaasBillingService {
         billingCycle: cycle,
         pendingBillingCycle: null,
         cancelledAt: null,
+        graceUntil: null,
         isComplimentary: false,
         compTicketId: null,
         ...(currentEnd ? { currentPeriodEnd: currentEnd } : {}),
@@ -496,6 +497,7 @@ export class SaasBillingService {
       currentPeriodEnd?: Date;
       lastRazorpayPaymentId?: string;
       cancelledAt?: Date | null;
+      graceUntil?: Date | null;
       isComplimentary?: boolean;
       compTicketId?: string | null;
     } = {};
@@ -505,8 +507,13 @@ export class SaasBillingService {
     if (paymentId) data.lastRazorpayPaymentId = paymentId;
     if (status) data.status = status;
     if (status === "cancelled") data.cancelledAt = new Date();
+    // Grace starts at the first failed renewal; Razorpay retries keep sending `pending` without extending it.
+    if (status === "past_due" && subscription.status === "active" && !subscription.graceUntil) {
+      data.graceUntil = new Date(Date.now() + PAYMENT_GRACE_DAYS * 24 * 60 * 60 * 1000);
+    }
     if (status === "active") {
       data.cancelledAt = null;
+      data.graceUntil = null;
       data.isComplimentary = false;
       data.compTicketId = null;
       await this.prisma.organization.update({
