@@ -64,7 +64,7 @@ export function AiGuideWidget() {
         aria-expanded={open}
         aria-controls={open ? titleId : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-4 right-4 z-40 h-11 rounded-full bg-zinc-900 px-4 text-sm font-semibold text-amber-400 shadow-lg"
+        className="fixed bottom-4 left-4 z-40 h-11 rounded-full bg-zinc-900 px-4 text-sm font-semibold text-amber-400 shadow-lg"
       >
         AI Guide
       </button>
@@ -72,7 +72,7 @@ export function AiGuideWidget() {
         <div
           role="dialog"
           aria-labelledby={titleId}
-          className="fixed bottom-20 right-4 z-40 flex h-[420px] w-[340px] flex-col overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-100 shadow-2xl"
+          className="fixed bottom-20 left-4 z-40 flex h-[420px] w-[340px] flex-col overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-100 shadow-2xl"
         >
           <header className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
             <h2 id={titleId} className="text-sm font-semibold">

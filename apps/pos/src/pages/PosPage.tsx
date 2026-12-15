@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { calculateMixedGst } from '@cullinos/tax-engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LayoutGrid, List, LogOut, Printer, ShoppingBag } from 'lucide-react';
 import {
   findItemByShortCode,
   getPosOrderTypes,
@@ -133,6 +134,9 @@ export function PosPage() {
     modifierIds?: string[];
   } | null>(null);
   const [syncNote, setSyncNote] = useState('');
+  const [cartOpen, setCartOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [lastBill, setLastBill] = useState<PrintableOrder | null>(null);
   const handleAddItemRef = useRef<(item: { id: string; name: string; price: number }) => void>(
     () => {},
   );
@@ -471,6 +475,7 @@ export function PosPage() {
             /* optional */
           }
         }
+        setLastBill(printable);
         if (opts.fromCart || opts.printKot) {
           await printReceipt('kot', printable, { outletId: outletId ?? undefined }).catch(
             () => undefined,
@@ -1067,63 +1072,81 @@ export function PosPage() {
 
   const emptyMenu = !menuQuery.isLoading && (menuQuery.data?.items?.length ?? 0) === 0;
 
+  const itemCount = lines.reduce((n, line) => n + line.quantity, 0);
+  const menuImageById = new Map(
+    (menuQuery.data?.items ?? []).map((item) => [
+      item.id,
+      resolveMenuImageUrl(item.imageUrl, apiPublicOrigin()),
+    ]),
+  );
+  const initials =
+    `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'U';
+
   return (
-    <div className="flex h-[100dvh] flex-col bg-[radial-gradient(ellipse_at_top,_var(--color-bg-secondary)_0%,_var(--color-bg-primary)_55%)]">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line-subtle bg-bg-secondary/90 px-3 py-2 backdrop-blur sm:flex-nowrap sm:gap-4 sm:px-4 sm:py-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-primary font-mono font-bold text-on-brand shadow-md shadow-brand-primary/30 sm:h-10 sm:w-10">
+    <div className="pos-theme flex h-[100dvh] flex-col bg-bg-primary text-text-primary">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bg-card px-3 py-2 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary font-display text-lg font-extrabold text-on-brand shadow-sm">
             C
           </div>
-          <div className="min-w-0">
-            <p className="truncate font-semibold tracking-tight">{CULLINOS_BRAND.name} POS</p>
-            <p className="hidden truncate text-xs text-text-muted sm:block">
-              {user?.firstName} {user?.lastName}
-              {selectedOutlet ? ` · ${selectedOutlet.name}` : ''}
+          <div className="hidden min-w-0 sm:block">
+            <p className="font-display text-sm font-extrabold leading-tight tracking-tight">
+              {CULLINOS_BRAND.name}
             </p>
+            <select
+              value={outletId ?? ''}
+              onChange={(e) => setSelectedOutlet(e.target.value || null)}
+              aria-label="Outlet"
+              className="-ml-1 max-w-[12rem] truncate rounded bg-transparent px-1 text-xs font-medium text-text-secondary outline-none hover:text-text-primary focus:ring-2 focus:ring-brand-primary/30"
+            >
+              {(outletsQuery.data ?? []).map((outlet) => (
+                <option key={outlet.id} value={outlet.id}>
+                  {outlet.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        <div className="hidden flex-1 px-4 md:block">
-          <SearchBar
-            ref={searchRef}
-            value={search}
-            onChange={setSearch}
-            onSubmit={handleSearchSubmit}
-          />
+        <div className="hidden min-w-0 flex-1 lg:block lg:max-w-xl lg:px-2">
+          <SearchBar ref={searchRef} value={search} onChange={setSearch} onSubmit={handleSearchSubmit} />
         </div>
 
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <div className="hidden lg:block">
-            <KeyboardHints />
-          </div>
-          <button
-            type="button"
-            aria-pressed={showPhotos}
-            onClick={() => {
-              const next = !showPhotos;
-              setShowPhotos(next);
-              saveShowPhotos(next);
-            }}
-            className={`h-9 shrink-0 rounded-xl border px-2.5 text-xs font-semibold sm:h-10 sm:px-3 sm:text-sm ${
-              showPhotos
-                ? 'border-brand-primary bg-brand-primary/15 text-brand-primary'
-                : 'border-line text-text-secondary'
-            }`}
-          >
-            {showPhotos ? 'Photos' : 'Compact'}
-          </button>
-          <select
-            value={outletId ?? ''}
-            onChange={(e) => setSelectedOutlet(e.target.value || null)}
-            aria-label="Outlet"
-            className="h-9 min-w-0 max-w-[9rem] rounded-xl border border-line bg-bg-elevated px-2 text-sm sm:h-10 sm:max-w-none sm:px-3"
-          >
-            {(outletsQuery.data ?? []).map((outlet) => (
-              <option key={outlet.id} value={outlet.id}>
-                {outlet.name}
-              </option>
-            ))}
-          </select>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {outletId ? (
+            hasOpenShift ? (
+              <div className="flex h-10 items-center gap-2 rounded-xl border border-status-success/30 bg-status-success/10 pl-3 pr-1 text-xs font-semibold text-status-success">
+                <span className="h-2 w-2 rounded-full bg-status-success" />
+                <span className="hidden lg:inline">
+                  Shift open
+                  {openShift?.openedAt
+                    ? ` · ${new Date(openShift.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : ''}
+                </span>
+                <button
+                  type="button"
+                  disabled={closeShiftMutation.isPending}
+                  onClick={() => closeShiftMutation.mutate()}
+                  className="h-8 rounded-lg px-2 text-text-secondary hover:bg-bg-card hover:text-status-error"
+                >
+                  {closeShiftMutation.isPending ? 'Closing…' : 'Close'}
+                </button>
+              </div>
+            ) : (
+              <div className="flex h-10 items-center gap-2 rounded-xl border border-status-warning/40 bg-status-warning/10 pl-3 pr-1 text-xs font-semibold text-status-warning">
+                <span className="h-2 w-2 rounded-full bg-status-warning" />
+                <span className="hidden lg:inline">Shift closed</span>
+                <button
+                  type="button"
+                  disabled={openShiftMutation.isPending}
+                  onClick={() => openShiftMutation.mutate()}
+                  className="h-8 rounded-lg bg-brand-primary px-2.5 text-on-brand"
+                >
+                  {openShiftMutation.isPending ? 'Opening…' : 'Open shift'}
+                </button>
+              </div>
+            )
+          ) : null}
           <div className="relative">
             <HeldOrdersPanel
               orders={heldOrders}
@@ -1133,63 +1156,119 @@ export function PosPage() {
               onToggle={() => setHeldPanelOpen((v) => !v)}
             />
           </div>
-          <ThemeToggle className="shrink-0" />
           <button
             type="button"
-            onClick={handleLogout}
-            className="shrink-0 rounded-xl border border-line px-2.5 py-2 text-xs text-text-secondary hover:text-text-primary sm:px-3 sm:text-sm"
+            disabled={!lastBill}
+            onClick={() => {
+              if (!lastBill) return;
+              void printReceipt('receipt', lastBill, { outletId: outletId ?? undefined }).catch(() =>
+                setStatusMessage('Could not reach the printer'),
+              );
+            }}
+            title={lastBill ? `Reprint bill #${lastBill.orderNumber}` : 'No bill printed yet'}
+            aria-label="Reprint last bill"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-bg-card text-text-secondary shadow-sm transition hover:text-text-primary disabled:opacity-40"
           >
-            Sign out
+            <Printer aria-hidden="true" className="h-4 w-4" />
           </button>
+          <div
+            role="radiogroup"
+            aria-label="Menu view"
+            className="hidden h-10 items-center rounded-xl border border-line bg-bg-card p-0.5 shadow-sm sm:flex"
+          >
+            {[
+              { photos: true, label: 'Photo grid', Icon: LayoutGrid },
+              { photos: false, label: 'Compact list', Icon: List },
+            ].map(({ photos, label, Icon }) => (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={showPhotos === photos}
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                  setShowPhotos(photos);
+                  saveShowPhotos(photos);
+                }}
+                className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${
+                  showPhotos === photos
+                    ? 'bg-brand-primary text-on-brand'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <Icon aria-hidden="true" className="h-4 w-4" />
+              </button>
+            ))}
+          </div>
+          <ThemeToggle className="shrink-0" />
+          <div className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={profileOpen}
+              onClick={() => setProfileOpen((v) => !v)}
+              className="flex h-10 items-center gap-2 rounded-xl border border-line bg-bg-card pl-1 pr-1 shadow-sm sm:pr-3"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-text-primary text-xs font-bold text-bg-card">
+                {initials}
+              </span>
+              <span className="hidden text-left text-xs leading-tight xl:block">
+                <span className="block font-semibold">
+                  {user?.firstName} {user?.lastName}
+                </span>
+                <span className="block text-text-muted">Cashier</span>
+              </span>
+            </button>
+            {profileOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-30 mt-2 w-56 rounded-2xl border border-line bg-bg-card p-1.5 shadow-xl"
+              >
+                <div className="px-3 py-2">
+                  <p className="text-sm font-semibold">
+                    {user?.firstName} {user?.lastName}
+                  </p>
+                  <p className="truncate text-xs text-text-muted">{selectedOutlet?.name ?? 'No outlet'}</p>
+                </div>
+                <div className="px-3 pb-2 sm:hidden">
+                  <select
+                    value={outletId ?? ''}
+                    onChange={(e) => setSelectedOutlet(e.target.value || null)}
+                    aria-label="Outlet"
+                    className="h-10 w-full rounded-lg border border-line bg-bg-card px-2 text-sm"
+                  >
+                    {(outletsQuery.data ?? []).map((outlet) => (
+                      <option key={outlet.id} value={outlet.id}>
+                        {outlet.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleLogout}
+                  className="flex h-10 w-full items-center gap-2 rounded-lg px-3 text-sm text-status-error hover:bg-status-error/10"
+                >
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
+                  Sign out
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 
-      <div className="border-b border-line-subtle px-3 py-2 md:hidden">
-        <SearchBar
-          ref={searchRef}
-          value={search}
-          onChange={setSearch}
-          onSubmit={handleSearchSubmit}
-        />
+      <div className="border-b border-line bg-bg-card px-3 py-2 lg:hidden">
+        <SearchBar ref={searchRef} value={search} onChange={setSearch} onSubmit={handleSearchSubmit} />
       </div>
 
-      {outletId ? (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-subtle bg-bg-elevated/60 px-3 py-1.5 text-xs sm:gap-3 sm:px-4 sm:py-2 sm:text-sm">
-          {hasOpenShift ? (
-            <>
-              <p className="min-w-0 truncate text-text-secondary">
-                Shift open
-                {openShift?.openedAt
-                  ? ` · since ${new Date(openShift.openedAt).toLocaleTimeString()}`
-                  : ''}
-              </p>
-              <button
-                type="button"
-                disabled={closeShiftMutation.isPending}
-                onClick={() => closeShiftMutation.mutate()}
-                className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold transition hover:border-status-error/40"
-              >
-                {closeShiftMutation.isPending ? 'Closing…' : 'Close shift'}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="min-w-0 truncate text-status-warning">No open shift — cash tender blocked</p>
-              <button
-                type="button"
-                disabled={openShiftMutation.isPending}
-                onClick={() => openShiftMutation.mutate()}
-                className="rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-on-brand"
-              >
-                {openShiftMutation.isPending ? 'Opening…' : 'Open shift'}
-              </button>
-            </>
-          )}
-        </div>
-      ) : null}
-
       {statusMessage || syncNote ? (
-        <div className="flex items-center justify-center gap-3 bg-brand-primary/15 px-4 py-2 text-center text-sm font-medium text-brand-primary">
+        <div
+          role="status"
+          className="flex shrink-0 items-center justify-center gap-3 border-b border-brand-primary/30 bg-brand-primary/15 px-4 py-2 text-center text-sm font-medium text-brand-ink"
+        >
           <span>{statusMessage || syncNote}</span>
           {syncNote ? (
             <button
@@ -1214,13 +1293,13 @@ export function PosPage() {
       ) : null}
 
       {ebillOrderId ? (
-        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-line-subtle bg-bg-card px-4 py-2 text-sm">
+        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-line bg-bg-card px-4 py-2 text-sm">
           <span className="text-text-secondary">Send e-bill?</span>
           <button
             type="button"
             disabled={ebillMutation.isPending}
             onClick={() => ebillMutation.mutate('sms')}
-            className="rounded-lg border border-line px-3 py-1 text-xs font-semibold"
+            className="h-9 rounded-lg border border-line px-3 text-xs font-semibold"
           >
             SMS
           </button>
@@ -1228,29 +1307,38 @@ export function PosPage() {
             type="button"
             disabled={ebillMutation.isPending}
             onClick={() => ebillMutation.mutate('email')}
-            className="rounded-lg border border-line px-3 py-1 text-xs font-semibold"
+            className="h-9 rounded-lg border border-line px-3 text-xs font-semibold"
           >
             Email
           </button>
           <button
             type="button"
             onClick={() => setEbillOrderId(null)}
-            className="rounded-lg px-2 py-1 text-xs text-text-muted"
+            className="h-9 rounded-lg px-2 text-xs text-text-muted"
           >
             Dismiss
           </button>
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-row">
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:gap-4 sm:p-4">
+      <div className="flex min-h-0 flex-1 flex-row gap-3 p-3">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden">
           {menuQuery.isLoading ? (
-            <div className="flex flex-1 items-center justify-center text-text-muted">
-              Loading menu…
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3" aria-busy="true">
+              {Array.from({ length: 10 }, (_, i) => (
+                <div key={i} className="h-56 animate-pulse rounded-2xl border border-line bg-bg-card" />
+              ))}
             </div>
           ) : menuQuery.error ? (
-            <div className="flex flex-1 items-center justify-center text-status-error">
-              {menuQuery.error instanceof Error ? menuQuery.error.message : 'Failed to load menu'}
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-status-error">
+              <p>{menuQuery.error instanceof Error ? menuQuery.error.message : 'Failed to load menu'}</p>
+              <button
+                type="button"
+                onClick={() => void menuQuery.refetch()}
+                className="h-10 rounded-xl border border-line bg-bg-card px-4 text-sm font-semibold text-text-primary"
+              >
+                Try again
+              </button>
             </div>
           ) : emptyMenu ? (
             <ItemGrid items={[]} onAdd={handleAddItem} emptyHint="No menu items yet." />
@@ -1262,47 +1350,40 @@ export function PosPage() {
                 onSelect={setSelectedCategoryId}
               />
               {quickKeyItems.length > 0 ? (
-                <section className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Quick keys
-                  </p>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {quickKeyItems.map(({ slot, item }) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => handleAddItem(item)}
-                        className="flex shrink-0 items-center gap-2 rounded-xl border border-brand-primary/30 bg-brand-primary/10 px-3 py-2 text-sm font-medium transition hover:border-brand-primary/60 active:scale-95"
-                      >
-                        <kbd className="rounded border border-line bg-bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
-                          {posQuickKeyLabel(slot)}
-                        </kbd>
-                        {item.name}
-                      </button>
-                    ))}
-                  </div>
+                <section className="flex items-center gap-2 overflow-x-auto pb-1" aria-label="Quick keys">
+                  {quickKeyItems.map(({ slot, item }) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => handleAddItem(item)}
+                      className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-brand-primary/40 bg-brand-primary/10 px-3 text-sm font-medium transition hover:border-brand-primary active:scale-95"
+                    >
+                      <kbd className="rounded border border-line bg-bg-card px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                        {posQuickKeyLabel(slot)}
+                      </kbd>
+                      {item.name}
+                    </button>
+                  ))}
                 </section>
               ) : null}
               {recentItems.length > 0 && !search && !selectedCategoryId ? (
-                <section className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                <section className="flex items-center gap-2 overflow-x-auto pb-1" aria-label="Recent items">
+                  <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-text-muted">
                     Recent
-                  </p>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {recentItems.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleAddItem(item)}
-                        className="shrink-0 rounded-full border border-line bg-bg-card px-4 py-2 text-sm font-medium transition hover:border-brand-primary/40 active:scale-95"
-                      >
-                        {item.name}
-                      </button>
-                    ))}
-                  </div>
+                  </span>
+                  {recentItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleAddItem(item)}
+                      className="h-9 shrink-0 rounded-full border border-line bg-bg-card px-3.5 text-sm font-medium transition hover:border-brand-primary/50 active:scale-95"
+                    >
+                      {item.name}
+                    </button>
+                  ))}
                 </section>
               ) : null}
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-1">
                 <ItemGrid
                   items={filteredItems.map((item) => ({
                     id: item.id,
@@ -1310,7 +1391,7 @@ export function PosPage() {
                     price: item.price,
                     regularPrice: item.regularPrice,
                     isAvailable: item.isAvailable,
-                    imageUrl: resolveMenuImageUrl(item.imageUrl, apiPublicOrigin()),
+                    imageUrl: menuImageById.get(item.id),
                     isVeg: item.isVeg,
                     categoryId: item.categoryId,
                     customizable: itemHasChoices(item),
@@ -1319,110 +1400,139 @@ export function PosPage() {
                   showPhotos={showPhotos}
                   onAdd={handleAddItem}
                   onCustomize={handleCustomize}
+                  emptyHint={search ? `No items match “${search}”.` : undefined}
                 />
               </div>
+              <KeyboardHints />
             </>
           )}
         </main>
 
-        <div className="flex min-h-0 w-[min(46vw,26rem)] min-w-[15.5rem] shrink-0 flex-col">
-          <CartSidebar
-            onCash={handleCash}
-            onPartialCash={handlePartialCash}
-            onOnline={handleOnline}
-            cashDisabled={!hasOpenShift}
-            onlineDisabledReason={onlineDisabledReason}
-            unpaidOrder={unpaidOrder}
-            unpaidBalance={unpaidBalanceQuery.data ?? null}
-            splitItems={(unpaidDetailQuery.data?.items ?? []).map((it) => ({
-              id: it.id,
-              name: it.name,
-              quantity: it.quantity,
-            }))}
-            splitSelectedIds={splitSelectIds}
-            onToggleSplitItem={(id) =>
-              setSplitSelectIds((prev) =>
-                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-              )
-            }
-            onSplit={() => splitMutation.mutate()}
-            splitLoading={splitMutation.isPending}
-            onRetryUnpaidCash={() =>
-              unpaidOrder &&
-              hasOpenShift &&
-              checkoutMutation.mutate({
-                tender: 'cash',
-                orderId: unpaidOrder.id,
-                orderNumber: unpaidOrder.orderNumber,
-              })
-            }
-            onRetryUnpaidOnline={() =>
-              unpaidOrder &&
-              checkoutMutation.mutate({
-                tender: 'online',
-                orderId: unpaidOrder.id,
-                orderNumber: unpaidOrder.orderNumber,
-              })
-            }
-            onHold={handleHold}
-            onClear={() => {
-              clearCart();
-              setStatusMessage('Cart cleared');
-            }}
-            checkoutLoading={checkoutMutation.isPending}
-            holdLoading={holdMutation.isPending}
-            counterMode={counterMode}
-            customerName={customerName}
-            onCustomerNameChange={setCustomerName}
-            customerPhone={customerPhone}
-            onCustomerPhoneChange={setCustomerPhone}
-            onLookupCustomer={() => lookupMutation.mutate()}
-            customerLookupLoading={lookupMutation.isPending}
-            linkedCustomer={linkedCustomer}
-            onClearCustomer={() => {
-              setLinkedCustomer(null);
-              setCustomerPhone('');
-              setRedeemPoints(0);
-            }}
-            orderType={orderType}
-            onOrderTypeChange={setOrderType}
-            orderTypeOptions={orderTypeOptions}
-            deliveryAddress={deliveryAddress}
-            onDeliveryAddressChange={setDeliveryAddress}
-            deliveryPincode={deliveryPincode}
-            onDeliveryPincodeChange={setDeliveryPincode}
-            tipAmount={tipAmount}
-            onTipChange={setTipAmount}
-            couponCode={couponCode}
-            onCouponCodeChange={setCouponCode}
-            manualDiscount={manualDiscount}
-            onManualDiscountChange={setManualDiscount}
-            partialCashAmount={partialCashAmount}
-            onPartialCashAmountChange={setPartialCashAmount}
-            duePaise={payable.duePaise}
-            taxPaise={payable.taxPaise}
-            tables={(tablesQuery.data ?? []).map((table) => ({ id: table.id, name: table.name }))}
-            tableId={tableId}
-            onTableIdChange={(id) => {
-              setTableId(id);
-              if (outletId) saveTableId(outletId, id);
-            }}
-            rewards={affordableRewards}
-            onRedeemReward={(id) => redeemRewardMutation.mutate(id)}
-            redeemRewardLoading={redeemRewardMutation.isPending}
-            redeemPoints={redeemPoints}
-            onRedeemPointsChange={setRedeemPoints}
-            loyaltySettings={
-              loyaltySettingsQuery.data
-                ? {
-                    minRedeem: loyaltySettingsQuery.data.minRedeem,
-                    redemptionValue: loyaltySettingsQuery.data.redemptionValue,
-                  }
-                : null
-            }
-          />
+        <div
+          className={`${
+            cartOpen ? 'fixed inset-0 z-40 flex justify-end bg-scrim p-2' : 'hidden'
+          } lg:static lg:z-auto lg:flex lg:w-[24rem] lg:shrink-0 lg:bg-transparent lg:p-0 xl:w-[26rem]`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCartOpen(false);
+          }}
+        >
+          <div className="flex h-full min-h-0 w-full max-w-[26rem] flex-col">
+            <CartSidebar
+              onCash={handleCash}
+              onPartialCash={handlePartialCash}
+              onOnline={handleOnline}
+              cashDisabled={!hasOpenShift}
+              onlineDisabledReason={onlineDisabledReason}
+              unpaidOrder={unpaidOrder}
+              unpaidBalance={unpaidBalanceQuery.data ?? null}
+              splitItems={(unpaidDetailQuery.data?.items ?? []).map((it) => ({
+                id: it.id,
+                name: it.name,
+                quantity: it.quantity,
+              }))}
+              splitSelectedIds={splitSelectIds}
+              onToggleSplitItem={(id) =>
+                setSplitSelectIds((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+                )
+              }
+              onSplit={() => splitMutation.mutate()}
+              splitLoading={splitMutation.isPending}
+              onRetryUnpaidCash={() =>
+                unpaidOrder &&
+                hasOpenShift &&
+                checkoutMutation.mutate({
+                  tender: 'cash',
+                  orderId: unpaidOrder.id,
+                  orderNumber: unpaidOrder.orderNumber,
+                })
+              }
+              onRetryUnpaidOnline={() =>
+                unpaidOrder &&
+                checkoutMutation.mutate({
+                  tender: 'online',
+                  orderId: unpaidOrder.id,
+                  orderNumber: unpaidOrder.orderNumber,
+                })
+              }
+              onHold={handleHold}
+              onClear={() => {
+                clearCart();
+                setStatusMessage('Cart cleared');
+              }}
+              checkoutLoading={checkoutMutation.isPending}
+              holdLoading={holdMutation.isPending}
+              counterMode={counterMode}
+              customerName={customerName}
+              onCustomerNameChange={setCustomerName}
+              customerPhone={customerPhone}
+              onCustomerPhoneChange={setCustomerPhone}
+              onLookupCustomer={() => lookupMutation.mutate()}
+              customerLookupLoading={lookupMutation.isPending}
+              linkedCustomer={linkedCustomer}
+              onClearCustomer={() => {
+                setLinkedCustomer(null);
+                setCustomerPhone('');
+                setRedeemPoints(0);
+              }}
+              orderType={orderType}
+              onOrderTypeChange={setOrderType}
+              orderTypeOptions={orderTypeOptions}
+              deliveryAddress={deliveryAddress}
+              onDeliveryAddressChange={setDeliveryAddress}
+              deliveryPincode={deliveryPincode}
+              onDeliveryPincodeChange={setDeliveryPincode}
+              tipAmount={tipAmount}
+              onTipChange={setTipAmount}
+              couponCode={couponCode}
+              onCouponCodeChange={setCouponCode}
+              manualDiscount={manualDiscount}
+              onManualDiscountChange={setManualDiscount}
+              partialCashAmount={partialCashAmount}
+              onPartialCashAmountChange={setPartialCashAmount}
+              duePaise={payable.duePaise}
+              taxPaise={payable.taxPaise}
+              subtotalPaise={payable.subtotalPaise}
+              lineImage={(id) => menuImageById.get(id)}
+              onBack={cartOpen ? () => setCartOpen(false) : undefined}
+              tables={(tablesQuery.data ?? []).map((table) => ({ id: table.id, name: table.name }))}
+              tableId={tableId}
+              onTableIdChange={(id) => {
+                setTableId(id);
+                if (outletId) saveTableId(outletId, id);
+              }}
+              rewards={affordableRewards}
+              onRedeemReward={(id) => redeemRewardMutation.mutate(id)}
+              redeemRewardLoading={redeemRewardMutation.isPending}
+              redeemPoints={redeemPoints}
+              onRedeemPointsChange={setRedeemPoints}
+              loyaltySettings={
+                loyaltySettingsQuery.data
+                  ? {
+                      minRedeem: loyaltySettingsQuery.data.minRedeem,
+                      redemptionValue: loyaltySettingsQuery.data.redemptionValue,
+                    }
+                  : null
+              }
+            />
+          </div>
         </div>
       </div>
+
+      {!cartOpen ? (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="fixed bottom-3 left-32 right-3 z-30 flex h-14 items-center justify-between rounded-2xl bg-brand-primary px-5 font-bold text-on-brand shadow-lg lg:hidden"
+        >
+          <span className="flex items-center gap-2">
+            <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+            View order · {itemCount} {itemCount === 1 ? 'item' : 'items'}
+          </span>
+          <span className="font-mono">{formatMoney(payable.duePaise)}</span>
+        </button>
+      ) : null}
+
       <ItemOptionsDialog
         item={optionsItem}
         initial={optionsInitial}

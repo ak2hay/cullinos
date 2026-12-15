@@ -112,7 +112,7 @@ function ItemPhoto({
   return (
     <div
       ref={frameRef}
-      className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl"
+      className="relative aspect-[4/3] w-full shrink-0 overflow-hidden"
       style={{ backgroundColor: categoryColor(categoryId) }}
     >
       <span className="absolute inset-0 z-0 flex items-center justify-center font-mono text-2xl font-bold tracking-wide text-white/90">
@@ -132,18 +132,20 @@ function ItemPhoto({
         />
       ) : null}
       {unavailable ? (
-        <span className="absolute bottom-2 left-2 z-[2] rounded-lg bg-neutral-950/80 px-2 py-1 text-xs font-semibold text-white">
-          Out of stock
+        <span className="absolute inset-0 z-[2] flex items-center justify-center bg-neutral-950/45">
+          <span className="rounded-full bg-neutral-950/85 px-3 py-1 text-xs font-semibold text-white">
+            Out of stock
+          </span>
         </span>
       ) : null}
     </div>
   );
 }
 
-function PriceRow({ item }: { item: PosGridItem }) {
+function Price({ item }: { item: PosGridItem }) {
   return (
-    <span className="mt-2 flex items-center gap-2">
-      <span className="rounded-lg bg-brand-primary/15 px-2.5 py-1 font-mono text-sm font-semibold text-brand-primary">
+    <span className="flex items-baseline gap-1.5">
+      <span className="font-mono text-base font-bold text-text-primary">
         ₹{(item.price / 100).toFixed(0)}
       </span>
       {item.regularPrice != null && item.regularPrice > item.price ? (
@@ -160,10 +162,24 @@ function VegMark({ isVeg }: { isVeg?: boolean | null }) {
   return (
     <span
       aria-label={isVeg ? 'Vegetarian' : 'Non-vegetarian'}
-      className={`inline-block h-3 w-3 shrink-0 rounded-sm border-2 align-middle ${
-        isVeg ? 'border-green-500 bg-green-500/40' : 'border-red-600 bg-red-600/40'
+      className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] bg-white ${
+        isVeg ? 'border-green-600' : 'border-red-600'
       }`}
-    />
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${isVeg ? 'bg-green-600' : 'bg-red-600'}`} />
+    </span>
+  );
+}
+
+function QtyBadge({ qty, className = '' }: { qty: number; className?: string }) {
+  if (qty <= 0) return null;
+  return (
+    <span
+      aria-label={`${qty} in order`}
+      className={`flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-primary px-2 font-mono text-sm font-bold text-on-brand shadow-md ring-2 ring-bg-card ${className}`}
+    >
+      {qty}
+    </span>
   );
 }
 
@@ -190,65 +206,102 @@ function ItemTile({
     }
   }
 
+  // The whole tile is the button (tap adds, long-press opens options); the "Add" pill is visual only.
+  const handlers = {
+    disabled: !item.isAvailable,
+    onPointerDown: () => {
+      if (!item.isAvailable || !onCustomize) return;
+      suppressRef.current = false;
+      clearHold();
+      holdRef.current = window.setTimeout(() => {
+        suppressRef.current = true;
+        onCustomize();
+      }, 450);
+    },
+    onPointerUp: clearHold,
+    onPointerLeave: clearHold,
+    onPointerCancel: clearHold,
+    onClick: () => {
+      if (suppressRef.current) {
+        suppressRef.current = false;
+        return;
+      }
+      onAdd();
+    },
+  };
+
+  if (!showPhotos) {
+    return (
+      <button
+        type="button"
+        {...handlers}
+        className={`group flex min-h-14 w-full items-center gap-3 rounded-xl border bg-bg-card px-3 py-2 text-left shadow-sm transition hover:border-brand-primary/60 active:bg-bg-elevated disabled:cursor-not-allowed disabled:opacity-60 ${
+          qty > 0 ? 'border-brand-primary/60' : 'border-line'
+        }`}
+      >
+        <VegMark isVeg={item.isVeg} />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-1 text-sm font-semibold text-text-primary">{item.name}</span>
+          {!item.isAvailable ? (
+            <span className="text-xs font-medium text-status-error">Out of stock</span>
+          ) : onCustomize ? (
+            <span className="text-xs text-text-muted">Options available</span>
+          ) : null}
+        </span>
+        <Price item={item} />
+        {qty > 0 ? (
+          <QtyBadge qty={qty} />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary text-lg font-bold text-on-brand group-disabled:bg-bg-elevated group-disabled:text-text-muted"
+          >
+            +
+          </span>
+        )}
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
-      disabled={!item.isAvailable}
-      onPointerDown={() => {
-        if (!item.isAvailable || !onCustomize) return;
-        suppressRef.current = false;
-        clearHold();
-        holdRef.current = window.setTimeout(() => {
-          suppressRef.current = true;
-          onCustomize();
-        }, 450);
-      }}
-      onPointerUp={clearHold}
-      onPointerLeave={clearHold}
-      onPointerCancel={clearHold}
-      onClick={() => {
-        if (suppressRef.current) {
-          suppressRef.current = false;
-          return;
-        }
-        onAdd();
-      }}
-      className={`group relative flex overflow-hidden rounded-2xl border border-line bg-bg-card text-left shadow-sm transition hover:border-brand-primary/50 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed ${
-        showPhotos
-          ? 'min-h-[168px] flex-col'
-          : 'min-h-[92px] flex-col items-start justify-between bg-gradient-to-br from-bg-card to-bg-elevated/80 p-3 sm:min-h-[112px] sm:p-4'
+      {...handlers}
+      className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-bg-card text-left shadow-sm transition hover:-translate-y-px hover:border-brand-primary/60 hover:shadow-md active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:hover:translate-y-0 ${
+        qty > 0 ? 'border-brand-primary ring-1 ring-brand-primary/40' : 'border-line'
       }`}
     >
-      {qty > 0 ? (
-        <span className="absolute right-2 top-2 z-10 flex h-8 min-w-8 items-center justify-center rounded-full bg-brand-primary px-2 font-mono text-sm font-bold text-on-brand">
-          {qty}
-        </span>
-      ) : null}
-      {showPhotos ? (
-        <div className="relative">
-          <div className="p-2 pb-0">
-            <ItemPhoto
-              name={item.name}
-              imageUrl={item.imageUrl}
-              categoryId={item.categoryId}
-              unavailable={!item.isAvailable}
-            />
-          </div>
-        </div>
-      ) : null}
-      <span className={`flex min-w-0 flex-1 flex-col ${showPhotos ? 'p-3 pt-2' : ''}`}>
-        <span className="flex items-start gap-1.5 pr-8">
-          <VegMark isVeg={item.isVeg} />
-          <span className="line-clamp-2 text-sm font-semibold leading-tight text-text-primary sm:text-base">
+      <ItemPhoto
+        name={item.name}
+        imageUrl={item.imageUrl}
+        categoryId={item.categoryId}
+        unavailable={!item.isAvailable}
+      />
+      <QtyBadge qty={qty} className="absolute right-2 top-2 z-10" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
+        <span className="flex items-start gap-1.5">
+          <span className="mt-0.5">
+            <VegMark isVeg={item.isVeg} />
+          </span>
+          <span className="line-clamp-2 min-h-[2.5em] text-sm font-semibold leading-tight text-text-primary">
             {item.name}
           </span>
         </span>
-        {!showPhotos && !item.isAvailable ? (
-          <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Out of stock
-          </span>
-        ) : null}
-        <PriceRow item={item} />
+        <span className="flex items-center justify-between gap-2">
+          <Price item={item} />
+          {item.isAvailable ? (
+            <span className="flex items-center gap-1 text-[11px] font-medium text-status-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-status-success" />
+              {onCustomize ? 'Options' : 'Available'}
+            </span>
+          ) : null}
+        </span>
+        <span
+          aria-hidden="true"
+          className="mt-0.5 flex h-9 items-center justify-center rounded-lg bg-brand-primary text-sm font-semibold text-on-brand transition group-hover:bg-brand-primary-dark group-disabled:bg-bg-elevated group-disabled:text-text-muted"
+        >
+          {item.isAvailable ? '+ Add' : 'Unavailable'}
+        </span>
       </span>
     </button>
   );
@@ -276,7 +329,13 @@ export function PosItemGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div
+      className={
+        showPhotos
+          ? 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 xl:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
+          : 'grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2'
+      }
+    >
       {items.map((item) => (
         <ItemTile
           key={item.id}

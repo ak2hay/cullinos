@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { Search } from 'lucide-react';
 
 interface SearchBarProps {
   value: string;
@@ -11,9 +12,14 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
   function SearchBar({ value, onChange, onSubmit }, ref) {
     return (
       <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+        />
         <input
           ref={ref}
           type="search"
+          aria-label="Search menu"
           placeholder="Start typing to search items or short code…"
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -23,7 +29,7 @@ export const SearchBar = forwardRef<HTMLInputElement, SearchBarProps>(
               onSubmit(value);
             }
           }}
-          className="h-9 w-full rounded-lg border border-line bg-bg-elevated pl-3 pr-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
+          className="h-11 w-full rounded-xl border border-line bg-bg-card pl-10 pr-3 text-sm shadow-sm outline-none transition placeholder:text-text-muted focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/25"
         />
       </div>
     );

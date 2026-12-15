@@ -1,5 +1,6 @@
 import type { HeldOrder } from '@/stores/heldOrders';
 import { formatMoney } from '@/lib/format';
+import { PauseCircle } from 'lucide-react';
 
 interface HeldOrdersPanelProps {
   orders: HeldOrder[];
@@ -21,18 +22,20 @@ export function HeldOrdersPanel({
       <button
         type="button"
         onClick={onToggle}
-        className="relative rounded-xl border border-line bg-bg-elevated px-4 py-2 text-sm font-medium transition hover:border-brand-primary/40"
+        aria-expanded={open}
+        className="relative flex h-10 items-center gap-1.5 rounded-xl border border-line bg-bg-card px-3 text-sm font-medium shadow-sm transition hover:border-brand-primary/50"
       >
-        Held orders
+        <PauseCircle aria-hidden="true" className="h-4 w-4 text-text-muted" />
+        <span className="hidden sm:inline">Held</span>
         {orders.length > 0 ? (
-          <span className="ml-2 rounded-full bg-brand-primary px-2 py-0.5 text-xs font-bold text-on-brand">
+          <span className="rounded-full bg-brand-primary px-2 py-0.5 text-xs font-bold text-on-brand">
             {orders.length}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-20 mt-2 w-80 rounded-xl border border-line bg-bg-secondary shadow-xl">
+        <div className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-line bg-bg-card shadow-xl">
           <div className="border-b border-line-subtle px-4 py-3">
             <p className="font-semibold">Held orders</p>
           </div>

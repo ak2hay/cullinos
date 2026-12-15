@@ -7,6 +7,8 @@
   --color-brand-primary-dark: #b8860b;
   --color-brand-secondary: #1a1a2e;
   --color-brand-accent: #f5a623;
+  /* Brand-coloured text: readable on the current surface (fills keep brand-primary). */
+  --color-brand-ink: #f5b82e;
   --color-on-brand: #0f0f1a;
   --color-bg-primary: #0f0f1a;
   --color-bg-secondary: #1a1a2e;
@@ -64,6 +66,7 @@
   --color-brand-primary: #b8860b;
   --color-brand-primary-dark: #9a7209;
   --color-brand-accent: #d4a017;
+  --color-brand-ink: #946200;
   --color-bg-primary: #f6f7fb;
   --color-bg-secondary: #ffffff;
   --color-bg-card: #ffffff;
@@ -84,6 +87,27 @@
   --shadow-lg: 0 16px 48px rgba(16, 24, 40, 0.14);
   --surface-gradient: radial-gradient(1200px 600px at 10% -10%, rgba(212, 160, 23, 0.07), transparent 55%),
     radial-gradient(900px 500px at 90% 0%, rgba(226, 232, 240, 0.7), transparent 50%);
+}
+
+/* POS screens only (opt in with class="pos-theme"): mustard brand on a warm cream surface. */
+.pos-theme {
+  --color-brand-primary: #f5aa00;
+  --color-brand-primary-dark: #d99400;
+  --color-brand-accent: #ffc233;
+  --color-brand-ink: #f5b82e;
+  --color-on-brand: #1f1400;
+}
+
+:root[data-theme='light'] .pos-theme {
+  --color-brand-ink: #946200;
+  --color-bg-primary: #fbf7ee;
+  --color-bg-secondary: #ffffff;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #f6f0e2;
+  --color-line-subtle: rgba(92, 64, 0, 0.07);
+  --color-line: rgba(92, 64, 0, 0.13);
+  --color-line-strong: rgba(92, 64, 0, 0.22);
+  --color-hover: rgba(92, 64, 0, 0.04);
 }
 
 /* Set briefly by theme-mode.ts while switching so every surface cross-fades. */

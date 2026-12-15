@@ -19,6 +19,7 @@ import {
   type ChoiceItem,
 } from '@cullinos/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutGrid, List } from 'lucide-react';
 import {
   API_BASE,
   customersApi,
@@ -1026,10 +1027,16 @@ export function PortalPosPage() {
   }
 
   const emptyMenu = !menuQuery.isLoading && (menuQuery.data?.items?.length ?? 0) === 0;
+  const menuImageById = new Map(
+    (menuQuery.data?.items ?? []).map((item) => [
+      item.id,
+      resolveMenuImageUrl(item.imageUrl, API_BASE),
+    ]),
+  );
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[radial-gradient(ellipse_at_top,_var(--color-bg-secondary)_0%,_var(--color-bg-primary)_55%)]">
-      <div className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-2 py-1.5 sm:px-3">
+    <div className="pos-theme flex h-full min-h-0 flex-col bg-bg-primary text-text-primary">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-bg-card px-3 py-2">
         <div className="min-w-0 flex-1">
           <SearchBar
             ref={searchRef}
@@ -1038,24 +1045,35 @@ export function PortalPosPage() {
             onSubmit={handleSearchSubmit}
           />
         </div>
-        <button
-          type="button"
-          aria-pressed={showPhotos}
-          onClick={() => {
-            const next = !showPhotos;
-            setShowPhotos(next);
-            saveShowPhotos(next);
-          }}
-          className={`h-10 shrink-0 rounded-xl border px-3 text-sm font-semibold ${
-            showPhotos
-              ? 'border-brand-primary bg-brand-primary/15 text-brand-primary'
-              : 'border-line text-text-secondary'
-          }`}
+        <div
+          role="radiogroup"
+          aria-label="Menu view"
+          className="flex h-10 shrink-0 items-center rounded-xl border border-line bg-bg-card p-0.5 shadow-sm"
         >
-          {showPhotos ? 'Photos' : 'Compact'}
-        </button>
-        <div className="hidden lg:block">
-          <KeyboardHints />
+          {[
+            { photos: true, label: 'Photo grid', Icon: LayoutGrid },
+            { photos: false, label: 'Compact list', Icon: List },
+          ].map(({ photos, label, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={showPhotos === photos}
+              aria-label={label}
+              title={label}
+              onClick={() => {
+                setShowPhotos(photos);
+                saveShowPhotos(photos);
+              }}
+              className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${
+                showPhotos === photos
+                  ? 'bg-brand-primary text-on-brand'
+                  : 'text-text-muted hover:text-text-primary'
+              }`}
+            >
+              <Icon aria-hidden="true" className="h-4 w-4" />
+            </button>
+          ))}
         </div>
         <div className="shrink-0">
           <AggregatorOrdersPanel outletId={outletId} onStatus={setStatusMessage} />
@@ -1071,7 +1089,7 @@ export function PortalPosPage() {
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-subtle bg-bg-elevated/60 px-2 py-1 text-xs sm:px-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-bg-card/70 px-3 py-1.5 text-xs">
         <div className="w-full min-w-[13rem] sm:w-64">
           <PhoneField
             compact
@@ -1093,7 +1111,7 @@ export function PortalPosPage() {
           <div className="flex h-8 min-w-0 items-center gap-2 rounded-lg border border-brand-primary/30 bg-brand-primary/10 px-2">
             <p className="min-w-0 truncate">
               <span className="font-medium">{linkedCustomer.name}</span>
-              <span className="ml-1.5 text-brand-primary">{linkedCustomer.loyaltyPoints} pts</span>
+              <span className="ml-1.5 text-brand-ink">{linkedCustomer.loyaltyPoints} pts</span>
             </p>
             <button
               type="button"
@@ -1112,7 +1130,8 @@ export function PortalPosPage() {
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {hasOpenShift ? (
             <>
-              <p className="min-w-0 truncate text-text-secondary">
+              <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold text-status-success">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-status-success" />
                 Shift open
                 {openShift?.openedAt
                   ? ` · since ${new Date(openShift.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
@@ -1129,7 +1148,10 @@ export function PortalPosPage() {
             </>
           ) : (
             <>
-              <p className="min-w-0 truncate text-status-warning">No open shift — cash blocked</p>
+              <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold text-status-warning">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-status-warning" />
+                No open shift — cash blocked
+              </p>
               <label className="flex items-center gap-1 text-text-muted">
                 Cash in drawer ₹
                 <input
@@ -1156,24 +1178,36 @@ export function PortalPosPage() {
       </div>
 
       {statusMessage ? (
-        <div className="animate-[fadeIn_0.2s_ease] bg-brand-primary/15 px-4 py-1 text-center text-xs font-medium text-brand-primary">
+        <div
+          role="status"
+          className="animate-[fadeIn_0.2s_ease] border-b border-brand-primary/30 bg-brand-primary/15 px-4 py-1.5 text-center text-xs font-medium text-brand-ink"
+        >
           {statusMessage}
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-3 lg:p-3">
         <main
           className={`${
             mobileView === 'cart' ? 'hidden lg:flex' : 'flex'
-          } min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2`}
+          } min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:p-0`}
         >
           {menuQuery.isLoading ? (
-            <div className="flex flex-1 items-center justify-center text-text-muted">
-              Loading menu…
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3" aria-busy="true">
+              {Array.from({ length: 10 }, (_, i) => (
+                <div key={i} className="h-56 animate-pulse rounded-2xl border border-line bg-bg-card" />
+              ))}
             </div>
           ) : menuQuery.error ? (
-            <div className="flex flex-1 items-center justify-center text-status-error">
-              {menuQuery.error instanceof Error ? menuQuery.error.message : 'Failed to load menu'}
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-status-error">
+              <p>{menuQuery.error instanceof Error ? menuQuery.error.message : 'Failed to load menu'}</p>
+              <button
+                type="button"
+                onClick={() => void menuQuery.refetch()}
+                className="h-10 rounded-xl border border-line bg-bg-card px-4 text-sm font-semibold text-text-primary"
+              >
+                Try again
+              </button>
             </div>
           ) : emptyMenu ? (
             <ItemGrid items={[]} onAdd={handleAddItem} emptyHint="No menu items yet." />
@@ -1185,25 +1219,20 @@ export function PortalPosPage() {
                 onSelect={setSelectedCategoryId}
               />
               {quickKeyItems.length > 0 ? (
-                <section className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Quick keys
-                  </p>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {quickKeyItems.map(({ slot, item }) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => handleAddItem(item)}
-                        className="flex shrink-0 items-center gap-2 rounded-xl border border-brand-primary/30 bg-brand-primary/10 px-3 py-2 text-sm font-medium transition hover:border-brand-primary/60 active:scale-95"
-                      >
-                        <kbd className="rounded border border-line bg-bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
-                          {posQuickKeyLabel(slot)}
-                        </kbd>
-                        {item.name}
-                      </button>
-                    ))}
-                  </div>
+                <section className="flex shrink-0 items-center gap-2 overflow-x-auto pb-1" aria-label="Quick keys">
+                  {quickKeyItems.map(({ slot, item }) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => handleAddItem(item)}
+                      className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-brand-primary/40 bg-brand-primary/10 px-3 text-sm font-medium transition hover:border-brand-primary active:scale-95"
+                    >
+                      <kbd className="rounded border border-line bg-bg-card px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                        {posQuickKeyLabel(slot)}
+                      </kbd>
+                      {item.name}
+                    </button>
+                  ))}
                 </section>
               ) : null}
               {recentItems.length > 0 && !search && !selectedCategoryId ? (
@@ -1217,7 +1246,7 @@ export function PortalPosPage() {
                         key={item.id}
                         type="button"
                         onClick={() => handleAddItem(item)}
-                        className="shrink-0 rounded-full border border-line bg-bg-card px-3 py-1 text-xs font-medium transition hover:border-brand-primary/40 active:scale-95"
+                        className="h-9 shrink-0 rounded-full border border-line bg-bg-card px-3.5 text-sm font-medium transition hover:border-brand-primary/50 active:scale-95"
                       >
                         {item.name}
                       </button>
@@ -1233,7 +1262,7 @@ export function PortalPosPage() {
                     price: item.price,
                     regularPrice: item.regularPrice,
                     isAvailable: item.isAvailable !== false,
-                    imageUrl: resolveMenuImageUrl(item.imageUrl, API_BASE),
+                    imageUrl: menuImageById.get(item.id),
                     isVeg: item.isVeg,
                     categoryId: item.categoryId,
                     customizable: itemHasChoices(asChoiceItem(item)),
@@ -1242,14 +1271,16 @@ export function PortalPosPage() {
                   showPhotos={showPhotos}
                   onAdd={handleAddItem}
                   onCustomize={handleCustomize}
+                  emptyHint={search ? `No items match “${search}”.` : undefined}
                 />
               </div>
+              <KeyboardHints />
             </>
           )}
         </main>
 
         {mobileView === 'menu' && (cartItemCount > 0 || unpaidOrder) ? (
-          <div className="shrink-0 border-t border-line-subtle bg-bg-secondary px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="shrink-0 border-t border-line bg-bg-card px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
             <button
               type="button"
               onClick={() => setMobileView('cart')}
@@ -1273,7 +1304,7 @@ export function PortalPosPage() {
         <div
           className={`${
             mobileView === 'menu' ? 'hidden lg:flex' : 'flex'
-          } min-h-0 w-full flex-1 flex-col lg:h-full lg:w-[22rem] lg:flex-none`}
+          } min-h-0 w-full flex-1 flex-col p-2 lg:h-full lg:w-[24rem] lg:flex-none lg:p-0 xl:w-[26rem]`}
         >
         <CartSidebar
           onBack={() => setMobileView('menu')}
@@ -1342,6 +1373,7 @@ export function PortalPosPage() {
           onDeliveryPincodeChange={setDeliveryPincode}
           tipAmount={tipAmount}
           bill={cartBill}
+          lineImage={(id) => menuImageById.get(id)}
           onTipChange={setTipAmount}
           couponCode={couponCode}
           onCouponCodeChange={setCouponCode}
