@@ -1,6 +1,11 @@
 import { Prisma } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { isOrderNumberCollision, nextOrderNumberCandidate } from "./order-number.util";
+import {
+  isOrderNumberCollision,
+  nextOrderNumberCandidate,
+  nextPickupToken,
+  pickupBusinessDay,
+} from "./order-number.util";
 
 const p2002 = (target?: unknown) =>
   new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
@@ -25,6 +30,27 @@ describe("nextOrderNumberCandidate", () => {
 
   it("ignores non-numeric legacy numbers", () => {
     expect(nextOrderNumberCandidate(3, "ABC", 0)).toBe("0004");
+  });
+});
+
+describe("pickupBusinessDay", () => {
+  const ist = "Asia/Kolkata";
+  it("counts 4:59am IST as the previous business day", () => {
+    expect(pickupBusinessDay(new Date("2026-12-16T04:59:00+05:30"), ist)).toBe("2026-12-15");
+  });
+  it("starts the new business day at 5am IST", () => {
+    expect(pickupBusinessDay(new Date("2026-12-16T05:00:00+05:30"), ist)).toBe("2026-12-16");
+    expect(pickupBusinessDay(new Date("2026-12-16T23:30:00+05:30"), ist)).toBe("2026-12-16");
+  });
+});
+
+describe("nextPickupToken", () => {
+  it("starts at 001 on a fresh day", () => {
+    expect(nextPickupToken([], 0)).toBe("001");
+  });
+  it("continues from the highest token and skips ahead on retries", () => {
+    expect(nextPickupToken(["001", "003", null], 0)).toBe("004");
+    expect(nextPickupToken(["001"], 2)).toBe("004");
   });
 });
 

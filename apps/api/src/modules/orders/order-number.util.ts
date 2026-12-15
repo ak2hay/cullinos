@@ -17,6 +17,25 @@ export function nextOrderNumberCandidate(
   return String(base + 1 + attempt).padStart(4, "0");
 }
 
+/** Business day rolls over at 5am local time. */
+const DAY_START_HOUR = 5;
+
+/** Business day ("YYYY-MM-DD") of `now` in `timeZone`, where a day runs 5am to 5am. */
+export function pickupBusinessDay(now: Date, timeZone: string): string {
+  const shifted = new Date(now.getTime() - DAY_START_HOUR * 3600_000);
+  // en-CA formats as YYYY-MM-DD
+  return shifted.toLocaleDateString("en-CA", { timeZone });
+}
+
+/** Next daily pickup token: highest numeric token today + 1 (+ attempt on retries), padded to 3 digits. */
+export function nextPickupToken(todaysTokens: (string | null)[], attempt: number): string {
+  const max = todaysTokens.reduce((m, t) => {
+    const n = Number.parseInt(t ?? "", 10);
+    return Number.isFinite(n) && n > m ? n : m;
+  }, 0);
+  return String(max + 1 + attempt).padStart(3, "0");
+}
+
 /** Unique violation on (outlet, orderNumber) or (outlet, pickupCode) — safe to retry. */
 export function isOrderNumberCollision(err: unknown): boolean {
   if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== "P2002") {

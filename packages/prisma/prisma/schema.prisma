@@ -1197,8 +1197,10 @@ model Order {
   organizationId String      @map("organization_id")
   outletId       String      @map("outlet_id")
   orderNumber    String      @map("order_number")
-  /// Customer-facing 6-char pickup / receipt code (QR ticket). Null on legacy rows.
+  /// Customer-facing daily token ("001", "002"…), restarts at 5am outlet-local. Legacy rows hold 6-char codes.
   pickupCode     String?     @map("pickup_code")
+  /// Business day (YYYY-MM-DD, 5am-to-5am in org timezone) the pickup token belongs to. Null on legacy rows.
+  pickupDay      String?     @map("pickup_day")
   type           OrderType   @default(dine_in)
   source         OrderSource @default(pos)
   status         OrderStatus @default(draft)
@@ -1241,7 +1243,7 @@ model Order {
   aggregatorSettlements  AggregatorSettlement[]
 
   @@unique([outletId, orderNumber])
-  @@unique([outletId, pickupCode])
+  @@unique([outletId, pickupDay, pickupCode])
   @@index([organizationId, status, createdAt])
   @@index([outletId, status, createdAt])
   @@index([customerId])

@@ -25,7 +25,6 @@ import {
   resolveOrderItems,
   type ResolvedOrderItem,
 } from "../../common/order-items.util";
-import { generatePickupCode } from "../../common/pickup-code.util";
 import { loadActiveHappyHourRules } from "../../common/happy-hour.util";
 import { normalizeOrderStatusFilter } from "../../common/status.util";
 import { toPaise } from "../../common/money.util";
@@ -36,6 +35,8 @@ import { groupItemsByStation, kotNumberFor, stationCodeFor } from "./kot-routing
 import {
   isOrderNumberCollision,
   nextOrderNumberCandidate,
+  nextPickupToken,
+  pickupBusinessDay,
   ORDER_NUMBER_MAX_ATTEMPTS,
 } from "./order-number.util";
 import { LoyaltyService } from "../loyalty/loyalty.service";
@@ -546,13 +547,14 @@ export class OrdersService {
     });
     const initialStatus = dto.autoConfirm ? "confirmed" : "draft";
 
-    const order = await this.withOrderNumber(dto.outletId, ({ orderNumber, pickupCode }) =>
+    const order = await this.withOrderNumber(dto.outletId, ({ orderNumber, pickupCode, pickupDay }) =>
       this.prisma.order.create({
         data: {
           organizationId: orgId,
           outletId: dto.outletId,
           orderNumber,
           pickupCode,
+          pickupDay,
           type: type as never,
           source: source as never,
           status: initialStatus as never,
@@ -1439,7 +1441,7 @@ export class OrdersService {
 
     const childStockMetadata = splitStockMetadata(order.metadata, moveItems.map((i) => i.id));
 
-    const child = await this.withOrderNumber(order.outletId, ({ orderNumber, pickupCode }) =>
+    const child = await this.withOrderNumber(order.outletId, ({ orderNumber, pickupCode, pickupDay }) =>
       this.prisma.$transaction(async (tx) => {
         const created = await tx.order.create({
           data: {
@@ -1447,6 +1449,7 @@ export class OrdersService {
             outletId: order.outletId,
             orderNumber,
             pickupCode,
+            pickupDay,
             type: order.type,
             source: order.source,
             status: order.status,
@@ -1713,40 +1716,37 @@ export class OrdersService {
     if (!started) await this.recipes.deductNewOrderItems(row.organizationId, orderId);
   }
 
-  /** Runs `create` with a fresh order number / pickup code, retrying on unique collisions. */
+  /** Runs `create` with a fresh order number / daily pickup token, retrying on unique collisions. */
   private async withOrderNumber<T>(
     outletId: string,
-    create: (numbers: { orderNumber: string; pickupCode: string }) => Promise<T>,
+    create: (numbers: { orderNumber: string; pickupCode: string; pickupDay: string }) => Promise<T>,
   ): Promise<T> {
+    const outlet = await this.prisma.outlet.findUnique({
+      where: { id: outletId },
+      select: { organization: { select: { timezone: true } } },
+    });
+    const pickupDay = pickupBusinessDay(new Date(), outlet?.organization?.timezone || "Asia/Kolkata");
     for (let attempt = 0; ; attempt++) {
-      const [count, latest] = await Promise.all([
+      const [count, latest, today] = await Promise.all([
         this.prisma.order.count({ where: { outletId } }),
         this.prisma.order.findFirst({
           where: { outletId },
           orderBy: { createdAt: "desc" },
           select: { orderNumber: true },
         }),
+        this.prisma.order.findMany({
+          where: { outletId, pickupDay },
+          select: { pickupCode: true },
+        }),
       ]);
       const orderNumber = nextOrderNumberCandidate(count, latest?.orderNumber, attempt);
-      const pickupCode = await this.allocatePickupCode(outletId);
+      const pickupCode = nextPickupToken(today.map((o) => o.pickupCode), attempt);
       try {
-        return await create({ orderNumber, pickupCode });
+        return await create({ orderNumber, pickupCode, pickupDay });
       } catch (err) {
         if (attempt + 1 >= ORDER_NUMBER_MAX_ATTEMPTS || !isOrderNumberCollision(err)) throw err;
       }
     }
-  }
-
-  private async allocatePickupCode(outletId: string): Promise<string> {
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const code = generatePickupCode();
-      const existing = await this.prisma.order.findFirst({
-        where: { outletId, pickupCode: code },
-        select: { id: true },
-      });
-      if (!existing) return code;
-    }
-    throw new BadRequestException("Could not allocate pickup code");
   }
 
   async sendEbill(orgId: string, orderId: string, channel: "email" | "sms" | "whatsapp") {
