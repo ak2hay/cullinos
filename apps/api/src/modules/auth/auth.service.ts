@@ -14,6 +14,7 @@ import { createHash, randomBytes, randomInt } from "crypto";
 import { organizationSuspendedException } from "../../common/account-status.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RedisService } from "../../common/redis/redis.service";
+import { PosthogService } from "../../common/posthog/posthog.service";
 import { accessTokenTtlSeconds } from "../../common/access-token.util";
 import {
   normalizePlatformRole,
@@ -108,6 +109,7 @@ export class AuthService {
     private portalStatus: PortalStatusService,
     private sessions: SessionTokensService,
     @Optional() private redis?: RedisService,
+    @Optional() private posthog?: PosthogService,
   ) {}
 
   /** Email MFA skip: sandbox org flag, or legacy AUTH_SKIP_EMAIL_OTP outside production. */
@@ -1343,6 +1345,13 @@ export class AuthService {
         `Owner credentials not delivered for org ${result.organizationId} (emailSent=false, smsSent=false)`,
       );
     }
+
+    this.posthog?.capture({
+      distinctId: result.ownerUserId,
+      event: "organization_signed_up",
+      organizationId: result.organizationId,
+      properties: { trialDays: DEFAULT_TRIAL_DAYS, emailSent, smsSent },
+    });
 
     return {
       success: true,

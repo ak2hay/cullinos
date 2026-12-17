@@ -5,8 +5,10 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 import { installChunkReload } from '@cullinos/shared';
+import { initAnalytics } from './lib/analytics';
 
 installChunkReload();
+initAnalytics();
 
 const queryClient = new QueryClient({
   defaultOptions: {

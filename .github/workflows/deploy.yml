@@ -160,6 +160,7 @@ jobs:
             NEXT_PUBLIC_SITE_URL=https://cullinos.com
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
             NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN=${{ vars.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN }}
+            NEXT_PUBLIC_POSTHOG_KEY=${{ vars.POSTHOG_PUBLIC_KEY }}
           cache-from: type=gha,scope=cullinos-web
           cache-to: type=gha,mode=max,scope=cullinos-web
 
@@ -179,6 +180,7 @@ jobs:
       - if: needs.plan.outputs.spas != ''
         env:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_POSTHOG_KEY: ${{ vars.POSTHOG_PUBLIC_KEY }}
           VITE_SUPER_ADMIN_URL: https://platform.cullinos.com
           ANDROID_ASSETLINKS_SHA256: ${{ vars.ANDROID_ASSETLINKS_SHA256 || 'C9:FB:AC:87:AE:DE:AF:84:A1:6D:B9:77:14:5A:09:03:78:B1:99:82:CA:F3:F4:BA:C1:D2:AB:2E:08:47:DF:57' }}
           SPAS: ${{ needs.plan.outputs.spas }}

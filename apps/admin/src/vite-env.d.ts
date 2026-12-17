@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_CUSTOMER_URL?: string;
   readonly VITE_RAZORPAY_KEY_ID?: string;
   readonly VITE_SUPER_ADMIN_URL?: string;
+  readonly VITE_POSTHOG_KEY?: string;
+  readonly VITE_POSTHOG_HOST?: string;
 }
 
 interface ImportMeta {

@@ -79,6 +79,7 @@ services:
         GIT_COMMIT: ${GIT_COMMIT:-unknown}
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
         NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN: ${NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN:-}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
     container_name: cullinos-web
     restart: unless-stopped
     logging: *cullinos-logging

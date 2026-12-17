@@ -3,6 +3,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis";
 import { RedisModule } from "./common/redis/redis.module";
+import { PosthogModule } from "./common/posthog/posthog.module";
 import { RedisService } from "./common/redis/redis.service";
 import { SecurityHeadersMiddleware } from "./common/security-headers.middleware";
 import { PortalContextMiddleware } from "./common/portal-context";
@@ -78,6 +79,7 @@ import { GeoController } from "./modules/geo/geo.controller";
 @Module({
   imports: [
     RedisModule,
+    PosthogModule,
     ThrottlerModule.forRootAsync({
       inject: [RedisService],
       useFactory: (redis: RedisService) => ({
