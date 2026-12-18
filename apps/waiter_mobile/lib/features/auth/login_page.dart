@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cullinos_waiter/core/api_client.dart';
+import 'package:cullinos_waiter/core/config.dart';
 import 'package:cullinos_waiter/core/waiter_colors.dart';
 import 'package:cullinos_waiter/data/waiter_api.dart';
 import 'package:cullinos_waiter/features/auth/auth_controller.dart';
@@ -29,6 +30,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _otp = TextEditingController();
+  final _storeServer = TextEditingController(text: AppConfig.storeServer ?? '');
   bool _useEmail = false;
   bool _remember = true;
   bool _loading = false;
@@ -53,6 +55,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _email.dispose();
     _password.dispose();
     _otp.dispose();
+    _storeServer.dispose();
     super.dispose();
   }
 
@@ -116,8 +119,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (mounted) context.go('/');
   }
 
+  /// Points the app at the typed store server, or back at the cloud when blank.
+  Future<bool> _applyStoreServer() async {
+    final raw = _storeServer.text.trim();
+    final origin = AppConfig.parseStoreServer(raw);
+    if (raw.isNotEmpty && origin == null) {
+      setState(() {
+        _error = 'Store server address should look like http://192.168.1.10';
+        _hint = null;
+      });
+      return false;
+    }
+    if (origin != AppConfig.storeServer) {
+      await AppConfig.setStoreServer(origin);
+      ref.invalidate(dioProvider);
+    }
+    return true;
+  }
+
   Future<void> _requestPhoneOtp({bool resend = false}) async {
     if (_loading) return;
+    if (!await _applyStoreServer()) return;
     final phone = _composedPhone.isNotEmpty ? _composedPhone : _phone.text;
     if (phone.replaceAll(RegExp(r'\D'), '').length < 10) {
       setState(() {
@@ -197,6 +219,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _loginEmail() async {
     if (_loading) return;
+    if (!await _applyStoreServer()) return;
     if (!_captchaOk) {
       setState(() => _error = 'Please complete the security check');
       return;
@@ -361,6 +384,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ..._emailStep(l10n)
           else
             ..._phoneStep(l10n),
+          if (_msg91ReqId == null && _challengeToken == null) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _storeServer,
+              enabled: !_loading,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: _inputDecoration('Store server address (optional)', Icons.dns_outlined)
+                  .copyWith(helperText: 'Only for offline mode, e.g. http://192.168.1.10'),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 14),
             _ErrorBanner(message: _error!, hint: _hint),

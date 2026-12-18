@@ -24,6 +24,7 @@ export default defineConfig({
       'apps/web/src/**/*.test.ts',
       'apps/pos/src/**/*.test.ts',
       'apps/super-admin/src/lib/**/*.test.ts',
+      'apps/pos-desktop/electron/**/*.test.ts',
     ],
     // Reads apps/web/content from process.cwd(); runs in the web workspace's own `vitest run`.
     exclude: ['**/node_modules/**', 'apps/web/src/lib/seo-drafts.test.ts'],
