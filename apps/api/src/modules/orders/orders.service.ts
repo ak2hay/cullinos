@@ -1,3 +1,5 @@
+import { randomBytes } from "crypto";
+import { cloudSyncEnabled } from "../edge-sync/edge-config";
 import {
   BadRequestException,
   ConflictException,
@@ -35,6 +37,8 @@ import { groupItemsByStation, kotNumberFor, stationCodeFor } from "./kot-routing
 import {
   isOrderNumberCollision,
   nextOrderNumberCandidate,
+  numberedOrdersWhere,
+  provisionalOrderNumber,
   nextPickupToken,
   pickupBusinessDay,
   ORDER_NUMBER_MAX_ATTEMPTS,
@@ -70,7 +74,7 @@ type TaxComputation = {
   itemInclusive: boolean[];
 };
 
-const ORDER_CLIENT_INCLUDE = {
+export const ORDER_CLIENT_INCLUDE = {
   items: true,
   table: true,
   customer: true,
@@ -1719,8 +1723,21 @@ export class OrdersService {
   /** Runs `create` with a fresh order number / daily pickup token, retrying on unique collisions. */
   private async withOrderNumber<T>(
     outletId: string,
-    create: (numbers: { orderNumber: string; pickupCode: string; pickupDay: string }) => Promise<T>,
+    create: (numbers: { orderNumber: string; pickupCode: string | null; pickupDay: string | null }) => Promise<T>,
   ): Promise<T> {
+    if (await this.numberedByStoreServer(outletId)) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await create({
+            orderNumber: provisionalOrderNumber(() => randomBytes(5).toString("hex")),
+            pickupCode: null,
+            pickupDay: null,
+          });
+        } catch (err) {
+          if (attempt + 1 >= ORDER_NUMBER_MAX_ATTEMPTS || !isOrderNumberCollision(err)) throw err;
+        }
+      }
+    }
     const outlet = await this.prisma.outlet.findUnique({
       where: { id: outletId },
       select: { organization: { select: { timezone: true } } },
@@ -1728,9 +1745,9 @@ export class OrdersService {
     const pickupDay = pickupBusinessDay(new Date(), outlet?.organization?.timezone || "Asia/Kolkata");
     for (let attempt = 0; ; attempt++) {
       const [count, latest, today] = await Promise.all([
-        this.prisma.order.count({ where: { outletId } }),
+        this.prisma.order.count({ where: numberedOrdersWhere(outletId) }),
         this.prisma.order.findFirst({
-          where: { outletId },
+          where: numberedOrdersWhere(outletId),
           orderBy: { createdAt: "desc" },
           select: { orderNumber: true },
         }),
@@ -1747,6 +1764,13 @@ export class OrdersService {
         if (attempt + 1 >= ORDER_NUMBER_MAX_ATTEMPTS || !isOrderNumberCollision(err)) throw err;
       }
     }
+  }
+
+  /** Cloud side: does a store server own this outlet's order numbering? */
+  private async numberedByStoreServer(outletId: string): Promise<boolean> {
+    if (!cloudSyncEnabled()) return false;
+    const n = await this.prisma.storeServer.count({ where: { outletIds: { has: outletId }, revokedAt: null } });
+    return n > 0;
   }
 
   async sendEbill(orgId: string, orderId: string, channel: "email" | "sms" | "whatsapp") {

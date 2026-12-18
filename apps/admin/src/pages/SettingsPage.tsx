@@ -34,6 +34,7 @@ import { PaymentsSettingsPanel } from './settings/PaymentsSettingsPanel';
 import { PosSettingsPanel } from './settings/PosSettingsPanel';
 import { TableSystemCard } from './settings/TableSystemCard';
 import { DevicesSettingsPanel, PrintProfilesSettingsPanel, TaxGroupsSettingsPanel } from './settings/TaxAndDevicesPanels';
+import { StoreServerPanel } from './settings/StoreServerPanel';
 
 const SETTINGS_TAB_IDS = ['general', 'pos', 'tax', 'devices', 'payments'] as const;
 
@@ -792,6 +793,7 @@ export function SettingsPage() {
         <div className="space-y-10">
           <PrintProfilesSettingsPanel />
           <DevicesSettingsPanel />
+          <StoreServerPanel />
         </div>
       </TabPanel>
       <TabPanel active={activeTab === 'payments'}>

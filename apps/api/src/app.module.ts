@@ -55,6 +55,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 import { IntegrationsModule } from "./modules/integrations/integrations.module";
 import { DevicesModule } from "./modules/devices/devices.module";
 import { SyncModule } from "./modules/sync/sync.module";
+import { EdgeSyncModule } from "./modules/edge-sync/edge-sync.module";
 import { WebsocketModule } from "./websocket/websocket.module";
 import { InternalModule } from "./modules/internal/internal.module";
 import { MarketingModule } from "./modules/marketing/marketing.module";
@@ -136,6 +137,7 @@ import { GeoController } from "./modules/geo/geo.controller";
     IntegrationsModule,
     DevicesModule,
     SyncModule,
+    EdgeSyncModule,
     WebsocketModule,
     InternalModule,
     MarketingModule,

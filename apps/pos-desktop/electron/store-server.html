@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'" />
+    <title>Store server</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 20px; color: #1f2937; }
+      label { display: block; font-weight: 600; margin-bottom: 6px; }
+      input { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; }
+      p { color: #6b7280; margin: 6px 0 14px; }
+      #error { color: #b91c1c; min-height: 1.2em; }
+      .row { display: flex; gap: 8px; justify-content: flex-end; }
+      button { padding: 6px 14px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <form id="form">
+      <label for="url">Store server address</label>
+      <input id="url" placeholder="http://192.168.1.10" autofocus />
+      <p>Leave blank to use the Cullinos cloud.</p>
+      <div id="error" role="alert"></div>
+      <div class="row">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+    <script>
+      const input = document.getElementById('url');
+      input.value = new URLSearchParams(location.search).get('current') || '';
+      document.getElementById('cancel').onclick = () => window.close();
+      document.getElementById('form').onsubmit = async (e) => {
+        e.preventDefault();
+        const res = await window.cullinos.saveStoreServerUrl(input.value);
+        if (res && res.error) document.getElementById('error').textContent = res.error;
+      };
+    </script>
+  </body>
+</html>

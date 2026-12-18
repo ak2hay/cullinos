@@ -55,6 +55,7 @@ Every order channel writes to the same kitchen and the same GST-ready ledger.
 | **Super Admin** | platform.cullinos.com | Rkyves | Tenants, plans, CMS |
 | **Cullinos App Ops** | app.cullinos.com | Rkyves | Guest users, rich FCM, marketplace, Discover, banners, runtime |
 | **Web** | cullinos.com | Prospects | Marketing site, pricing, blog |
+| **Store server** | Restaurant PC (Docker) | Owner / IT | Runs the ERP offline on the shop network; syncs with the cloud every 15 min |
 
 ---
 
@@ -143,6 +144,7 @@ Every order channel writes to the same kitchen and the same GST-ready ledger.
 | **Delivery management** | Track delivery orders from Admin |
 | **Aggregators** | Swiggy / Zomato via UrbanPiper: orders land in POS for accept/reject with prep time, status push-back (accepted, food ready, dispatched, cancelled), menu push, per-outlet item stock and store pause, unknown-item linking, settlement reconciliation |
 | **Feedback surveys** | Post-order survey links + public submit |
+| **Offline mode** | A store server keeps POS, KDS, waiter and back office running without internet and syncs every 15 min; it issues the outlet's bill numbers ([STORE_SERVER.md](./STORE_SERVER.md)) |
 
 ### 3.6 CRM & growth
 
@@ -285,6 +287,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) and [DEPLOYMENT.md](./DEPLOYMENT.md).
 | **Agency & Creator Brief** | Marketing agencies, creators | `docs/client/AGENCY_BRIEF.md` · `docs/client/export/pdf/Cullinos_Agency_Brief.pdf` |
 | **Architecture** | Engineers | `docs/ARCHITECTURE.md` |
 | **Deployment** | Ops | `docs/DEPLOYMENT.md` |
+| **Store server** | Ops / restaurant IT | `docs/STORE_SERVER.md` |
 | **Cullinos App** | Mobile / release | `apps/guest/README.md`, `docs/guest-app/` |
 | **QA pack** | Testers | `docs/qa/` |
 | **Marketing copy** | Website | `packages/shared/src/marketing.ts` |

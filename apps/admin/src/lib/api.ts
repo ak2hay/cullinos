@@ -3331,3 +3331,44 @@ export const paymentGatewaysApi = {
 };
 
 export { CULLINOS_BRAND };
+
+export interface StoreServerRow {
+  id: string;
+  name: string;
+  outletIds: string[];
+  lastSyncAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface StoreSyncConflict {
+  id: string;
+  tableName: string;
+  rowId: string;
+  winner: string;
+  createdAt: string;
+}
+
+export type StoreSyncStatus =
+  | { storeServer: false }
+  | {
+      storeServer: true;
+      lastSyncAt: string | null;
+      lastError: string | null;
+      pendingChanges: number;
+      syncing: boolean;
+      conflicts: StoreSyncConflict[];
+    };
+
+/** Store servers: restaurant PCs that keep Cullinos running offline and sync with the cloud. */
+export const storeServersApi = {
+  status: () => apiRequest<StoreSyncStatus>('/edge-sync/status'),
+  list: () => apiRequest<StoreServerRow[]>('/edge-sync/store-servers'),
+  create: (payload: { name: string; outletIds: string[] }) =>
+    apiRequest<StoreServerRow & { token: string }>('/edge-sync/store-servers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  revoke: (id: string) => apiRequest<{ revoked: true }>(`/edge-sync/store-servers/${id}`, { method: 'DELETE' }),
+  syncNow: () => apiRequest<{ pushed: number; pulled: number }>('/edge-sync/sync-now', { method: 'POST' }),
+};

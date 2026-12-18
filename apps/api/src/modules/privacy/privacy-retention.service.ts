@@ -1,3 +1,4 @@
+import { isEdge } from "../edge-sync/edge-config";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RedisService } from "../../common/redis/redis.service";
@@ -19,6 +20,7 @@ export class PrivacyRetentionService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    if (isEdge()) return; // retention runs in the cloud; its deletes reach store servers by sync
     // Stagger first run slightly after boot.
     setTimeout(() => {
       void this.runScheduledPass();

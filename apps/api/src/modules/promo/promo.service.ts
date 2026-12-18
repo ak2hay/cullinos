@@ -1,3 +1,4 @@
+import { isEdge } from "../edge-sync/edge-config";
 import { BadRequestException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
@@ -36,6 +37,7 @@ export class PromoService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    if (isEdge()) return; // campaigns are sent from the cloud only, or customers get them twice
     this.dueTimer = setInterval(() => {
       void this.dispatchDue().catch((err: Error) =>
         this.logger.error(`Scheduled campaign dispatch failed: ${err.message}`),

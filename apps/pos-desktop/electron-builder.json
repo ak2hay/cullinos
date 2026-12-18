@@ -8,7 +8,8 @@
     "output": "../../electron-dist/pos"
   },
   "files": [
-    "electron/**/*"
+    "electron/**/*",
+    "!electron/**/*.test.ts"
   ],
   "extraResources": [
     {

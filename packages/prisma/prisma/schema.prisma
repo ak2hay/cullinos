@@ -360,6 +360,7 @@ model Organization {
   productionBatches     ProductionBatch[]
   devices               Device[]
   syncEvents            SyncEvent[]
+  storeServers          StoreServer[]
   taxGroups             TaxGroup[]
   printJobs             PrintJob[]
   deliveryZones         DeliveryZone[]
@@ -2545,6 +2546,63 @@ model SyncQueue {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("sync_queue")
+}
+
+/// A restaurant PC running the API in edge mode. Cloud side: authenticates sync with tokenHash.
+model StoreServer {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  name           String
+  outletIds      String[]  @map("outlet_ids")
+  tokenHash      String    @unique @map("token_hash")
+  lastSyncAt     DateTime? @map("last_sync_at")
+  revokedAt      DateTime? @map("revoked_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("store_servers")
+}
+
+/// Row-level change log written by the cullinos_log_change() trigger (see edge-sync module).
+model SyncChange {
+  seq       BigInt   @id @default(autoincrement())
+  tableName String   @map("table_name")
+  rowId     String   @map("row_id")
+  op        String
+  row       Json?
+  orgId     String?  @map("org_id")
+  changedAt DateTime @default(now()) @map("changed_at")
+
+  @@index([orgId, seq])
+  @@index([tableName, rowId])
+  @@map("sync_changes")
+}
+
+/// Edge side: last local seq pushed and last cloud seq pulled.
+model SyncCursor {
+  id         String    @id
+  pushedSeq  BigInt    @default(0) @map("pushed_seq")
+  pulledSeq  BigInt    @default(0) @map("pulled_seq")
+  lastSyncAt DateTime? @map("last_sync_at")
+  lastError  String?   @map("last_error")
+
+  @@map("sync_cursors")
+}
+
+/// A change that lost to another write of the same row during sync.
+model SyncConflict {
+  id        String   @id @default(cuid())
+  orgId     String?  @map("org_id")
+  tableName String   @map("table_name")
+  rowId     String   @map("row_id")
+  winner    String
+  lostRow   Json?    @map("lost_row")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orgId, createdAt])
+  @@map("sync_conflicts")
 }
 
 model AnalyticsSnapshot {

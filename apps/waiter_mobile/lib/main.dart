@@ -6,7 +6,7 @@ import 'package:cullinos_waiter/features/settings/prefs_controller.dart';
 
 Future<void> bootstrapWaiterApp(AppConfig config) async {
   WidgetsFlutterBinding.ensureInitialized();
-  AppConfig.current = config;
+  await AppConfig.init(config);
   final themeMode = await PrefsController.loadThemeMode();
   runApp(
     ProviderScope(
