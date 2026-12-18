@@ -1,3 +1,4 @@
+import { isEdge } from "../edge-sync/edge-config";
 import {
   BadRequestException,
   ForbiddenException,
@@ -113,6 +114,8 @@ export class AuthService {
   /** Email MFA skip: sandbox org flag, or legacy AUTH_SKIP_EMAIL_OTP outside production. */
   private isEmailOtpSkippedForOrg(org?: SandboxOrgFlags | null): boolean {
     if (sandboxAllowsEmailOtpSkip(org)) return true;
+    // Store server: reachable only on the restaurant's LAN and must work offline, where email can't be sent.
+    if (isEdge()) return true;
     if (process.env.NODE_ENV === "production") return false;
     const raw = (this.config.get("AUTH_SKIP_EMAIL_OTP") ?? "").trim().toLowerCase();
     return raw === "true" || raw === "1" || raw === "yes";

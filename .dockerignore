@@ -34,3 +34,5 @@ apps/waiter_mobile
 **/ios
 **/*.tsbuildinfo
 **/*.map
+**/.env
+docker/store-server/backups

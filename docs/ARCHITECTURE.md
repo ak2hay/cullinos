@@ -43,6 +43,7 @@ Full product/feature catalogue: [PRODUCT.md](./PRODUCT.md).
 | Web | `@cullinos/web` | 5180 | Marketing site |
 | POS Desktop | `@cullinos/pos-desktop` | — | Windows Electron shell |
 | KDS Desktop | `@cullinos/kds-desktop` | — | Windows Electron shell |
+| Store server | `docker/store-server/` | 80 | Offline restaurant PC: same API in edge mode + Postgres + Admin/POS/KDS, synced with the cloud ([STORE_SERVER.md](./STORE_SERVER.md)) |
 
 ## Shared packages
 
@@ -75,6 +76,8 @@ Full product/feature catalogue: [PRODUCT.md](./PRODUCT.md).
 4. **QR ordering** uses session-based table links: waiter starts session → guest scans QR → items merge into table order → KDS receives KOT via WebSocket.
 5. **Guest app** authenticates via phone OTP / Firebase; marketplace and orders hit the same API; FCM delivers push.
 6. **Aggregators** (Swiggy / Zomato) connect through UrbanPiper using the restaurant's own credentials (`Integration` provider `urbanpiper`, secrets encrypted). UrbanPiper calls `POST /aggregators/webhooks/urbanpiper/:orgId/{orders,status,rider}` with the `x-aggregator-secret` header. New orders become `draft` prepaid orders (idempotency key `urbanpiper:<id>`) shown in the POS **Online** panel; accepting confirms the order (KOT), rejecting cancels it with an external refund. `OrderStatusNotifier` (orders + KDS) pushes Acknowledged / Food Ready / Dispatched / Cancelled back to UrbanPiper, forward-only and never echoing UrbanPiper-driven cancels. `MenuChangeNotifier` syncs item availability and (debounced) re-pushes the catalogue. Per-order aggregator state lives in `Order.metadata.aggregator`. The older per-provider webhook (`/aggregators/webhooks/:provider/:orgId`) still auto-confirms orders.
+
+7. **Store servers (offline mode)** run the API with `CULLINOS_MODE=edge` on a restaurant PC for one organization. Postgres triggers log row changes to `sync_changes`; the store pushes them to `POST /edge-sync/push` and pulls cloud changes from `GET /edge-sync/pull` every 15 min (pull-only every 30 s), authenticated by a per-store token. The cloud checks every pushed row against the token's organization. While an outlet has a store server, the store issues its order numbers (cloud orders get a provisional `P-` number). Cloud logging is off until `EDGE_SYNC_ENABLED=true`. See [STORE_SERVER.md](./STORE_SERVER.md).
 
 ## Multi-tenancy
 

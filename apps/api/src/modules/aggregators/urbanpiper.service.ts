@@ -1,3 +1,4 @@
+import { isEdge } from "../edge-sync/edge-config";
 import {
   BadRequestException,
   Injectable,
@@ -127,7 +128,8 @@ export class UrbanPiperService implements OnModuleInit, OnModuleDestroy {
       onMenuItemsAvailability: (orgId, changes) => this.onMenuItemsAvailability(orgId, changes),
       onMenuChanged: (orgId) => this.scheduleMenuPush(orgId),
     });
-    if (process.env.NODE_ENV === "test") return;
+    // Aggregator traffic goes through the cloud; a store server has no UrbanPiper credentials.
+    if (process.env.NODE_ENV === "test" || isEdge()) return;
     this.timer = setInterval(() => void this.runTimeoutPass(), TIMEOUT_INTERVAL_MS);
   }
 

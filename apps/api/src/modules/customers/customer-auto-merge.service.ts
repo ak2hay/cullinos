@@ -1,3 +1,4 @@
+import { isEdge } from "../edge-sync/edge-config";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RedisService } from "../../common/redis/redis.service";
@@ -29,7 +30,8 @@ export class CustomerAutoMergeService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    if (process.env.NODE_ENV === "test") return;
+    // The cloud merges for every org; a store server doing it too would race the same rows.
+    if (process.env.NODE_ENV === "test" || isEdge()) return;
     setTimeout(() => {
       void this.runScheduledPass();
     }, 60_000);

@@ -51,3 +51,22 @@ export function isOrderNumberCollision(err: unknown): boolean {
     target.includes("pickupcode")
   );
 }
+
+/**
+ * In the cloud, an outlet with a store server gets a provisional number (and no pickup
+ * token): the store server numbers it in its own gap-free series when the order arrives.
+ */
+export const PROVISIONAL_PREFIX = "P-";
+
+export function provisionalOrderNumber(random: () => string): string {
+  return `${PROVISIONAL_PREFIX}${random()}`;
+}
+
+export function isProvisionalOrderNumber(orderNumber: string | null | undefined): boolean {
+  return !!orderNumber?.startsWith(PROVISIONAL_PREFIX);
+}
+
+/** Real (non-provisional) orders of an outlet: the base for the next number. */
+export function numberedOrdersWhere(outletId: string) {
+  return { outletId, NOT: { orderNumber: { startsWith: PROVISIONAL_PREFIX } } };
+}

@@ -1,6 +1,7 @@
 import { config as loadEnv } from "dotenv";
 import { existsSync, mkdirSync } from "fs";
 import { resolve } from "path";
+import { json } from "express";
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
@@ -34,6 +35,8 @@ async function bootstrap() {
   // and login backoff share one bucket for all clients. Set to the number of proxy hops.
   app.set("trust proxy", parseTrustProxyHops(process.env.TRUST_PROXY_HOPS));
   app.disable("x-powered-by");
+  // Store-server sync pushes batches of up to 500 full rows; the default 100kb is too small.
+  app.use("/api/v1/edge-sync/push", json({ limit: "25mb" }));
 
   // Local-disk marketing uploads (when R2 is unset). Served at /cms/* outside api/v1.
   const marketingUploadDir =
